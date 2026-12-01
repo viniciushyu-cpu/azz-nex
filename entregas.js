@@ -72,7 +72,7 @@
   box.style.left=(tabs&&getComputedStyle(tabs).position==='fixed'&&tabs.offsetWidth&&innerWidth>760?tabs.getBoundingClientRect().right:0)+'px';
  }
  function abrir(nome='lista'){montar();aberto=true;tela={nome};box.hidden=false;posicionar();document.documentElement.style.overflow='hidden';carregar();}
- function fechar(){aberto=false;if(box)box.hidden=true;document.documentElement.style.overflow='';if(signedIn&&box){contagem=lista.length;cardAgenda();}}
+ function fechar(){aberto=false;if(box)box.hidden=true;document.documentElement.style.overflow='';if(signedIn&&box){resumo=lista.slice();contagem=lista.length;cardAgenda();painelInicio();}}
  window.AzzEntregas={abrir,fechar};
  function aviso(t,tipo='ok'){let el=document.getElementById('entToast');if(!el){el=document.createElement('div');el.id='entToast';document.body.appendChild(el);}el.textContent=t;el.className=tipo;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,tipo==='erro'?7000:3500);}
  async function agir(fn,okMsg){try{const r=await fn();if(okMsg)aviso(okMsg);return r;}catch(e){aviso(e.message,'erro');throw e;}}
@@ -183,20 +183,23 @@
     ${e.acessorio_na_hora?`<p class="entPend">Instalado na hora: ${esc(e.acessorio_na_hora)} (o gerente foi avisado)</p>`:''}</div>
    <div class="entFotos">
     ${fotoEnt('checklist','Checklist assinado',e.foto_checklist)}
-    ${fotoEnt('momento','Momento da entrega (laço e capa)',e.foto_momento)}
+    ${fotoEnt('momento','Momento especial (laço e capa)',e.foto_momento)}
     ${e.emplacamento?fotoEnt('documento','Documento do carro',e.foto_documento):''}
    </div>
    <h3 class="entSub">WhatsApp do cliente</h3>
    <input class="entBusca" type="tel" inputmode="tel" placeholder="(21) 9 9999-9999" value="${esc(tel)}" data-campo="telEnt" data-id="${e.id}">
-   <button class="entGrande zap" data-a="zap" ${tel.replace(/\D/g,'').length>=10?'':'disabled'}>${e.agradecimento_em?'✓ Agradecimento enviado · abrir de novo':'💬 Enviar agradecimento + avaliação do Google'}</button>
-   ${e.foto_momento?`<button class="entMini largo" data-a="zapFoto">📷 Mandar a foto do momento</button>`:''}
+   <h3 class="entSub">Nome de quem está recebendo o carro</h3>
+   <input class="entBusca" placeholder="Ex.: Ana (filha do cliente)" value="${esc(e.recebedor||'')}" data-campo="recebedor" data-id="${e.id}">
+   <p class="entMuted">Pode ser diferente de quem faturou (presente, financiado no nome de outra pessoa…). A mensagem sai com esse nome.</p>
+   <button class="entZap ${e.agradecimento_em?'enviado':''}" data-a="zap" ${tel.replace(/\D/g,'').length>=10?'':'disabled'}><span class="n">1</span>${e.agradecimento_em?'✓ Mensagem enviada':'💬 Mensagem de agradecimento'}<small>abre o WhatsApp do cliente com o texto pronto</small></button>
+   <button class="entZap ${e.foto_enviada_em?'enviado':''}" data-a="zapFoto" ${e.foto_momento?'':'disabled'}><span class="n">2</span>${e.foto_enviada_em?'✓ Momento especial enviado':'📷 Momento especial'}<small>${e.foto_momento?'escolha WhatsApp e toque no cliente (ele aparece primeiro na lista)':'tire a foto do momento primeiro'}</small></button>
    <button class="entGrande verde" data-a="entregue" ${pronto?'':'disabled'}>✓ Carro entregue · dar baixa no estoque</button>
    ${!pronto?`<p class="entMuted centro">Falta: ${faltasEnt(e).join(', ')}</p>`:''}`;
  }
  function fotoEnt(tipo,rotulo,caminho){return `<label class="entFoto ${caminho?'on':''}">${caminho?`<img data-foto="${esc(caminho)}" alt="">`:'<span class="cam">📷</span>'}<span>${caminho?'✓ ':''}${rotulo}</span><input type="file" accept="image/*" capture="environment" data-foto-tipo="${tipo}" hidden></label>`;}
  function faltasEnt(e){const en=e.entrega||{},f=[];ENT_ITENS.forEach(([k,n])=>{if(!en[k])f.push(n.split(' ')[0].toLowerCase()==='carro'?'carro explicado':n.split(' ')[0].toLowerCase()+(k==='chave'?' reserva':''));});if(!en.acessorios_ok)f.push('acessório na hora (sim/não)');if(!e.foto_checklist)f.push('foto do checklist');if(!e.foto_momento)f.push('foto do momento');if(e.emplacamento&&!e.foto_documento)f.push('foto do documento');if((e.telefone||'').replace(/\D/g,'').length<10)f.push('WhatsApp');return f;}
  function msgZap(e){
-  const nome=String(e.cliente||'').trim().split(/\s+/)[0]||'';const nomeBonito=nome?nome.charAt(0)+nome.slice(1).toLowerCase():'';
+  const nome=String(e.recebedor||e.cliente||'').trim().split(/\s+/)[0]||'';const nomeBonito=nome?nome.charAt(0)+nome.slice(1).toLowerCase():'';
   let m=cfg.msg||'Olá {cliente}! Parabéns pelo seu novo Renault {modelo}! 🎉 Muito obrigado por escolher a Renault Azzurra Caxias. Sua opinião é muito importante para nós: {link}';
   m=m.replace('{cliente}',nomeBonito).replace('{modelo}',String(e.modelo||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()));
   m=cfg.google_link?m.replace('{link}','avalie nosso atendimento no Google 👉 '+cfg.google_link):m.replace(/\s*Sua opinião[^{]*\{link\}/,'').replace('{link}','');
@@ -323,8 +326,15 @@
   }
   if(a==='entItem'){const k=b.dataset.k;return atualizar(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:k,p_ok:!(e.entrega||{})[k],p_texto:null}));}
   if(a==='accHora'){let t='';if(b.dataset.v==='sim'){t=(prompt('Qual acessório foi instalado na hora da entrega?')||'').trim();if(!t)return;}return atualizar(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'acessorio_na_hora',p_ok:true,p_texto:t}),t?'Anotado. O gerente foi avisado.':'');}
-  if(a==='zap'){const n=(e.telefone||'').replace(/\D/g,'');const num=n.length<=11?'55'+n:n;window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(e)),'_blank');try{trocar(await rpc('azz_ent_agradecimento',{p_id:e.id}));desenhar();}catch{}return;}
-  if(a==='zapFoto'){try{const u=await urlFoto(e.foto_momento);const blob=await (await fetch(u)).blob();const file=new File([blob],'entrega.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});else window.open(u,'_blank');}catch(err){if(err?.name!=='AbortError')aviso('Não consegui abrir a foto para enviar.','erro');}return;}
+  if(a==='zap'){const n=(e.telefone||'').replace(/\D/g,'');const num=n.length<=11?'55'+n:n;window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(e)),'_blank');try{trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'}));desenhar();}catch{}return;}
+  if(a==='zapFoto'){
+   try{const u=await urlFoto(e.foto_momento);const blob=await (await fetch(u)).blob();const file=new File([blob],'momento-especial.jpg',{type:'image/jpeg'});
+    const nome=String(e.recebedor||e.cliente||'').trim().split(/\s+/)[0]||'';const legenda=(nome?nome.charAt(0)+nome.slice(1).toLowerCase()+', ':'')+'seu momento especial na Renault Azzurra Caxias! 🎉🚗';
+    if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text:legenda});}
+    else{const a2=document.createElement('a');a2.href=URL.createObjectURL(blob);a2.download='momento-especial.jpg';a2.click();aviso('Foto baixada. Anexe no WhatsApp do cliente.');}
+    trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}));desenhar();
+   }catch(err){if(err?.name!=='AbortError')aviso('Não consegui abrir a foto para enviar.','erro');}
+   return;}
   if(a==='entregue'){if(!confirm('Confirmar ENTREGA? O carro sai do estoque agora.'))return;return atualizar(()=>rpc('azz_ent_entregar',{p_id:e.id,p_versao:e.versao}),'Carro entregue e baixado do estoque ✓');}
   if(a==='configZap'){const l=prompt('Link da avaliação do Google da loja:',cfg.google_link||'');if(l===null)return;const m=prompt('Mensagem (use {cliente}, {modelo} e {link}):',cfg.msg||'');if(m===null)return;try{cfg=await agir(()=>rpc('azz_ent_config_salvar',{p_google_link:l,p_msg:m}),'Mensagem salva');}catch{}return desenhar();}
   if(a==='reagendar'){novoAg(e.id);ag.carro={modelo:e.modelo,chassi:e.chassi};tela={nome:'agendar',reagendar:true};return desenhar();}
@@ -339,6 +349,7 @@
  async function mudou(ev){
   const inp=ev.target;
   if(inp.dataset.campo==='chegar'){ag.chegar=inp.checked;return desenhar();}
+  if(inp.dataset.campo==='recebedor'){const e=achar(inp.dataset.id);if(!e)return;try{trocar(await agir(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'recebedor',p_ok:true,p_texto:inp.value}),'Nome salvo'));desenhar();}catch{}return;}
   if(inp.dataset.campo==='telEnt'){const e=achar(inp.dataset.id);if(!e)return;try{trocar(await agir(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'telefone',p_ok:true,p_texto:inp.value}),'WhatsApp salvo'));desenhar();}catch{}return;}
   if(inp.dataset.fotoTipo&&inp.files?.[0]){
    const e=achar(tela.id);if(!e)return;const tipo=inp.dataset.fotoTipo;
@@ -353,7 +364,7 @@
   }
  }
  function digitou(ev){
-  const c=ev.target.dataset.campo;if(!c||!ag||c==='telEnt')return;
+  const c=ev.target.dataset.campo;if(!c||!ag||c==='telEnt'||c==='recebedor')return;
   if(c==='busca'){ag.busca=ev.target.value;const pos=ev.target.selectionStart;desenhar();const n=box.querySelector('[data-campo="busca"]');if(n){n.focus();n.setSelectionRange(pos,pos);}}
   else if(c==='tel')ag.tel=ev.target.value;
   else if(c==='local')ag.local=ev.target.value||'Outro';
@@ -365,10 +376,10 @@
  window.go=function(t){if(['agenda','preparacao','entrega','allan'].includes(t)){if(goAntes)goAntes.call(this,'inicio');abrir();return;}fechar();return goAntes.apply(this,arguments);};
  const drawAntes=window.draw;
  window.draw=function(){const r=drawAntes.apply(this,arguments);botaoInicio();return r;};
- let contagem=null,contagemEm=0;
+ let contagem=null,contagemEm=0,resumo=[];
  async function atualizarContagem(){
   if(Date.now()-contagemEm<60000&&contagem!==null)return;contagemEm=Date.now();
-  try{const r=await chamar('/rest/v1/azz_entregas?select=id&etapa=in.(agendada,pendencia,pronto)');contagem=(r||[]).length;cardAgenda();}catch{}
+  try{const r=await chamar('/rest/v1/azz_entregas?select=id,dia,hora,cliente,modelo,chassi,etapa,pronto_ate,emplacamento,acessorios,pendencia&etapa=in.(agendada,pendencia,pronto)&order=dia.asc,hora.asc');resumo=r||[];contagem=resumo.length;cardAgenda();painelInicio();}catch{}
  }
  function cardAgenda(){
   const c=document.querySelector('[data-dashboard-filter="agenda"]');if(!c)return;
@@ -376,8 +387,23 @@
   if(contagem!==null){const n=c.querySelector('strong');if(n)n.textContent=contagem;}
   const h=c.querySelector('.metricHint');if(h&&h.firstChild&&h.firstChild.nodeType===3)h.firstChild.textContent='Ver quadro de entregas';
  }
+ function painelInicio(){
+  const app=document.getElementById('app');if(!app||!signedIn||ehAlex())return;
+  const metr=document.querySelector('[data-dashboard-filter="agenda"]')?.parentElement;if(!metr)return;
+  let box2=document.getElementById('entHome');
+  if(!box2){box2=document.createElement('section');box2.id='entHome';metr.after(box2);box2.addEventListener('click',ev=>{const b=ev.target.closest('[data-ent-id]');if(b){abrir();tela={nome:'carro',id:b.dataset.entId};}else if(ev.target.closest('[data-ent-abrir]'))abrir();});}
+  const ag=resumo.filter(e=>e.etapa!=='pronto'),pr=resumo.filter(e=>e.etapa==='pronto');
+  const semAcc=resumo.filter(e=>e.etapa!=='pronto'&&(e.acessorios||[]).some(a=>!a.instalado_em));
+  const linha=e=>`<button class="entHLinha ${prazoCor(e)}" data-ent-id="${e.id}"><b>${dataCurta(e.dia)} ${hora(e.hora)}</b><span>${esc(e.cliente||'—')}<small>${esc(e.modelo)} · ${esc(fim7(e.chassi))}${e.emplacamento?' · emplac.':''}</small></span><span class="entChip ${e.etapa}">${etapaNome(e)}</span></button>`;
+  box2.innerHTML=`${semAcc.length?`<button class="entHAlerta" data-ent-abrir="1">⚠ ${semAcc.length} carro${semAcc.length>1?'s':''} com acessório para instalar: ${semAcc.slice(0,3).map(e=>esc(String(e.cliente||'').split(' ')[0])+' ('+dataCurta(e.dia)+')').join(', ')}${semAcc.length>3?'…':''}</button>`:''}
+   <div class="entHGrid">
+    <div class="entHBloco"><div class="entHTit">📅 Agendados <span>${ag.length}</span></div>${ag.slice(0,6).map(linha).join('')||'<p class="entMuted">Nenhum carro agendado.</p>'}${ag.length>6?`<button class="entHMais" data-ent-abrir="1">Ver todos (${ag.length})</button>`:''}</div>
+    <div class="entHBloco"><div class="entHTit verde">✅ Prontos para entregar <span>${pr.length}</span></div>${pr.slice(0,6).map(linha).join('')||'<p class="entMuted">Nenhum carro pronto ainda.</p>'}${pr.length>6?`<button class="entHMais" data-ent-abrir="1">Ver todos (${pr.length})</button>`:''}</div>
+   </div>`;
+  if(!document.getElementById('entHomeCSS')){const st=document.createElement('style');st.id='entHomeCSS';st.textContent=CSS_HOME;document.head.appendChild(st);}
+ }
  function botaoInicio(){
-  if(signedIn){cardAgenda();atualizarContagem();}
+  if(signedIn){cardAgenda();atualizarContagem();if(resumo.length||contagem!==null)painelInicio();}
   const app=document.getElementById('app');if(!app||!signedIn)return;
   const topo=app.querySelector('.compactPageHeading');if(!topo||topo.querySelector('[data-ent-topo]'))return;
   const alvo=topo.querySelector('.compactNew')?.parentElement||topo;
@@ -390,6 +416,17 @@
  const sairAntes=window.logout;
  window.logout=async function(){fechar();lista=[];return sairAntes.apply(this,arguments);};
 
+ const CSS_HOME=`
+ #entHome{margin:14px 0 18px}
+ .entHAlerta{display:block;width:100%;text-align:left;border:0;border-radius:12px;background:#fde4e4;color:#8e1d1d;font-weight:800;font-size:14px;padding:12px 14px;margin:0 0 12px;cursor:pointer}
+ .entHGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.entHGrid{grid-template-columns:1fr}}
+ .entHBloco{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:12px}
+ .entHTit{font-weight:900;font-size:15px;color:#17263d;margin:0 0 8px;display:flex;align-items:center;gap:8px}.entHTit span{background:#2e5be8;color:#fff;border-radius:20px;padding:1px 9px;font-size:13px}.entHTit.verde span{background:#0f9d6b}
+ .entHLinha{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;background:#fff;border:0;border-top:1px solid #eef2f9;border-left:4px solid transparent;padding:9px 8px;font-size:14px;color:#17263d;cursor:pointer}
+ .entHLinha small{display:block;color:#69778e;font-size:12px}.entHLinha.vermelho{border-left-color:#d93636}.entHLinha.amarelo{border-left-color:#e8a21a}.entHLinha.ok{border-left-color:#16a06a}
+ .entHLinha .entChip{font-size:11px;font-weight:700;border-radius:20px;padding:3px 8px;background:#fff1d6;color:#8a5a00;white-space:nowrap}.entHLinha .entChip.pronto{background:#dff5ea;color:#0d6b45}.entHLinha .entChip.pendencia{background:#fde4e4;color:#a42020}
+ .entHMais{border:0;background:none;color:#2e5be8;font-weight:800;padding:8px 0 0;cursor:pointer}
+ `;
  const CSS=`
  #entBox{position:fixed;right:0;bottom:0;left:0;z-index:6;background:#f4f6fa;display:flex;flex-direction:column}
  #entBox[hidden]{display:none}
@@ -467,6 +504,10 @@
  .entMini.x{padding:10px;color:#c12a2a;border-color:#f0b7b7}
  .entGrande.contornoV{background:#fff;color:#0d6b45;border:2px solid #9fdcc0;font-size:16px;padding:13px}
  .entFalta{color:#a42020!important;font-weight:700}
+ .entZap{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;margin:10px 0 0;padding:14px;border-radius:14px;border:2px solid #c9d3e3;background:#fff;color:#17263d;font-size:17px;font-weight:800;cursor:pointer;position:relative}
+ .entZap small{font-size:12px;font-weight:600;color:#69778e}.entZap .n{position:absolute;left:12px;top:12px;width:24px;height:24px;border-radius:50%;background:#eef2f9;font-size:13px;display:grid;place-items:center}
+ .entZap.enviado{background:#1fa855;border-color:#1fa855;color:#fff}.entZap.enviado small{color:#e6fff0}.entZap.enviado .n{background:rgba(255,255,255,.25)}
+ .entZap:disabled{opacity:.5}
  #entToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:#17263d;color:#fff;padding:13px 18px;border-radius:12px;font-weight:700;font-size:15px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
  #entToast.erro{background:#b42323}#entToast[hidden]{display:none}
  `;
