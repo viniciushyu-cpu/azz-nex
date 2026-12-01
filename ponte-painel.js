@@ -10,6 +10,10 @@ function emptyState(){return {cars:[],orders:[],vuOrders:[],clients:[],destinos:
 function assertConnected(){if(!signedIn)throw Error('Entre com seu usuário antes de continuar.');}
 async function mapSnapshot(vehicles,files,audit,extra={}){
  const state=emptyState();const fileMap=new Map();const exits=new Map((extra.movements||[]).map(m=>[m.veiculo_id||m.vu_id,m]));
+ // Fotos: busca todas as URLs ao mesmo tempo (antes era uma por uma e o celular levava 30 s para abrir)
+ {const faltam=[...new Set(files.filter(f=>(f.veiculo_id||f.vu_id)&&f.caminho_storage).map(f=>f.caminho_storage))].filter(p=>{const c=signedPhotos.get(p);return !c||c.until<Date.now();});
+  let i=0;const trabalhar=async()=>{while(i<faltam.length){const p=faltam[i++];try{signedPhotos.set(p,{url:await operacional.urlFoto(p),until:Date.now()+540000});}catch{signedPhotos.set(p,{url:'',until:Date.now()+60000});}}};
+  await Promise.all(Array.from({length:Math.min(10,faltam.length)},trabalhar));}
  for(const file of files){
   const ownerId=file.veiculo_id||file.vu_id;if(!ownerId)continue;
   const path=file.caminho_storage;let cached=signedPhotos.get(path);
