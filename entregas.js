@@ -10,6 +10,8 @@
  const ehGerente=()=>papelTela()==='gerente';
  const ehAlex=()=>papelTela()==='alex';
  const podeAgendar=()=>['gerente','allan','secretaria'].includes(papelTela());
+ const podeEntregar=()=>['gerente','levy'].includes(papelTela());
+ let cfg={};
  let box=null,aberto=false,lista=[],tela={nome:'lista'},carregando=false,toastT=null;
 
  /* ---------------- acesso ao banco ---------------- */
@@ -26,7 +28,7 @@
  const rpc=(nome,args)=>chamar('/rest/v1/rpc/'+nome,{method:'POST',body:args});
  async function carregar(){
   carregando=true;desenhar();
-  try{lista=await chamar('/rest/v1/azz_entregas?select=*&etapa=in.(agendada,pendencia,pronto)&order=dia.asc,hora.asc')||[];}
+  try{[lista,cfg]=await Promise.all([chamar('/rest/v1/azz_entregas?select=*&etapa=in.(agendada,pendencia,pronto)&order=dia.asc,hora.asc'),rpc('azz_ent_config_ler',{}).catch(()=>({}))]);lista=lista||[];cfg=cfg||{};}
   catch(e){aviso(e.message,'erro');}
   carregando=false;desenhar();
  }
@@ -119,6 +121,7 @@
   return `${podeAgendar()?`<button class="entGrande azul" data-a="agendar">＋ Agendar entrega</button>`:''}
    ${alertas()}
    ${Object.keys(porDia).sort().map(d=>`<h3 class="entSub">${dataCurta(d)}${d===proxUtil(hojeISO())?' · amanhã':''}</h3>${porDia[d].map(cartao).join('')}`).join('')||'<p class="entVazio">Nenhuma entrega agendada.</p>'}
+   ${ehGerente()?`<div class="entConfig"><button data-a="configZap">💬 Mensagem de agradecimento${cfg.google_link?'':' (falta o link do Google)'}</button></div>`:''}
    ${ehGerente()?`<div class="entConfig">Espaço entre entregas: <button data-a="espaco" data-v="60">1h</button><button data-a="espaco" data-v="90">1h30</button></div>`:''}`;
  }
  function telaCarro(){
@@ -150,7 +153,39 @@
    ${podePrep?`<button class="entGrande verde" data-a="pronto" ${okItens&&e.etapa!=='pronto'?'':'disabled'}>${e.etapa==='pronto'?'✓ Carro pronto':'Carro pronto'}</button>
      ${!okItens&&e.etapa!=='pronto'?`<p class="entMuted centro">Falta: ${faltas(e).join(', ')}</p>`:''}
      <button class="entGrande vermelho contorno" data-a="pendencia">${e.etapa==='pendencia'?'Pendência resolvida':'Tem pendência'}</button>`:''}
+   ${e.etapa==='pronto'&&podeEntregar()?telaEntrega(e):''}
    ${podeAgendar()?`<div class="entAcoes"><button data-a="reagendar">Reagendar</button><button data-a="editar">Editar</button><button data-a="cancelar" class="perigo">Cancelar</button></div>`:''}`;
+ }
+ const ENT_ITENS=[['manual','Manual explicado e entregue'],['chave','Chave reserva entregue'],['explicado','Carro explicado por inteiro']];
+ function telaEntrega(e){
+  const en=e.entrega||{},tel=e.telefone||'';
+  const accOk=en.acessorios_ok;
+  const pronto=ENT_ITENS.every(([k])=>en[k])&&accOk&&e.foto_checklist&&(!e.emplacamento||e.foto_documento)&&e.foto_momento&&tel.replace(/\D/g,'').length>=10;
+  return `<h3 class="entSub entSubEntrega">🎉 Entrega ao cliente</h3>
+   ${ENT_ITENS.map(([k,n])=>`<button class="entCheck ${en[k]?'on':''}" data-a="entItem" data-k="${k}"><span class="box">${en[k]?'✓':''}</span>${n}</button>`).join('')}
+   <div class="entCheckDuplo"><span>Algum acessório foi instalado <b>na hora</b> da entrega?</span>
+    <div class="entDuplo"><button data-a="accHora" data-v="nao" class="${accOk&&!e.acessorio_na_hora?'on':''}">Não, nenhum</button><button data-a="accHora" data-v="sim" class="${e.acessorio_na_hora?'on':''}">Sim</button></div>
+    ${e.acessorio_na_hora?`<p class="entPend">Instalado na hora: ${esc(e.acessorio_na_hora)} (o gerente foi avisado)</p>`:''}</div>
+   <div class="entFotos">
+    ${fotoEnt('checklist','Checklist assinado',e.foto_checklist)}
+    ${fotoEnt('momento','Momento da entrega (laço e capa)',e.foto_momento)}
+    ${e.emplacamento?fotoEnt('documento','Documento do carro',e.foto_documento):''}
+   </div>
+   <h3 class="entSub">WhatsApp do cliente</h3>
+   <input class="entBusca" type="tel" inputmode="tel" placeholder="(21) 9 9999-9999" value="${esc(tel)}" data-campo="telEnt" data-id="${e.id}">
+   <button class="entGrande zap" data-a="zap" ${tel.replace(/\D/g,'').length>=10?'':'disabled'}>${e.agradecimento_em?'✓ Agradecimento enviado · abrir de novo':'💬 Enviar agradecimento + avaliação do Google'}</button>
+   ${e.foto_momento?`<button class="entMini largo" data-a="zapFoto">📷 Mandar a foto do momento</button>`:''}
+   <button class="entGrande verde" data-a="entregue" ${pronto?'':'disabled'}>✓ Carro entregue · dar baixa no estoque</button>
+   ${!pronto?`<p class="entMuted centro">Falta: ${faltasEnt(e).join(', ')}</p>`:''}`;
+ }
+ function fotoEnt(tipo,rotulo,caminho){return `<label class="entFoto ${caminho?'on':''}">${caminho?`<img data-foto="${esc(caminho)}" alt="">`:'<span class="cam">📷</span>'}<span>${caminho?'✓ ':''}${rotulo}</span><input type="file" accept="image/*" capture="environment" data-foto-tipo="${tipo}" hidden></label>`;}
+ function faltasEnt(e){const en=e.entrega||{},f=[];ENT_ITENS.forEach(([k,n])=>{if(!en[k])f.push(n.split(' ')[0].toLowerCase()==='carro'?'carro explicado':n.split(' ')[0].toLowerCase()+(k==='chave'?' reserva':''));});if(!en.acessorios_ok)f.push('acessório na hora (sim/não)');if(!e.foto_checklist)f.push('foto do checklist');if(!e.foto_momento)f.push('foto do momento');if(e.emplacamento&&!e.foto_documento)f.push('foto do documento');if((e.telefone||'').replace(/\D/g,'').length<10)f.push('WhatsApp');return f;}
+ function msgZap(e){
+  const nome=String(e.cliente||'').trim().split(/\s+/)[0]||'';const nomeBonito=nome?nome.charAt(0)+nome.slice(1).toLowerCase():'';
+  let m=cfg.msg||'Olá {cliente}! Parabéns pelo seu novo Renault {modelo}! 🎉 Muito obrigado por escolher a Renault Azzurra Caxias. Sua opinião é muito importante para nós: {link}';
+  m=m.replace('{cliente}',nomeBonito).replace('{modelo}',String(e.modelo||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()));
+  m=cfg.google_link?m.replace('{link}','avalie nosso atendimento no Google 👉 '+cfg.google_link):m.replace(/\s*Sua opinião[^{]*\{link\}/,'').replace('{link}','');
+  return m.trim();
  }
  function faltas(e){const ck=e.checklist||{},f=[];ITENS.forEach(([k,n])=>{if(!ck[k])f.push(n.split(' ')[0]==='Teste'?'teste de bateria':n.split(' ')[0].toLowerCase());});if(!e.foto_bateria)f.push('foto da bateria');if(!e.foto_chassi)f.push('foto do chassi');if((e.acessorios||[]).some(a=>!a.instalado_em))f.push('acessórios');return f;}
  function foto(tipo,rotulo,caminho,pode){
@@ -253,6 +288,12 @@
    const m=(prompt('Qual é a pendência? (peça, acessório que não chegou, defeito…)')||'').trim();if(!m)return;
    return atualizar(()=>rpc('azz_ent_pendencia',{p_id:e.id,p_versao:e.versao,p_motivo:m}),'Pendência avisada ao gerente');
   }
+  if(a==='entItem'){const k=b.dataset.k;return atualizar(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:k,p_ok:!(e.entrega||{})[k],p_texto:null}));}
+  if(a==='accHora'){let t='';if(b.dataset.v==='sim'){t=(prompt('Qual acessório foi instalado na hora da entrega?')||'').trim();if(!t)return;}return atualizar(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'acessorio_na_hora',p_ok:true,p_texto:t}),t?'Anotado. O gerente foi avisado.':'');}
+  if(a==='zap'){const n=(e.telefone||'').replace(/\D/g,'');const num=n.length<=11?'55'+n:n;window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(e)),'_blank');try{trocar(await rpc('azz_ent_agradecimento',{p_id:e.id}));desenhar();}catch{}return;}
+  if(a==='zapFoto'){try{const u=await urlFoto(e.foto_momento);const blob=await (await fetch(u)).blob();const file=new File([blob],'entrega.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});else window.open(u,'_blank');}catch(err){if(err?.name!=='AbortError')aviso('Não consegui abrir a foto para enviar.','erro');}return;}
+  if(a==='entregue'){if(!confirm('Confirmar ENTREGA? O carro sai do estoque agora.'))return;return atualizar(()=>rpc('azz_ent_entregar',{p_id:e.id,p_versao:e.versao}),'Carro entregue e baixado do estoque ✓');}
+  if(a==='configZap'){const l=prompt('Link da avaliação do Google da loja:',cfg.google_link||'');if(l===null)return;const m=prompt('Mensagem (use {cliente}, {modelo} e {link}):',cfg.msg||'');if(m===null)return;try{cfg=await agir(()=>rpc('azz_ent_config_salvar',{p_google_link:l,p_msg:m}),'Mensagem salva');}catch{}return desenhar();}
   if(a==='reagendar'){novoAg(e.id);ag.carro={modelo:e.modelo,chassi:e.chassi};tela={nome:'agendar',reagendar:true};return desenhar();}
   if(a==='cancelar'){const m=(prompt('Motivo do cancelamento:')||'').trim();if(!m)return;return atualizar(()=>rpc('azz_ent_cancelar',{p_id:e.id,p_versao:e.versao,p_motivo:m}),'Entrega cancelada');}
   if(a==='editar'){
@@ -265,6 +306,7 @@
  async function mudou(ev){
   const inp=ev.target;
   if(inp.dataset.campo==='chegar'){ag.chegar=inp.checked;return desenhar();}
+  if(inp.dataset.campo==='telEnt'){const e=achar(inp.dataset.id);if(!e)return;try{trocar(await agir(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'telefone',p_ok:true,p_texto:inp.value}),'WhatsApp salvo'));desenhar();}catch{}return;}
   if(inp.dataset.fotoTipo&&inp.files?.[0]){
    const e=achar(tela.id);if(!e)return;const tipo=inp.dataset.fotoTipo;
    const lbl=inp.closest('label');lbl.classList.add('enviando');lbl.querySelector('span:last-of-type').textContent='Enviando foto…';
@@ -278,7 +320,7 @@
   }
  }
  function digitou(ev){
-  const c=ev.target.dataset.campo;if(!c||!ag)return;
+  const c=ev.target.dataset.campo;if(!c||!ag||c==='telEnt')return;
   if(c==='busca'){ag.busca=ev.target.value;const pos=ev.target.selectionStart;desenhar();const n=box.querySelector('[data-campo="busca"]');if(n){n.focus();n.setSelectionRange(pos,pos);}}
   else if(c==='tel')ag.tel=ev.target.value;
   else if(c==='local')ag.local=ev.target.value||'Outro';
@@ -360,6 +402,8 @@
  .entDuplo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .entChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.entChips button{font-size:15px;padding:11px 14px}
  .entConfig{margin-top:24px;font-size:13px;color:#69778e;display:flex;gap:8px;align-items:center}.entConfig button{border:1px solid #c9d3e3;background:#fff;border-radius:8px;padding:6px 10px}
+ .entGrande.zap{background:#1fa855}.entSubEntrega{color:#0d6b45;font-size:15px;margin-top:26px}
+ .entCheckDuplo{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:12px;margin:0 0 8px;font-size:15px}.entCheckDuplo>span{display:block;margin-bottom:8px}
  #entToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:#17263d;color:#fff;padding:13px 18px;border-radius:12px;font-weight:700;font-size:15px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
  #entToast.erro{background:#b42323}#entToast[hidden]{display:none}
  `;
