@@ -435,7 +435,7 @@
  .entHoras button.on,.entDuplo button.on,.entChips button.on{background:#2e5be8;border-color:#2e5be8;color:#fff}
  .entDuplo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .entChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.entChips button{font-size:15px;padding:11px 14px}
- .entConfig{margin-top:24px;font-size:13px;color:#69778e;display:flex;gap:8px;align-items:center}.entConfig button{border:1px solid #c9d3e3;background:#fff;border-radius:8px;padding:6px 10px}
+ .entConfig{margin-top:24px;font-size:13px;color:#69778e;display:flex;gap:8px;align-items:center}.entConfig button{border:1px solid #c9d3e3;background:#fff!important;color:#17263d!important;border-radius:8px;padding:8px 12px;font-weight:700;font-size:13px}
  .entGrande.zap{background:#1fa855}.entSubEntrega{color:#0d6b45;font-size:15px;margin-top:26px}
  .entCheckDuplo{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:12px;margin:0 0 8px;font-size:15px}.entCheckDuplo>span{display:block;margin-bottom:8px}
  .entInfo48{background:#eef3ff;color:#1d3a8a;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 10px}
