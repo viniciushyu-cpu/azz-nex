@@ -77,13 +77,10 @@
  /* ---------- entrar sozinho se já houver acesso salvo neste computador ---------- */
  async function retomar(){
   const overlay=document.getElementById('loginError');
-  if(!operacional.temAcessoSalvo?.()){if(overlay)overlay.textContent='Primeiro acesso neste aparelho: entre uma vez e ele fica salvo.';return;}
+  if(!operacional.temAcessoSalvo?.()){document.getElementById('azzAbrindo')?.remove();if(overlay)overlay.textContent='Primeiro acesso neste aparelho: entre uma vez e ele fica salvo.';return;}
   let identity=null;
-  const splash=document.createElement('div');splash.id='azzAbrindo';
-  splash.innerHTML='<div style="font:800 30px system-ui;color:#fff;letter-spacing:.5px">AZZ <span style="color:#8fb0ff">NEX</span></div><div class="gira"></div><div style="font:600 16px system-ui;color:#c8d3e6">Abrindo o AZZ NEX…</div>';
-  splash.style.cssText='position:fixed;inset:0;z-index:9999;background:#101f36;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px';
-  const st=document.createElement('style');st.textContent='#azzAbrindo .gira{width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#8fb0ff;animation:azzg 0.9s linear infinite}@keyframes azzg{to{transform:rotate(360deg)}}';
-  document.head.appendChild(st);document.body.appendChild(splash);
+  const splash=document.getElementById('azzAbrindo')||document.createElement('div');
+  if(!splash.id){splash.id='azzAbrindo';splash.innerHTML='<div class="azzTexto" style="color:#fff;font:600 17px system-ui">Abrindo o AZZ NEX…</div>';splash.style.cssText='position:fixed;inset:0;z-index:9999;background:#101f36;display:flex;align-items:center;justify-content:center';document.body.appendChild(splash);}
   const tirar=()=>{splash.remove();};
   for(let tentativa=1;tentativa<=4;tentativa++){
    if(overlay)overlay.textContent='Abrindo seu acesso salvo…';
