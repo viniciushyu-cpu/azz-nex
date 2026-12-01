@@ -56,6 +56,7 @@
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const etapaNome=e=>({agendada:'Em preparação',pendencia:'Tem pendência',pronto:'Carro pronto'}[e.etapa]||e.etapa);
  const fim7=c=>String(c||'').slice(-7);
+ const ehTapete=a=>/tapete/i.test(a?.nome||'');
 
  /* ---------------- caixa e navegação ---------------- */
  function montar(){
@@ -71,12 +72,12 @@
   box.style.left=(tabs&&getComputedStyle(tabs).position==='fixed'&&tabs.offsetWidth&&innerWidth>760?tabs.getBoundingClientRect().right:0)+'px';
  }
  function abrir(nome='lista'){montar();aberto=true;tela={nome};box.hidden=false;posicionar();document.documentElement.style.overflow='hidden';carregar();}
- function fechar(){aberto=false;if(box)box.hidden=true;document.documentElement.style.overflow='';}
+ function fechar(){aberto=false;if(box)box.hidden=true;document.documentElement.style.overflow='';if(signedIn&&box){contagem=lista.length;cardAgenda();}}
  window.AzzEntregas={abrir,fechar};
  function aviso(t,tipo='ok'){let el=document.getElementById('entToast');if(!el){el=document.createElement('div');el.id='entToast';document.body.appendChild(el);}el.textContent=t;el.className=tipo;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,tipo==='erro'?7000:3500);}
  async function agir(fn,okMsg){try{const r=await fn();if(okMsg)aviso(okMsg);return r;}catch(e){aviso(e.message,'erro');throw e;}}
  const achar=id=>lista.find(e=>e.id===id);
- function trocar(e){const i=lista.findIndex(x=>x.id===e.id);if(['cancelada','entregue'].includes(e.etapa)){if(i>=0)lista.splice(i,1);}else if(i>=0)lista[i]=e;else lista.push(e);}
+ function trocar(e){contagemEm=0;const i=lista.findIndex(x=>x.id===e.id);if(['cancelada','entregue'].includes(e.etapa)){if(i>=0)lista.splice(i,1);}else if(i>=0)lista[i]=e;else lista.push(e);}
 
  /* ---------------- telas ---------------- */
  function desenhar(){
@@ -99,13 +100,21 @@
    ${e.pendencia?`<div class="entPend">⚠ ${esc(e.pendencia)}</div>`:''}
   </button>`;
  }
+ function linhaQuadro(e){
+  const acc=(e.acessorios||[]).map(a=>esc(a.nome)+(ehTapete(a)&&!a.os?' <b class="entSemOS">(sem OS)</b>':'')).join(', ');
+  return `<button class="entQLinha ${prazoCor(e)}" data-a="carro" data-id="${e.id}">
+   <span class="h">${hora(e.hora)}</span>
+   <span><b>${esc(e.cliente||'—')}</b><br><small>${esc(e.modelo)} · ${esc(fim7(e.chassi))} · ${esc(e.vendedor||'')}</small><br><span class="entChip ${e.etapa}">${etapaNome(e)}</span></span>
+   <span class="${e.emplacamento?'sim':'nao'}">${e.emplacamento?'SIM':'NÃO'}</span>
+   <span class="acc">${acc||'<small>Sem acessório</small>'}</span>
+  </button>`;
+ }
  function alertas(){
   const h=hojeISO(),amanha=proxUtil(h),out=[];
   const naoPronto=lista.filter(e=>e.dia<=amanha&&e.etapa!=='pronto');
   if(naoPronto.length)out.push(['vermelho',`${naoPronto.length} entrega(s) até ${dataCurta(amanha)} sem carro pronto`]);
   const pend=lista.filter(e=>e.etapa==='pendencia');if(pend.length)out.push(['vermelho',`${pend.length} carro(s) com pendência do preparador`]);
-  const curto=lista.filter(e=>e.prazo_curto&&e.etapa!=='pronto');if(curto.length)out.push(['amarelo',`${curto.length} entrega(s) agendada(s) com menos de 48h`]);
-  const semOS=lista.filter(e=>(e.acessorios||[]).some(a=>!a.os));if(semOS.length)out.push(['amarelo',`${semOS.length} carro(s) com acessório sem OS`]);
+  const semOS=lista.filter(e=>(e.acessorios||[]).some(a=>ehTapete(a)&&!a.os));if(semOS.length)out.push(['amarelo',`${semOS.length} carro(s) com tapete sem OS`]);
   const prontos=lista.filter(e=>e.etapa==='pronto');if(prontos.length)out.push(['verde',`${prontos.length} carro(s) pronto(s) aguardando entrega`]);
   return out.map(([c,t])=>`<div class="entAlerta ${c}">${t}</div>`).join('');
  }
@@ -120,7 +129,10 @@
   const porDia={};lista.forEach(e=>(porDia[e.dia]=porDia[e.dia]||[]).push(e));
   return `${podeAgendar()?`<button class="entGrande azul" data-a="agendar">＋ Agendar entrega</button>`:''}
    ${alertas()}
-   ${Object.keys(porDia).sort().map(d=>`<h3 class="entSub">${dataCurta(d)}${d===proxUtil(hojeISO())?' · amanhã':''}</h3>${porDia[d].map(cartao).join('')}`).join('')||'<p class="entVazio">Nenhuma entrega agendada.</p>'}
+   <h2 class="entTit">Quadro de entregas <span>${lista.length}</span></h2>
+   ${Object.keys(porDia).sort().map(d=>`<div class="entQuadro"><div class="entQDia">${dataCurta(d)}${d===proxUtil(hojeISO())?' · amanhã':''}<small>${porDia[d].length} entrega${porDia[d].length>1?'s':''}</small></div>
+     <div class="entQCab"><span>Hora</span><span>Cliente / carro</span><span>Empl.</span><span>Acessórios</span></div>
+     ${porDia[d].map(linhaQuadro).join('')}</div>`).join('')||'<p class="entVazio">Nenhuma entrega agendada.</p>'}
    ${ehGerente()?`<div class="entConfig"><button data-a="configZap">💬 Mensagem de agradecimento${cfg.google_link?'':' (falta o link do Google)'}</button></div>`:''}
    ${ehGerente()?`<div class="entConfig">Espaço entre entregas: <button data-a="espaco" data-v="60">1h</button><button data-a="espaco" data-v="90">1h30</button></div>`:''}`;
  }
@@ -142,12 +154,14 @@
     ${foto('bateria','Foto da bateria (carinha feliz)',e.foto_bateria,podePrep)}
     ${foto('chassi','Foto do chassi',e.foto_chassi,podePrep)}
    </div>
+   ${galeria(e)}
    <h3 class="entSub">Acessórios</h3>
    ${e.sem_acessorio&&!acc.length?'<p class="entMuted">Sem acessório.</p>':''}
    ${acc.map((a,i)=>`<div class="entAcc ${a.instalado_em?'on':''}">
-      <div><b>${esc(a.nome)}</b><br><small>${a.os?'OS '+esc(a.os):'<span class="entSemOS">sem OS — peça a OS para pegar a peça</span>'}</small></div>
-      ${!a.os&&!ehAlex()?`<button class="entMini" data-a="os" data-i="${i}">Informar OS</button>`:''}
-      ${podePrep?`<button class="entMini ${a.instalado_em?'on':''}" data-a="instalar" data-i="${i}" ${a.os?'':'disabled'}>${a.instalado_em?'✓ Instalado':'Instalado'}</button>`:''}
+      <div><b>${esc(a.nome)}</b><br><small>${a.os?'OS '+esc(a.os):ehTapete(a)?'<span class="entSemOS">sem OS — o tapete só sai do setor de peças com a OS</span>':'OS opcional'}</small></div>
+      ${!a.os&&!ehAlex()?`<button class="entMini" data-a="os" data-i="${i}">${ehTapete(a)?'Informar OS':'OS'}</button>`:''}
+      ${podePrep?`<button class="entMini ${a.instalado_em?'on':''}" data-a="instalar" data-i="${i}" ${a.os||!ehTapete(a)?'':'disabled'}>${a.instalado_em?'✓ Instalado':'Instalado'}</button>`:''}
+      ${podeAgendar()&&!a.instalado_em?`<button class="entMini x" data-a="remAcc" data-i="${i}" title="Tirar acessório">✕</button>`:''}
     </div>`).join('')}
    ${podeAgendar()?`<button class="entMini largo" data-a="addacc">＋ Acessório</button>`:''}
    ${podePrep?`<button class="entGrande verde" data-a="pronto" ${okItens&&e.etapa!=='pronto'?'':'disabled'}>${e.etapa==='pronto'?'✓ Carro pronto':'Carro pronto'}</button>
@@ -187,6 +201,11 @@
   m=cfg.google_link?m.replace('{link}','avalie nosso atendimento no Google 👉 '+cfg.google_link):m.replace(/\s*Sua opinião[^{]*\{link\}/,'').replace('{link}','');
   return m.trim();
  }
+ function galeria(e){
+  const f=[['Bateria',e.foto_bateria],['Chassi',e.foto_chassi],['Checklist',e.foto_checklist],['Momento',e.foto_momento],['Documento',e.foto_documento]].filter(x=>x[1]);
+  if(!f.length)return '';
+  return `<h3 class="entSub">Fotos anexadas (${f.length})</h3><div class="entGaleria">${f.map(([n,c])=>`<button data-a="ampliar" data-c="${esc(c)}"><img data-foto="${esc(c)}" alt=""><span>${n}</span></button>`).join('')}</div>`;
+ }
  function faltas(e){const ck=e.checklist||{},f=[];ITENS.forEach(([k,n])=>{if(!ck[k])f.push(n.split(' ')[0]==='Teste'?'teste de bateria':n.split(' ')[0].toLowerCase());});if(!e.foto_bateria)f.push('foto da bateria');if(!e.foto_chassi)f.push('foto do chassi');if((e.acessorios||[]).some(a=>!a.instalado_em))f.push('acessórios');return f;}
  function foto(tipo,rotulo,caminho,pode){
   return `<label class="entFoto ${caminho?'on':''}">${caminho?`<img data-foto="${esc(caminho)}" alt="">`:'<span class="cam">📷</span>'}<span>${caminho?'✓ ':''}${rotulo}</span>
@@ -200,13 +219,14 @@
  async function carregarCarros(){
   try{
    const usados=new Set(lista.map(e=>e.veiculo_id));
-   const vs=await chamar('/rest/v1/azz_teste_v1_veiculos?select=id,chassi,modelo,cor,status,classificacao,nome_cliente,vendedor&excluido_em=is.null&order=modelo.asc')||[];
-   ag.carros=vs.filter(v=>!usados.has(v.id));
+   const [vs,saidas]=await Promise.all([chamar('/rest/v1/azz_teste_v1_veiculos?select=id,chassi,modelo,cor,status,classificacao,nome_cliente,vendedor&excluido_em=is.null&order=modelo.asc'),chamar('/rest/v1/azz_teste_v2_movimentacoes?select=veiculo_id&veiculo_id=not.is.null')]);
+   const fora=new Set((saidas||[]).map(m=>m.veiculo_id));
+   ag.carros=(vs||[]).filter(v=>!usados.has(v.id)&&!fora.has(v.id));
   }catch(e){aviso(e.message,'erro');ag.carros=[];}
   desenhar();
  }
  async function carregarDias(){
-  try{const h=hojeISO();const j=await rpc('azz_ent_agenda',{p_de:somaDias(h,1),p_ate:somaDias(h,21),p_ignorar:ag.reag||null});ag.dias=j.dias||[];}
+  try{const h=hojeISO();const j=await rpc('azz_ent_agenda',{p_de:somaDias(h,1),p_ate:somaDias(h,25),p_ignorar:ag.reag||null});ag.dias=(j.dias||[]).filter(d=>d.vagas.length);ag.minimo=j.minimo;}
   catch(e){aviso(e.message,'erro');ag.dias=[];}
   desenhar();
  }
@@ -225,8 +245,8 @@
   }else if(p===2){
    if(!ag.dias){carregarDias();return h+'<p class="entMuted">Carregando a agenda…</p>';}
    const dia=ag.dias.find(d=>d.dia===ag.dia);
-   h+=`${ag.carro?`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))}</p>`:''}<div class="entDias">${ag.dias.map(d=>{const fechado=!d.no_prazo&&!ehGerente();const sem=!d.vagas.length;return `<button data-a="dia" data-d="${d.dia}" class="${d.dia===ag.dia?'on':''} ${fechado||sem?'off':''} ${!d.no_prazo?'curto':''}" ${fechado||sem?'disabled':''}><b>${dataCurta(d.dia)}</b><small>${sem?'lotado':fechado?'fechado':d.vagas.length+' vaga'+(d.vagas.length>1?'s':'')}</small></button>`;}).join('')}</div>
-    ${dia?`<p class="entMuted">Carro pronto até <b>${dataCurta(dia.pronto_ate)}</b>${!dia.no_prazo?' · <b class="entSemOS">prazo menor que 48h</b>':''}</p><div class="entHoras">${dia.vagas.map(v=>`<button data-a="hora" data-h="${v}" class="${ag.hora===v?'on':''}">${v}</button>`).join('')}</div>`:'<p class="entMuted">Toque num dia para ver os horários livres.</p>'}
+   h+=`${ag.carro?`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))}</p>`:''}<p class="entInfo48">⏱ Entregas só a partir de 48h${ag.minimo?': primeiro horário possível <b>'+dataCurta(String(ag.minimo).slice(0,10))+' '+String(ag.minimo).slice(11,16)+'</b>':''}</p><div class="entDias">${ag.dias.map(d=>`<button data-a="dia" data-d="${d.dia}" class="${d.dia===ag.dia?'on':''}"><b>${dataCurta(d.dia)}</b><small>${d.vagas.length} vaga${d.vagas.length>1?'s':''}</small></button>`).join('')||'<p class="entVazio">Sem vagas nos próximos dias.</p>'}</div>
+    ${dia?`<p class="entMuted">Carro pronto até <b>${dataCurta(dia.pronto_ate)}</b></p><div class="entHoras">${dia.vagas.map(v=>`<button data-a="hora" data-h="${v}" class="${ag.hora===v?'on':''}">${v}</button>`).join('')}</div>`:'<p class="entMuted">Toque num dia para ver os horários livres.</p>'}
     ${ag.reag?`<button class="entGrande azul" data-a="confirmarReag" ${ag.dia&&ag.hora?'':'disabled'}>Confirmar nova data</button>`:`<button class="entGrande azul" data-a="passo3" ${ag.dia&&ag.hora?'':'disabled'}>Continuar</button>`}`;
   }else{
    h+=`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))} · <b>${dataCurta(ag.dia)} ${ag.hora}</b></p>
@@ -281,7 +301,9 @@
   if(a==='item'){const k=b.dataset.k;return atualizar(()=>rpc('azz_ent_prep',{p_id:e.id,p_versao:e.versao,p_item:k,p_ok:!(e.checklist||{})[k]}));}
   if(a==='instalar'){const i=Number(b.dataset.i);const ja=!!e.acessorios[i].instalado_em;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:ja?'desfazer':'instalar',p_indice:i,p_nome:null,p_os:null}));}
   if(a==='os'){const os=(prompt('Número da OS de '+e.acessorios[Number(b.dataset.i)].nome+':')||'').trim();if(!os)return;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'os',p_indice:Number(b.dataset.i),p_nome:null,p_os:os}),'OS anotada');}
-  if(a==='addacc'){const n=(prompt('Qual acessório?')||'').trim();if(!n)return;const os=(prompt('Número da OS (se já tiver):')||'').trim();return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'adicionar',p_indice:null,p_nome:n,p_os:os||null}),'Acessório incluído');}
+  if(a==='ampliar'){const img=b.querySelector('img');if(img?.src){const v=document.createElement('div');v.id='entZoom';v.innerHTML=`<img src="${img.src}" alt=""><button>Fechar ✕</button>`;v.onclick=()=>v.remove();document.body.appendChild(v);}return;}
+  if(a==='remAcc'){const i=Number(b.dataset.i);if(!confirm('Tirar "'+e.acessorios[i].nome+'" deste carro?'))return;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'remover',p_indice:i,p_nome:null,p_os:null}),'Acessório retirado');}
+  if(a==='addacc'){const n=(prompt('Qual acessório?')||'').trim();if(!n)return;const os=(prompt(/tapete/i.test(n)?'Número da OS do tapete:':'Número da OS (opcional):')||'').trim();return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'adicionar',p_indice:null,p_nome:n,p_os:os||null}),'Acessório incluído');}
   if(a==='pronto'){if(!confirm('Confirmar CARRO PRONTO? Fica registrado com o seu nome e a hora.'))return;return atualizar(()=>rpc('azz_ent_pronto',{p_id:e.id,p_versao:e.versao}),'Carro pronto ✓');}
   if(a==='pendencia'){
    if(e.etapa==='pendencia'){if(!confirm('A pendência foi resolvida?'))return;return atualizar(()=>rpc('azz_ent_pendencia',{p_id:e.id,p_versao:e.versao,p_motivo:''}),'Pendência resolvida');}
@@ -332,7 +354,19 @@
  window.go=function(t){if(['agenda','preparacao','entrega','allan'].includes(t)){if(goAntes)goAntes.call(this,'inicio');abrir();return;}fechar();return goAntes.apply(this,arguments);};
  const drawAntes=window.draw;
  window.draw=function(){const r=drawAntes.apply(this,arguments);botaoInicio();return r;};
+ let contagem=null,contagemEm=0;
+ async function atualizarContagem(){
+  if(Date.now()-contagemEm<60000&&contagem!==null)return;contagemEm=Date.now();
+  try{const r=await chamar('/rest/v1/azz_entregas?select=id&etapa=in.(agendada,pendencia,pronto)');contagem=(r||[]).length;cardAgenda();}catch{}
+ }
+ function cardAgenda(){
+  const c=document.querySelector('[data-dashboard-filter="agenda"]');if(!c)return;
+  c.onclick=ev=>{ev.preventDefault();ev.stopPropagation();abrir();};c.removeAttribute('onclick');
+  if(contagem!==null){const n=c.querySelector('strong');if(n)n.textContent=contagem;}
+  const h=c.querySelector('.metricHint');if(h&&h.firstChild&&h.firstChild.nodeType===3)h.firstChild.textContent='Ver quadro de entregas';
+ }
  function botaoInicio(){
+  if(signedIn){cardAgenda();atualizarContagem();}
   const app=document.getElementById('app');if(!app||!signedIn)return;
   const topo=app.querySelector('.compactPageHeading');if(!topo||topo.querySelector('[data-ent-topo]'))return;
   const alvo=topo.querySelector('.compactNew')?.parentElement||topo;
@@ -404,6 +438,22 @@
  .entConfig{margin-top:24px;font-size:13px;color:#69778e;display:flex;gap:8px;align-items:center}.entConfig button{border:1px solid #c9d3e3;background:#fff;border-radius:8px;padding:6px 10px}
  .entGrande.zap{background:#1fa855}.entSubEntrega{color:#0d6b45;font-size:15px;margin-top:26px}
  .entCheckDuplo{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:12px;margin:0 0 8px;font-size:15px}.entCheckDuplo>span{display:block;margin-bottom:8px}
+ .entInfo48{background:#eef3ff;color:#1d3a8a;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 10px}
+ .entQuadro{background:#fff;border:1px solid #e2e7f0;border-radius:14px;margin:0 0 14px;overflow:hidden}
+ .entQDia{display:flex;justify-content:space-between;align-items:center;background:#17263d;color:#fff;font-weight:800;padding:10px 12px;font-size:15px;text-transform:capitalize}
+ .entQDia small{font-weight:600;color:#c8d3e6;text-transform:none}
+ .entQCab,.entQLinha{display:grid;grid-template-columns:52px 1fr 46px 1fr;gap:8px;align-items:start;padding:8px 10px}
+ .entQCab{font-size:11px;font-weight:800;color:#69778e;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e2e7f0}
+ .entQLinha{width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #eef2f9;border-left:5px solid transparent;font-size:14px;color:#17263d;cursor:pointer}
+ .entQLinha:last-child{border-bottom:0}.entQLinha.vermelho{border-left-color:#d93636}.entQLinha.amarelo{border-left-color:#e8a21a}.entQLinha.ok{border-left-color:#16a06a}
+ .entQLinha .h{font-weight:900;font-size:16px}.entQLinha small{color:#69778e}.entQLinha .entChip{display:inline-block;margin-top:4px}
+ .entQLinha .sim{font-weight:900;color:#0d6b45}.entQLinha .nao{font-weight:800;color:#8b97ab}.entQLinha .acc{font-size:13px;line-height:1.35}
+ .entGaleria{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+ .entGaleria button{border:1px solid #e2e7f0;background:#fff;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px;color:#2b3c58;cursor:zoom-in}
+ .entGaleria img{width:100%;height:120px;object-fit:cover;border-radius:8px;background:#eef2f9}
+ #entZoom{position:fixed;inset:0;z-index:60;background:rgba(10,18,32,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+ #entZoom img{max-width:100%;max-height:82vh;border-radius:10px}#entZoom button{border:0;background:#fff;border-radius:10px;padding:12px 20px;font-weight:800;font-size:16px}
+ .entMini.x{padding:10px;color:#c12a2a;border-color:#f0b7b7}
  #entToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:#17263d;color:#fff;padding:13px 18px;border-radius:12px;font-weight:700;font-size:15px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
  #entToast.erro{background:#b42323}#entToast[hidden]{display:none}
  `;
