@@ -163,9 +163,10 @@
       ${podePrep?`<button class="entMini ${a.instalado_em?'on':''}" data-a="instalar" data-i="${i}" ${a.os||!ehTapete(a)?'':'disabled'}>${a.instalado_em?'✓ Instalado':'Instalado'}</button>`:''}
       ${podeAgendar()&&!a.instalado_em?`<button class="entMini x" data-a="remAcc" data-i="${i}" title="Tirar acessório">✕</button>`:''}
     </div>`).join('')}
+   ${podePrep&&acc.filter(a=>!a.instalado_em).length>1?`<button class="entGrande verde contornoV" data-a="todosAcc">✓ Marcar todos os acessórios como instalados</button>`:''}
    ${podeAgendar()?`<button class="entMini largo" data-a="addacc">＋ Acessório</button>`:''}
    ${podePrep?`<button class="entGrande verde" data-a="pronto" ${okItens&&e.etapa!=='pronto'?'':'disabled'}>${e.etapa==='pronto'?'✓ Carro pronto':'Carro pronto'}</button>
-     ${!okItens&&e.etapa!=='pronto'?`<p class="entMuted centro">Falta: ${faltas(e).join(', ')}</p>`:''}
+     ${!okItens&&e.etapa!=='pronto'?`<p class="entMuted centro entFalta">Falta: ${faltas(e).join(', ')}</p>`:''}
      <button class="entGrande vermelho contorno" data-a="pendencia">${e.etapa==='pendencia'?'Pendência resolvida':'Tem pendência'}</button>`:''}
    ${e.etapa==='pronto'&&podeEntregar()?telaEntrega(e):''}
    ${podeAgendar()?`<div class="entAcoes"><button data-a="reagendar">Reagendar</button><button data-a="editar">Editar</button><button data-a="cancelar" class="perigo">Cancelar</button></div>`:''}`;
@@ -206,7 +207,7 @@
   if(!f.length)return '';
   return `<h3 class="entSub">Fotos anexadas (${f.length})</h3><div class="entGaleria">${f.map(([n,c])=>`<button data-a="ampliar" data-c="${esc(c)}"><img data-foto="${esc(c)}" alt=""><span>${n}</span></button>`).join('')}</div>`;
  }
- function faltas(e){const ck=e.checklist||{},f=[];ITENS.forEach(([k,n])=>{if(!ck[k])f.push(n.split(' ')[0]==='Teste'?'teste de bateria':n.split(' ')[0].toLowerCase());});if(!e.foto_bateria)f.push('foto da bateria');if(!e.foto_chassi)f.push('foto do chassi');if((e.acessorios||[]).some(a=>!a.instalado_em))f.push('acessórios');return f;}
+ function faltas(e){const ck=e.checklist||{},f=[];ITENS.forEach(([k,n])=>{if(!ck[k])f.push(n.split(' ')[0]==='Teste'?'teste de bateria':n.split(' ')[0].toLowerCase());});if(!e.foto_bateria)f.push('foto da bateria');if(!e.foto_chassi)f.push('foto do chassi');const nInst=(e.acessorios||[]).filter(a=>!a.instalado_em).length;if(nInst)f.push(nInst+' acessório'+(nInst>1?'s':'')+' sem marcar "Instalado"');return f;}
  function foto(tipo,rotulo,caminho,pode){
   return `<label class="entFoto ${caminho?'on':''}">${caminho?`<img data-foto="${esc(caminho)}" alt="">`:'<span class="cam">📷</span>'}<span>${caminho?'✓ ':''}${rotulo}</span>
    ${pode?`<input type="file" accept="image/*" capture="environment" data-foto-tipo="${tipo}" hidden>`:''}</label>`;
@@ -302,6 +303,16 @@
   if(a==='instalar'){const i=Number(b.dataset.i);const ja=!!e.acessorios[i].instalado_em;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:ja?'desfazer':'instalar',p_indice:i,p_nome:null,p_os:null}));}
   if(a==='os'){const os=(prompt('Número da OS de '+e.acessorios[Number(b.dataset.i)].nome+':')||'').trim();if(!os)return;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'os',p_indice:Number(b.dataset.i),p_nome:null,p_os:os}),'OS anotada');}
   if(a==='ampliar'){const img=b.querySelector('img');if(img?.src){const v=document.createElement('div');v.id='entZoom';v.innerHTML=`<img src="${img.src}" alt=""><button>Fechar ✕</button>`;v.onclick=()=>v.remove();document.body.appendChild(v);}return;}
+  if(a==='todosAcc'){
+   const pend=e.acessorios.map((x,i)=>[x,i]).filter(([x])=>!x.instalado_em);
+   const semOS=pend.filter(([x])=>ehTapete(x)&&!x.os);
+   if(semOS.length){aviso('O tapete está sem OS. Informe a OS do tapete antes.','erro');}
+   let atual=e;b.disabled=true;
+   try{for(const [x,i] of pend){if(ehTapete(x)&&!x.os)continue;atual=await rpc('azz_ent_acessorio',{p_id:atual.id,p_versao:atual.versao,p_acao:'instalar',p_indice:i,p_nome:null,p_os:null});}
+    trocar(atual);if(!semOS.length)aviso('Acessórios marcados como instalados ✓');desenhar();}
+   catch(err){aviso(err.message,'erro');carregar();}
+   return;
+  }
   if(a==='remAcc'){const i=Number(b.dataset.i);if(!confirm('Tirar "'+e.acessorios[i].nome+'" deste carro?'))return;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'remover',p_indice:i,p_nome:null,p_os:null}),'Acessório retirado');}
   if(a==='addacc'){const n=(prompt('Qual acessório?')||'').trim();if(!n)return;const os=(prompt(/tapete/i.test(n)?'Número da OS do tapete:':'Número da OS (opcional):')||'').trim();return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'adicionar',p_indice:null,p_nome:n,p_os:os||null}),'Acessório incluído');}
   if(a==='pronto'){if(!confirm('Confirmar CARRO PRONTO? Fica registrado com o seu nome e a hora.'))return;return atualizar(()=>rpc('azz_ent_pronto',{p_id:e.id,p_versao:e.versao}),'Carro pronto ✓');}
@@ -454,6 +465,8 @@
  #entZoom{position:fixed;inset:0;z-index:60;background:rgba(10,18,32,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
  #entZoom img{max-width:100%;max-height:82vh;border-radius:10px}#entZoom button{border:0;background:#fff;border-radius:10px;padding:12px 20px;font-weight:800;font-size:16px}
  .entMini.x{padding:10px;color:#c12a2a;border-color:#f0b7b7}
+ .entGrande.contornoV{background:#fff;color:#0d6b45;border:2px solid #9fdcc0;font-size:16px;padding:13px}
+ .entFalta{color:#a42020!important;font-weight:700}
  #entToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:#17263d;color:#fff;padding:13px 18px;border-radius:12px;font-weight:700;font-size:15px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
  #entToast.erro{background:#b42323}#entToast[hidden]{display:none}
  `;
