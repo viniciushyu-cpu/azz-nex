@@ -47,7 +47,7 @@ async function refreshOperational({force=false,throwOnError=false}={}){
  const editAtStart=editCounter;fetching=true;
  refreshPromise=(async()=>{
   try{
-   const vehicles=(await operacional.listarVeiculos()).filter(v=>!v.excluido_em);const files=await operacional.listarArquivos();const audit=await operacional.listarAuditoria();
+   const [veic0,files,audit]=await Promise.all([operacional.listarVeiculos(),operacional.listarArquivos(),operacional.listarAuditoria()]);const vehicles=veic0.filter(v=>!v.excluido_em);
    if(!signedIn)return;
    const capabilities=await operacional.capacidades();let extra={};
    if(capabilities.versao>=2){const [vus,movements,attachments,events]=await Promise.all([operacional.listarVUs(),operacional.listarMovimentacoes(),operacional.listarArquivosV2(),operacional.listarAuditoriaV2()]);extra={vus:vus.filter(v=>!v.excluido_em),movements,audit:events};files.push(...attachments);}
