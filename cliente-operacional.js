@@ -113,8 +113,14 @@ function createOperationalClient(config,{fetchImpl=globalThis.fetch,timeout=1500
     if(!Array.isArray(p)||p.length!==1)throw Error('Perfil não encontrado.');
     session.profile=p[0];capability=null;salvar();
     return {nome:p[0].nome,funcao:p[0].funcao};
-   }catch(e){session=null;try{localStorage.removeItem(SESS_KEY);}catch{}return null;}
+   }catch(e){
+    session=null;
+    const negado=e&&(e.status===400||e.status===401||e.status===403||/Sessão encerrada/.test(e.message||''));
+    if(negado){try{localStorage.removeItem(SESS_KEY);}catch{}return null;}
+    const erro=Error('Sem conexão para abrir o acesso salvo.');erro.temporario=true;throw erro;   // rede: mantém o acesso salvo e tenta de novo
+   }
   },
+  temAcessoSalvo(){const s=lerSalva();return !!(s&&s.refresh_token&&s.user);},
   async sair(){const token=session?.access_token;session=null;salvar();if(token)await transport.request('/auth/v1/logout',{method:'POST',token});},
   async capacidades({force=false}={}){
    if(capability&&!force)return capability;

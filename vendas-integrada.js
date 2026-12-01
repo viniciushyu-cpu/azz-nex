@@ -77,11 +77,16 @@
  /* ---------- entrar sozinho se já houver acesso salvo neste computador ---------- */
  async function retomar(){
   const overlay=document.getElementById('loginError');
-  try{
+  if(!operacional.temAcessoSalvo?.()){if(overlay)overlay.textContent='Primeiro acesso neste aparelho: entre uma vez e ele fica salvo.';return;}
+  let identity=null;
+  for(let tentativa=1;tentativa<=4;tentativa++){
    if(overlay)overlay.textContent='Abrindo seu acesso salvo…';
-   const identity=await operacional.retomar();
+   try{identity=await operacional.retomar();break;}
+   catch(e){if(!e.temporario||tentativa===4){if(overlay)overlay.textContent=e.temporario?'Sem internet agora. Seu acesso continua salvo: tente de novo em instantes.':'';return;}await new Promise(r=>setTimeout(r,1500*tentativa));}
+  }
+  try{
    if(overlay)overlay.textContent='';
-   if(!identity)return;
+   if(!identity){if(overlay)overlay.textContent='Seu acesso salvo expirou. Entre de novo uma vez.';return;}
    const user=Object.entries(AZZ_CONFIG.users).find(([,u])=>u.role===identity.funcao);
    if(user)document.getElementById('authUser').value=user[0];
    $('role').value=phaseRoles[identity.funcao];
