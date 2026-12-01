@@ -17,6 +17,6 @@ if(new URLSearchParams(location.search).get('layout')==='preview'){
  };
  const baseDraw=draw;
  draw=function(){baseDraw();for(const b of document.querySelectorAll('#tabs button')){const key=b.getAttribute('onclick')?.match(/go\('([^']+)'/)[1]||'inicio';const copy=b.cloneNode(true);copy.querySelectorAll('.flowNavBadge').forEach(n=>n.remove());const text=copy.textContent.replace(/^[^\p{L}]+/u,'').replace(/\s*🔔\s*\d+\s*$/u,'');b.innerHTML=icon(key)+'<span>'+esc(text)+'</span>';}window.AzzWorkflow?.decorate();};
- const headerSmall=document.querySelector('header small');if(headerSmall)headerSmall.textContent='Renault Azzurra Caxias • Gestão operacional • Versão aprovada';
+ const headerSmall=document.querySelector('header small');if(headerSmall)headerSmall.textContent='Renault Azzurra Caxias • Gestão operacional • Versão web (teste)';
  draw();
 }

@@ -93,7 +93,7 @@
    document.getElementById('identity').textContent=identity.nome+' • '+identity.funcao;
    signedIn=true;formDirty=false;await refreshOperational({force:true});document.body.classList.remove('locked');window.AzzEconomicSync?.start();
    aplicar();
-  }catch(e){if(overlay)overlay.textContent='';}
+  }catch(e){if(overlay)overlay.textContent='Não consegui abrir o acesso salvo ('+(e&&e.message||'erro')+'). Entre com a senha.';try{signedIn=false;}catch{}}
  }
  if(document.readyState==='complete')retomar();else window.addEventListener('load',retomar);
 })();

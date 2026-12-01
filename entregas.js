@@ -1,0 +1,366 @@
+/* AZZ NEX · Agendamento, preparação e entrega.
+   Feito para o celular primeiro: botões grandes, uma coisa por tela, foto direto da câmera.
+   Usa o mesmo login (acesso salvo) e o mesmo banco. Regras de verdade ficam no banco (funções azz_ent_*). */
+'use strict';
+(function(){
+ const BUCKET='azz-nex-entregas';
+ const ITENS=[['limpeza','Limpeza e lavagem'],['clip','CLIP passado'],['bateria','Teste de bateria + OK enviado à fábrica (CLIP/DDA)']];
+ const ACESS_RAPIDOS=['Tapete','Película','Multimídia','Protetor de cárter','Engate'];
+ const papelTela=()=>document.getElementById('role')?.value||'';          // gerente | allan | alex | secretaria
+ const ehGerente=()=>papelTela()==='gerente';
+ const ehAlex=()=>papelTela()==='alex';
+ const podeAgendar=()=>['gerente','allan','secretaria'].includes(papelTela());
+ let box=null,aberto=false,lista=[],tela={nome:'lista'},carregando=false,toastT=null;
+
+ /* ---------------- acesso ao banco ---------------- */
+ function sessao(){try{return JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null');}catch{return null;}}
+ async function chamar(caminho,{method='GET',body=null,headers={},raw=false}={}){
+  const s=sessao();if(!s?.access_token)throw Error('Entre de novo no AZZ NEX.');
+  if(s.expires_at&&Date.now()>s.expires_at-60000&&typeof operacional!=='undefined')try{await operacional.capacidades({force:true});}catch{}
+  const s2=sessao()||s;
+  const r=await fetch(AZZ_CONFIG.url+caminho,{method,headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s2.access_token,...(raw?{}:{'Content-Type':'application/json'}),...headers},body:raw?body:(body?JSON.stringify(body):null)});
+  const txt=await r.text();let j=null;try{j=txt?JSON.parse(txt):null;}catch{}
+  if(!r.ok)throw Error(j?.message||j?.error||'Não foi possível salvar. Confira a internet e tente de novo.');
+  return j;
+ }
+ const rpc=(nome,args)=>chamar('/rest/v1/rpc/'+nome,{method:'POST',body:args});
+ async function carregar(){
+  carregando=true;desenhar();
+  try{lista=await chamar('/rest/v1/azz_entregas?select=*&etapa=in.(agendada,pendencia,pronto)&order=dia.asc,hora.asc')||[];}
+  catch(e){aviso(e.message,'erro');}
+  carregando=false;desenhar();
+ }
+ async function urlFoto(caminho){
+  if(!caminho)return '';
+  const j=await chamar('/storage/v1/object/sign/'+BUCKET+'/'+caminho.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:3600}});
+  return j?.signedURL?AZZ_CONFIG.url+'/storage/v1'+j.signedURL:'';
+ }
+ async function reduzir(arquivo){
+  const img=await new Promise((ok,erro)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=erro;i.src=URL.createObjectURL(arquivo);});
+  const max=1600,esc=Math.min(1,max/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*esc);c.height=Math.round(img.height*esc);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.82));
+ }
+
+ /* ---------------- datas ---------------- */
+ const hojeISO=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+ const DIAS=['dom','seg','ter','qua','qui','sex','sáb'];
+ function dataCurta(iso){if(!iso)return '';const [a,m,d]=iso.split('-').map(Number);const dt=new Date(Date.UTC(a,m-1,d));return DIAS[dt.getUTCDay()]+' '+String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0');}
+ function somaDias(iso,n){const [a,m,d]=iso.split('-').map(Number);const dt=new Date(Date.UTC(a,m-1,d+n));return dt.toISOString().slice(0,10);}
+ function prazoCor(e){const h=hojeISO();if(e.etapa==='pronto')return 'ok';if(e.pronto_ate<=h)return 'vermelho';if(e.pronto_ate<=proxUtil(h))return 'amarelo';return '';}
+ function proxUtil(iso){let x=somaDias(iso,1);while([0,6].includes(new Date(x+'T12:00:00Z').getUTCDay()))x=somaDias(x,1);return x;}
+ const hora=h=>String(h||'').slice(0,5);
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const etapaNome=e=>({agendada:'Em preparação',pendencia:'Tem pendência',pronto:'Carro pronto'}[e.etapa]||e.etapa);
+ const fim7=c=>String(c||'').slice(-7);
+
+ /* ---------------- caixa e navegação ---------------- */
+ function montar(){
+  if(box)return;
+  const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+  box=document.createElement('div');box.id='entBox';box.hidden=true;document.body.appendChild(box);
+  window.addEventListener('resize',posicionar);
+  box.addEventListener('click',clique);box.addEventListener('change',mudou);box.addEventListener('input',digitou);
+ }
+ function posicionar(){
+  if(!box)return;const header=document.querySelector('header'),tabs=document.getElementById('tabs');
+  box.style.top=(header?Math.max(0,header.getBoundingClientRect().bottom):0)+'px';
+  box.style.left=(tabs&&getComputedStyle(tabs).position==='fixed'&&tabs.offsetWidth&&innerWidth>760?tabs.getBoundingClientRect().right:0)+'px';
+ }
+ function abrir(nome='lista'){montar();aberto=true;tela={nome};box.hidden=false;posicionar();document.documentElement.style.overflow='hidden';carregar();}
+ function fechar(){aberto=false;if(box)box.hidden=true;document.documentElement.style.overflow='';}
+ window.AzzEntregas={abrir,fechar};
+ function aviso(t,tipo='ok'){let el=document.getElementById('entToast');if(!el){el=document.createElement('div');el.id='entToast';document.body.appendChild(el);}el.textContent=t;el.className=tipo;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,tipo==='erro'?7000:3500);}
+ async function agir(fn,okMsg){try{const r=await fn();if(okMsg)aviso(okMsg);return r;}catch(e){aviso(e.message,'erro');throw e;}}
+ const achar=id=>lista.find(e=>e.id===id);
+ function trocar(e){const i=lista.findIndex(x=>x.id===e.id);if(['cancelada','entregue'].includes(e.etapa)){if(i>=0)lista.splice(i,1);}else if(i>=0)lista[i]=e;else lista.push(e);}
+
+ /* ---------------- telas ---------------- */
+ function desenhar(){
+  if(!box||!aberto)return;
+  const t=tela.nome;
+  let corpo='';
+  if(t==='lista')corpo=telaLista();
+  else if(t==='carro')corpo=telaCarro();
+  else if(t==='agendar')corpo=telaAgendar();
+  box.innerHTML=`<div class="entTopo">${t==='lista'?`<button data-a="fechar" class="entVoltar">‹ Início</button>`:`<button data-a="lista" class="entVoltar">‹ Voltar</button>`}<b>${t==='agendar'?(tela.reagendar?'Reagendar':'Agendar entrega'):ehAlex()?'Preparação':'Entregas'}</b><button data-a="recarregar" class="entIcone" title="Atualizar">↻</button></div><div class="entCorpo">${carregando&&t==='lista'?'<p class="entMuted">Carregando…</p>':corpo}</div>`;
+  if(t==='carro')carregarFotos();
+ }
+ function cartao(e){
+  const cor=prazoCor(e);
+  return `<button class="entCard ${cor}" data-a="carro" data-id="${e.id}">
+   <div class="entLinha1"><b>${esc(e.modelo)}</b><span class="entChip ${e.etapa}">${etapaNome(e)}</span></div>
+   <div class="entLinha2">${esc(e.cor||'')} · chassi <b>${esc(fim7(e.chassi))}</b></div>
+   <div class="entLinha2">${esc(e.cliente||'Cliente não informado')} · ${esc(e.vendedor||'')}</div>
+   <div class="entLinha3"><span>Entrega <b>${dataCurta(e.dia)} ${hora(e.hora)}</b></span><span class="entPrazo ${cor}">Pronto até <b>${dataCurta(e.pronto_ate)}</b></span></div>
+   ${e.pendencia?`<div class="entPend">⚠ ${esc(e.pendencia)}</div>`:''}
+  </button>`;
+ }
+ function alertas(){
+  const h=hojeISO(),amanha=proxUtil(h),out=[];
+  const naoPronto=lista.filter(e=>e.dia<=amanha&&e.etapa!=='pronto');
+  if(naoPronto.length)out.push(['vermelho',`${naoPronto.length} entrega(s) até ${dataCurta(amanha)} sem carro pronto`]);
+  const pend=lista.filter(e=>e.etapa==='pendencia');if(pend.length)out.push(['vermelho',`${pend.length} carro(s) com pendência do preparador`]);
+  const curto=lista.filter(e=>e.prazo_curto&&e.etapa!=='pronto');if(curto.length)out.push(['amarelo',`${curto.length} entrega(s) agendada(s) com menos de 48h`]);
+  const semOS=lista.filter(e=>(e.acessorios||[]).some(a=>!a.os));if(semOS.length)out.push(['amarelo',`${semOS.length} carro(s) com acessório sem OS`]);
+  const prontos=lista.filter(e=>e.etapa==='pronto');if(prontos.length)out.push(['verde',`${prontos.length} carro(s) pronto(s) aguardando entrega`]);
+  return out.map(([c,t])=>`<div class="entAlerta ${c}">${t}</div>`).join('');
+ }
+ function telaLista(){
+  if(ehAlex()){
+   const fila=lista.filter(e=>e.etapa!=='pronto').sort((a,b)=>a.pronto_ate.localeCompare(b.pronto_ate)||a.dia.localeCompare(b.dia)||String(a.hora).localeCompare(String(b.hora)));
+   const prontos=lista.filter(e=>e.etapa==='pronto');
+   return `<h2 class="entTit">Carros para preparar <span>${fila.length}</span></h2>
+    ${fila.map(cartao).join('')||'<p class="entVazio">Nenhum carro para preparar agora. 👍</p>'}
+    ${prontos.length?`<h3 class="entSub">Prontos (${prontos.length})</h3>${prontos.map(cartao).join('')}`:''}`;
+  }
+  const porDia={};lista.forEach(e=>(porDia[e.dia]=porDia[e.dia]||[]).push(e));
+  return `${podeAgendar()?`<button class="entGrande azul" data-a="agendar">＋ Agendar entrega</button>`:''}
+   ${alertas()}
+   ${Object.keys(porDia).sort().map(d=>`<h3 class="entSub">${dataCurta(d)}${d===proxUtil(hojeISO())?' · amanhã':''}</h3>${porDia[d].map(cartao).join('')}`).join('')||'<p class="entVazio">Nenhuma entrega agendada.</p>'}
+   ${ehGerente()?`<div class="entConfig">Espaço entre entregas: <button data-a="espaco" data-v="60">1h</button><button data-a="espaco" data-v="90">1h30</button></div>`:''}`;
+ }
+ function telaCarro(){
+  const e=achar(tela.id);if(!e)return '<p class="entVazio">Entrega não encontrada.</p>';
+  const ck=e.checklist||{},acc=e.acessorios||[];
+  const okItens=ITENS.every(([k])=>ck[k])&&e.foto_bateria&&e.foto_chassi&&acc.every(a=>a.instalado_em);
+  const podePrep=ehAlex()||ehGerente();
+  return `<div class="entInfo">
+    <div class="entLinha1"><b>${esc(e.modelo)} · ${esc(e.cor||'')}</b><span class="entChip ${e.etapa}">${etapaNome(e)}</span></div>
+    <div>Chassi <b>${esc(e.chassi)}</b>${e.pedido?` · Pedido <b>${esc(e.pedido)}</b>`:''}</div>
+    <div>${esc(e.cliente||'')} · vendedor ${esc(e.vendedor||'')}</div>
+    <div class="entDestaque">Entrega <b>${dataCurta(e.dia)} às ${hora(e.hora)}</b> · ${esc(e.local)}<br>Pronto até <b>${dataCurta(e.pronto_ate)}</b> · Emplacamento: <b>${e.emplacamento?'SIM':'NÃO'}</b></div>
+    ${e.pendencia?`<div class="entPend">⚠ Pendência: ${esc(e.pendencia)}</div>`:''}
+   </div>
+   <h3 class="entSub">Preparação</h3>
+   ${ITENS.map(([k,n])=>`<button class="entCheck ${ck[k]?'on':''}" data-a="item" data-k="${k}" ${podePrep?'':'disabled'}><span class="box">${ck[k]?'✓':''}</span>${n}</button>`).join('')}
+   <div class="entFotos">
+    ${foto('bateria','Foto da bateria (carinha feliz)',e.foto_bateria,podePrep)}
+    ${foto('chassi','Foto do chassi',e.foto_chassi,podePrep)}
+   </div>
+   <h3 class="entSub">Acessórios</h3>
+   ${e.sem_acessorio&&!acc.length?'<p class="entMuted">Sem acessório.</p>':''}
+   ${acc.map((a,i)=>`<div class="entAcc ${a.instalado_em?'on':''}">
+      <div><b>${esc(a.nome)}</b><br><small>${a.os?'OS '+esc(a.os):'<span class="entSemOS">sem OS — peça a OS para pegar a peça</span>'}</small></div>
+      ${!a.os&&!ehAlex()?`<button class="entMini" data-a="os" data-i="${i}">Informar OS</button>`:''}
+      ${podePrep?`<button class="entMini ${a.instalado_em?'on':''}" data-a="instalar" data-i="${i}" ${a.os?'':'disabled'}>${a.instalado_em?'✓ Instalado':'Instalado'}</button>`:''}
+    </div>`).join('')}
+   ${podeAgendar()?`<button class="entMini largo" data-a="addacc">＋ Acessório</button>`:''}
+   ${podePrep?`<button class="entGrande verde" data-a="pronto" ${okItens&&e.etapa!=='pronto'?'':'disabled'}>${e.etapa==='pronto'?'✓ Carro pronto':'Carro pronto'}</button>
+     ${!okItens&&e.etapa!=='pronto'?`<p class="entMuted centro">Falta: ${faltas(e).join(', ')}</p>`:''}
+     <button class="entGrande vermelho contorno" data-a="pendencia">${e.etapa==='pendencia'?'Pendência resolvida':'Tem pendência'}</button>`:''}
+   ${podeAgendar()?`<div class="entAcoes"><button data-a="reagendar">Reagendar</button><button data-a="editar">Editar</button><button data-a="cancelar" class="perigo">Cancelar</button></div>`:''}`;
+ }
+ function faltas(e){const ck=e.checklist||{},f=[];ITENS.forEach(([k,n])=>{if(!ck[k])f.push(n.split(' ')[0]==='Teste'?'teste de bateria':n.split(' ')[0].toLowerCase());});if(!e.foto_bateria)f.push('foto da bateria');if(!e.foto_chassi)f.push('foto do chassi');if((e.acessorios||[]).some(a=>!a.instalado_em))f.push('acessórios');return f;}
+ function foto(tipo,rotulo,caminho,pode){
+  return `<label class="entFoto ${caminho?'on':''}">${caminho?`<img data-foto="${esc(caminho)}" alt="">`:'<span class="cam">📷</span>'}<span>${caminho?'✓ ':''}${rotulo}</span>
+   ${pode?`<input type="file" accept="image/*" capture="environment" data-foto-tipo="${tipo}" hidden>`:''}</label>`;
+ }
+ async function carregarFotos(){for(const img of box.querySelectorAll('img[data-foto]')){try{img.src=await urlFoto(img.dataset.foto);}catch{}}}
+
+ /* --- agendar em 3 passos na mesma tela --- */
+ let ag=null;
+ function novoAg(reag){ag={passo:reag?2:1,carros:null,busca:'',carro:null,dias:null,dia:null,hora:null,emplac:null,acc:[],sem:false,local:'Loja',tel:'',chegar:false,reag:reag||null};}
+ async function carregarCarros(){
+  try{
+   const usados=new Set(lista.map(e=>e.veiculo_id));
+   const vs=await chamar('/rest/v1/azz_teste_v1_veiculos?select=id,chassi,modelo,cor,status,classificacao,nome_cliente,vendedor&excluido_em=is.null&order=modelo.asc')||[];
+   ag.carros=vs.filter(v=>!usados.has(v.id));
+  }catch(e){aviso(e.message,'erro');ag.carros=[];}
+  desenhar();
+ }
+ async function carregarDias(){
+  try{const h=hojeISO();const j=await rpc('azz_ent_agenda',{p_de:somaDias(h,1),p_ate:somaDias(h,21),p_ignorar:ag.reag||null});ag.dias=j.dias||[];}
+  catch(e){aviso(e.message,'erro');ag.dias=[];}
+  desenhar();
+ }
+ function telaAgendar(){
+  if(!ag)novoAg();
+  const p=ag.passo;
+  let h=`<div class="entPassos">${['Carro','Dia e hora','Detalhes'].map((n,i)=>`<span class="${p===i+1?'on':p>i+1?'feito':''}">${i+1}. ${n}</span>`).join('')}</div>`;
+  if(p===1){
+   if(!ag.carros){carregarCarros();return h+'<p class="entMuted">Carregando carros…</p>';}
+   const q=ag.busca.toUpperCase();
+   const cs=ag.carros.filter(v=>(ag.chegar||v.status==='Recebido')&&(!q||[v.chassi,v.modelo,v.nome_cliente,v.vendedor].join(' ').toUpperCase().includes(q)))
+     .sort((a,b)=>(b.classificacao==='Vendido')-(a.classificacao==='Vendido'));
+   h+=`<input class="entBusca" placeholder="Buscar chassi, modelo ou cliente" value="${esc(ag.busca)}" data-campo="busca">
+    ${ehGerente()?`<label class="entTroca"><input type="checkbox" data-campo="chegar" ${ag.chegar?'checked':''}> Mostrar carros que ainda não chegaram</label>`:''}
+    ${cs.slice(0,60).map(v=>`<button class="entCard" data-a="escolher" data-id="${v.id}"><div class="entLinha1"><b>${esc(v.modelo)}</b><span class="entChip ${v.status==='Recebido'?'pronto':'agendada'}">${v.status==='Recebido'?'Na loja':'A chegar'}</span></div><div class="entLinha2">${esc(v.cor||'')} · chassi <b>${esc(fim7(v.chassi))}</b> · ${esc(v.classificacao||'')}</div><div class="entLinha2">${esc(v.nome_cliente||'')} ${v.vendedor?'· '+esc(v.vendedor):''}</div></button>`).join('')||'<p class="entVazio">Nenhum carro encontrado.</p>'}`;
+  }else if(p===2){
+   if(!ag.dias){carregarDias();return h+'<p class="entMuted">Carregando a agenda…</p>';}
+   const dia=ag.dias.find(d=>d.dia===ag.dia);
+   h+=`${ag.carro?`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))}</p>`:''}<div class="entDias">${ag.dias.map(d=>{const fechado=!d.no_prazo&&!ehGerente();const sem=!d.vagas.length;return `<button data-a="dia" data-d="${d.dia}" class="${d.dia===ag.dia?'on':''} ${fechado||sem?'off':''} ${!d.no_prazo?'curto':''}" ${fechado||sem?'disabled':''}><b>${dataCurta(d.dia)}</b><small>${sem?'lotado':fechado?'fechado':d.vagas.length+' vaga'+(d.vagas.length>1?'s':'')}</small></button>`;}).join('')}</div>
+    ${dia?`<p class="entMuted">Carro pronto até <b>${dataCurta(dia.pronto_ate)}</b>${!dia.no_prazo?' · <b class="entSemOS">prazo menor que 48h</b>':''}</p><div class="entHoras">${dia.vagas.map(v=>`<button data-a="hora" data-h="${v}" class="${ag.hora===v?'on':''}">${v}</button>`).join('')}</div>`:'<p class="entMuted">Toque num dia para ver os horários livres.</p>'}
+    ${ag.reag?`<button class="entGrande azul" data-a="confirmarReag" ${ag.dia&&ag.hora?'':'disabled'}>Confirmar nova data</button>`:`<button class="entGrande azul" data-a="passo3" ${ag.dia&&ag.hora?'':'disabled'}>Continuar</button>`}`;
+  }else{
+   h+=`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))} · <b>${dataCurta(ag.dia)} ${ag.hora}</b></p>
+    <h3 class="entSub">Emplacamento</h3>
+    <div class="entDuplo"><button data-a="emplac" data-v="1" class="${ag.emplac===true?'on':''}">Sim</button><button data-a="emplac" data-v="0" class="${ag.emplac===false?'on':''}">Não</button></div>
+    <h3 class="entSub">Acessórios</h3>
+    <div class="entChips">${ACESS_RAPIDOS.map(n=>`<button data-a="accRap" data-n="${n}" class="${ag.acc.includes(n)?'on':''}">${n}</button>`).join('')}<button data-a="accOutro">＋ Outro</button></div>
+    ${ag.acc.filter(n=>!ACESS_RAPIDOS.includes(n)).map(n=>`<div class="entChips"><button class="on" data-a="accRap" data-n="${esc(n)}">${esc(n)} ✕</button></div>`).join('')}
+    <button class="entCheck ${ag.sem?'on':''}" data-a="sem"><span class="box">${ag.sem?'✓':''}</span>Sem acessório</button>
+    <h3 class="entSub">WhatsApp do cliente (opcional agora)</h3>
+    <input class="entBusca" type="tel" inputmode="tel" placeholder="(21) 9 9999-9999" value="${esc(ag.tel)}" data-campo="tel">
+    <h3 class="entSub">Local</h3>
+    <div class="entDuplo"><button data-a="local" data-v="Loja" class="${ag.local==='Loja'?'on':''}">Na loja</button><button data-a="local" data-v="Outro" class="${ag.local!=='Loja'?'on':''}">Outro local</button></div>
+    ${ag.local!=='Loja'?`<input class="entBusca" placeholder="Endereço da entrega" value="${esc(ag.local==='Outro'?'':ag.local)}" data-campo="local">`:''}
+    <button class="entGrande azul" data-a="confirmar" ${ag.emplac!==null&&(ag.sem||ag.acc.length)?'':'disabled'}>Confirmar agendamento</button>`;
+  }
+  return h;
+ }
+
+ /* ---------------- eventos ---------------- */
+ async function clique(ev){
+  const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;
+  const a=b.dataset.a,e=achar(tela.id);
+  if(a==='fechar')return fechar();
+  if(a==='lista'){tela={nome:'lista'};ag=null;return desenhar();}
+  if(a==='recarregar')return carregar();
+  if(a==='carro'){tela={nome:'carro',id:b.dataset.id};return desenhar();}
+  if(a==='agendar'){novoAg();tela={nome:'agendar'};return desenhar();}
+  if(a==='espaco'){await agir(()=>rpc('azz_ent_espaco',{p_min:Number(b.dataset.v)}),'Espaço da agenda: '+(b.dataset.v==='60'?'1h':'1h30'));return;}
+  // agendamento
+  if(a==='escolher'){ag.carro=ag.carros.find(v=>v.id===b.dataset.id);ag.passo=2;return desenhar();}
+  if(a==='dia'){ag.dia=b.dataset.d;ag.hora=null;return desenhar();}
+  if(a==='hora'){ag.hora=b.dataset.h;return desenhar();}
+  if(a==='passo3'){ag.passo=3;return desenhar();}
+  if(a==='emplac'){ag.emplac=b.dataset.v==='1';return desenhar();}
+  if(a==='accRap'){const n=b.dataset.n;ag.acc=ag.acc.includes(n)?ag.acc.filter(x=>x!==n):[...ag.acc,n];if(ag.acc.length)ag.sem=false;return desenhar();}
+  if(a==='accOutro'){const n=(prompt('Qual acessório?')||'').trim();if(n){ag.acc.push(n);ag.sem=false;}return desenhar();}
+  if(a==='sem'){ag.sem=!ag.sem;if(ag.sem)ag.acc=[];return desenhar();}
+  if(a==='local'){ag.local=b.dataset.v;return desenhar();}
+  if(a==='confirmar'){
+   b.disabled=true;
+   try{const r=await agir(()=>rpc('azz_ent_agendar',{p_veiculo:ag.carro.id,p_dia:ag.dia,p_hora:ag.hora,p_local:ag.local==='Outro'?'':ag.local,p_emplacamento:ag.emplac,p_acessorios:ag.acc,p_sem_acessorio:ag.sem,p_telefone:ag.tel}),'Entrega agendada ✓');trocar(r);ag=null;tela={nome:'carro',id:r.id};desenhar();}catch{b.disabled=false;}
+   return;
+  }
+  if(a==='confirmarReag'){
+   const alvo=achar(ag.reag);
+   try{const r=await agir(()=>rpc('azz_ent_reagendar',{p_id:alvo.id,p_versao:alvo.versao,p_dia:ag.dia,p_hora:ag.hora}),'Entrega reagendada ✓');trocar(r);tela={nome:'carro',id:r.id};ag=null;desenhar();}catch{}
+   return;
+  }
+  if(!e)return;
+  const atualizar=async(fn,msg)=>{try{const r=await agir(fn,msg);trocar(r);if(['cancelada','entregue'].includes(r.etapa))tela={nome:'lista'};desenhar();}catch{carregar();}};
+  if(a==='item'){const k=b.dataset.k;return atualizar(()=>rpc('azz_ent_prep',{p_id:e.id,p_versao:e.versao,p_item:k,p_ok:!(e.checklist||{})[k]}));}
+  if(a==='instalar'){const i=Number(b.dataset.i);const ja=!!e.acessorios[i].instalado_em;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:ja?'desfazer':'instalar',p_indice:i,p_nome:null,p_os:null}));}
+  if(a==='os'){const os=(prompt('Número da OS de '+e.acessorios[Number(b.dataset.i)].nome+':')||'').trim();if(!os)return;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'os',p_indice:Number(b.dataset.i),p_nome:null,p_os:os}),'OS anotada');}
+  if(a==='addacc'){const n=(prompt('Qual acessório?')||'').trim();if(!n)return;const os=(prompt('Número da OS (se já tiver):')||'').trim();return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'adicionar',p_indice:null,p_nome:n,p_os:os||null}),'Acessório incluído');}
+  if(a==='pronto'){if(!confirm('Confirmar CARRO PRONTO? Fica registrado com o seu nome e a hora.'))return;return atualizar(()=>rpc('azz_ent_pronto',{p_id:e.id,p_versao:e.versao}),'Carro pronto ✓');}
+  if(a==='pendencia'){
+   if(e.etapa==='pendencia'){if(!confirm('A pendência foi resolvida?'))return;return atualizar(()=>rpc('azz_ent_pendencia',{p_id:e.id,p_versao:e.versao,p_motivo:''}),'Pendência resolvida');}
+   const m=(prompt('Qual é a pendência? (peça, acessório que não chegou, defeito…)')||'').trim();if(!m)return;
+   return atualizar(()=>rpc('azz_ent_pendencia',{p_id:e.id,p_versao:e.versao,p_motivo:m}),'Pendência avisada ao gerente');
+  }
+  if(a==='reagendar'){novoAg(e.id);ag.carro={modelo:e.modelo,chassi:e.chassi};tela={nome:'agendar',reagendar:true};return desenhar();}
+  if(a==='cancelar'){const m=(prompt('Motivo do cancelamento:')||'').trim();if(!m)return;return atualizar(()=>rpc('azz_ent_cancelar',{p_id:e.id,p_versao:e.versao,p_motivo:m}),'Entrega cancelada');}
+  if(a==='editar'){
+   const emp=confirm('Tem EMPLACAMENTO?\nOK = Sim · Cancelar = Não');
+   const tel=(prompt('WhatsApp do cliente:',e.telefone||'')??e.telefone??'').trim();
+   const loc=(prompt('Local da entrega:',e.local||'Loja')??e.local).trim();
+   return atualizar(()=>rpc('azz_ent_editar',{p_id:e.id,p_versao:e.versao,p_local:loc,p_emplacamento:emp,p_telefone:tel}),'Entrega atualizada');
+  }
+ }
+ async function mudou(ev){
+  const inp=ev.target;
+  if(inp.dataset.campo==='chegar'){ag.chegar=inp.checked;return desenhar();}
+  if(inp.dataset.fotoTipo&&inp.files?.[0]){
+   const e=achar(tela.id);if(!e)return;const tipo=inp.dataset.fotoTipo;
+   const lbl=inp.closest('label');lbl.classList.add('enviando');lbl.querySelector('span:last-of-type').textContent='Enviando foto…';
+   try{
+    const blob=await reduzir(inp.files[0]);
+    const caminho=e.id+'/'+tipo+'-'+Date.now()+'.jpg';
+    await chamar('/storage/v1/object/'+BUCKET+'/'+caminho,{method:'POST',body:blob,raw:true,headers:{'Content-Type':'image/jpeg','x-upsert':'false'}});
+    const r=await agir(()=>rpc('azz_ent_foto',{p_id:e.id,p_versao:e.versao,p_tipo:tipo,p_caminho:caminho}),'Foto salva ✓');
+    trocar(r);desenhar();
+   }catch(err){aviso(err.message||'A foto não foi enviada. Tente de novo.','erro');desenhar();}
+  }
+ }
+ function digitou(ev){
+  const c=ev.target.dataset.campo;if(!c||!ag)return;
+  if(c==='busca'){ag.busca=ev.target.value;const pos=ev.target.selectionStart;desenhar();const n=box.querySelector('[data-campo="busca"]');if(n){n.focus();n.setSelectionRange(pos,pos);}}
+  else if(c==='tel')ag.tel=ev.target.value;
+  else if(c==='local')ag.local=ev.target.value||'Outro';
+ }
+
+ /* ---------------- ligar ao AZZ NEX ---------------- */
+ // as abas antigas Agenda / Preparação / Entrega abrem este módulo
+ const goAntes=window.go;
+ window.go=function(t){if(['agenda','preparacao','entrega','allan'].includes(t)){if(goAntes)goAntes.call(this,'inicio');abrir();return;}fechar();return goAntes.apply(this,arguments);};
+ const drawAntes=window.draw;
+ window.draw=function(){const r=drawAntes.apply(this,arguments);botaoInicio();return r;};
+ function botaoInicio(){
+  const app=document.getElementById('app');if(!app||!signedIn)return;
+  const topo=app.querySelector('.compactPageHeading');if(!topo||topo.querySelector('[data-ent-topo]'))return;
+  const alvo=topo.querySelector('.compactNew')?.parentElement||topo;
+  const b=document.createElement('button');b.type='button';b.className='compactNew';b.dataset.entTopo='1';
+  b.style.cssText='display:inline-flex;align-items:center;gap:8px;background:#0f9d6b';
+  b.textContent=ehAlex()?'🧽 Preparação':'🚗 Entregas';b.onclick=()=>abrir();
+  if(ehAlex()){b.style.cssText+=';width:100%;justify-content:center;font-size:18px;min-height:56px';topo.after(b);}
+  else alvo.prepend(b);
+ }
+ const sairAntes=window.logout;
+ window.logout=async function(){fechar();lista=[];return sairAntes.apply(this,arguments);};
+
+ const CSS=`
+ #entBox{position:fixed;right:0;bottom:0;left:0;z-index:6;background:#f4f6fa;display:flex;flex-direction:column}
+ #entBox[hidden]{display:none}
+ .entTopo{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid #e2e7f0}
+ .entTopo b{flex:1;text-align:center;font-size:17px;color:#17263d}
+ .entVoltar,.entIcone{border:0;background:#eef2f9;color:#17263d;font-weight:700;border-radius:10px;padding:10px 12px;font-size:15px;min-width:44px}
+ .entCorpo{flex:1;overflow:auto;padding:12px 12px 40px;max-width:720px;width:100%;margin:0 auto;box-sizing:border-box}
+ .entTit{font-size:20px;margin:6px 0 10px;color:#17263d}.entTit span{background:#2e5be8;color:#fff;border-radius:20px;padding:2px 10px;font-size:15px;vertical-align:middle}
+ .entSub{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#69778e;margin:18px 2px 8px}
+ .entCard{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e2e7f0;border-left:6px solid #c9d3e3;border-radius:14px;padding:12px 14px;margin:0 0 10px;font-size:15px;color:#17263d;cursor:pointer}
+ .entCard.vermelho{border-left-color:#d93636}.entCard.amarelo{border-left-color:#e8a21a}.entCard.ok{border-left-color:#16a06a}
+ .entLinha1{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:16px}
+ .entLinha2{color:#46546b;font-size:14px;margin-top:3px}
+ .entLinha3{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px;flex-wrap:wrap}
+ .entPrazo.vermelho{color:#c12a2a}.entPrazo.amarelo{color:#a86a00}
+ .entChip{font-size:12px;font-weight:700;border-radius:20px;padding:3px 9px;background:#eef2f9;color:#2b3c58;white-space:nowrap}
+ .entChip.pronto{background:#dff5ea;color:#0d6b45}.entChip.pendencia{background:#fde4e4;color:#a42020}.entChip.agendada{background:#fff1d6;color:#8a5a00}
+ .entPend{margin-top:8px;background:#fde4e4;color:#8e1d1d;border-radius:10px;padding:8px 10px;font-size:14px}
+ .entAlerta{border-radius:12px;padding:11px 14px;margin:0 0 8px;font-weight:700;font-size:14px}
+ .entAlerta.vermelho{background:#fde4e4;color:#8e1d1d}.entAlerta.amarelo{background:#fff1d6;color:#7a5200}.entAlerta.verde{background:#dff5ea;color:#0d6b45}
+ .entGrande{display:block;width:100%;border:0;border-radius:14px;padding:17px;font-size:18px;font-weight:800;margin:14px 0 6px;color:#fff;cursor:pointer}
+ .entGrande.azul{background:#2e5be8}.entGrande.verde{background:#0f9d6b}.entGrande.vermelho{background:#d93636}
+ .entGrande.contorno{background:#fff;color:#c12a2a;border:2px solid #f0b7b7;font-size:16px;padding:13px}
+ .entGrande:disabled{background:#c5cdd9!important;color:#fff!important;border-color:transparent!important}
+ .entInfo{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.55;color:#17263d}
+ .entDestaque{margin-top:8px;background:#eef3ff;border-radius:10px;padding:8px 10px}
+ .entCheck{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:15px 14px;margin:0 0 8px;font-size:16px;color:#17263d;cursor:pointer}
+ .entCheck .box{flex:0 0 30px;height:30px;border-radius:8px;border:2px solid #b9c4d6;display:grid;place-items:center;font-weight:900;color:#fff;font-size:18px}
+ .entCheck.on{border-color:#9fdcc0;background:#f1fbf6}.entCheck.on .box{background:#0f9d6b;border-color:#0f9d6b}
+ .entFotos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0}
+ .entFoto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:130px;background:#fff;border:2px dashed #b9c4d6;border-radius:14px;padding:10px;text-align:center;font-size:14px;font-weight:700;color:#2b3c58;cursor:pointer;overflow:hidden}
+ .entFoto .cam{font-size:34px}.entFoto img{width:100%;height:90px;object-fit:cover;border-radius:8px;background:#eef2f9}
+ .entFoto.on{border-style:solid;border-color:#9fdcc0;background:#f1fbf6;color:#0d6b45}.entFoto.enviando{opacity:.6}
+ .entAcc{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:10px 12px;margin:0 0 8px;font-size:15px}
+ .entAcc>div{flex:1}.entAcc.on{background:#f1fbf6;border-color:#9fdcc0}
+ .entSemOS{color:#c12a2a;font-weight:700}
+ .entMini{border:1px solid #c9d3e3;background:#fff;border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;color:#17263d;cursor:pointer}
+ .entMini.on{background:#0f9d6b;border-color:#0f9d6b;color:#fff}.entMini:disabled{opacity:.45}.entMini.largo{width:100%;margin-bottom:4px}
+ .entAcoes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:18px}
+ .entAcoes button{border:1px solid #c9d3e3;background:#fff;border-radius:12px;padding:13px 6px;font-weight:700;font-size:15px;color:#17263d}
+ .entAcoes .perigo{color:#c12a2a;border-color:#f0b7b7}
+ .entMuted{color:#69778e;font-size:14px}.entMuted.centro{text-align:center}.entVazio{text-align:center;color:#69778e;padding:30px 0;font-size:16px}
+ .entPassos{display:flex;gap:6px;margin-bottom:12px}.entPassos span{flex:1;text-align:center;font-size:12px;font-weight:700;color:#8b97ab;border-bottom:3px solid #dbe2ee;padding-bottom:6px}
+ .entPassos span.on{color:#2e5be8;border-color:#2e5be8}.entPassos span.feito{color:#0f9d6b;border-color:#0f9d6b}
+ .entBusca{width:100%;box-sizing:border-box;border:1px solid #c9d3e3;border-radius:12px;padding:14px;font-size:16px;margin:0 0 10px;background:#fff}
+ .entTroca{display:flex;gap:8px;align-items:center;font-size:14px;color:#46546b;margin:0 0 10px}.entTroca input{width:22px!important;height:22px;min-height:0;flex:0 0 22px;margin:0}
+ .entDias{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:12px}
+ .entDias button{border:1px solid #c9d3e3;background:#fff;border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:15px;color:#17263d;cursor:pointer}
+ .entDias button small{font-size:12px;color:#0f9d6b;font-weight:700}.entDias button.curto small{color:#a86a00}
+ .entDias button.on{background:#2e5be8;border-color:#2e5be8;color:#fff}.entDias button.on small{color:#fff}
+ .entDias button.off{opacity:.45}.entDias button.off small{color:#69778e}
+ .entHoras{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+ .entHoras button,.entDuplo button,.entChips button{border:1px solid #c9d3e3;background:#fff;border-radius:12px;padding:14px 8px;font-size:17px;font-weight:800;color:#17263d;cursor:pointer}
+ .entHoras button.on,.entDuplo button.on,.entChips button.on{background:#2e5be8;border-color:#2e5be8;color:#fff}
+ .entDuplo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .entChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.entChips button{font-size:15px;padding:11px 14px}
+ .entConfig{margin-top:24px;font-size:13px;color:#69778e;display:flex;gap:8px;align-items:center}.entConfig button{border:1px solid #c9d3e3;background:#fff;border-radius:8px;padding:6px 10px}
+ #entToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:#17263d;color:#fff;padding:13px 18px;border-radius:12px;font-weight:700;font-size:15px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+ #entToast.erro{background:#b42323}#entToast[hidden]{display:none}
+ `;
+})();
