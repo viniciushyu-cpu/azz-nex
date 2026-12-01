@@ -79,21 +79,27 @@
   const overlay=document.getElementById('loginError');
   if(!operacional.temAcessoSalvo?.()){if(overlay)overlay.textContent='Primeiro acesso neste aparelho: entre uma vez e ele fica salvo.';return;}
   let identity=null;
+  const splash=document.createElement('div');splash.id='azzAbrindo';
+  splash.innerHTML='<div style="font:800 30px system-ui;color:#fff;letter-spacing:.5px">AZZ <span style="color:#8fb0ff">NEX</span></div><div class="gira"></div><div style="font:600 16px system-ui;color:#c8d3e6">Abrindo o AZZ NEX…</div>';
+  splash.style.cssText='position:fixed;inset:0;z-index:9999;background:#101f36;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px';
+  const st=document.createElement('style');st.textContent='#azzAbrindo .gira{width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#8fb0ff;animation:azzg 0.9s linear infinite}@keyframes azzg{to{transform:rotate(360deg)}}';
+  document.head.appendChild(st);document.body.appendChild(splash);
+  const tirar=()=>{splash.remove();};
   for(let tentativa=1;tentativa<=4;tentativa++){
    if(overlay)overlay.textContent='Abrindo seu acesso salvo…';
    try{identity=await operacional.retomar();break;}
-   catch(e){if(!e.temporario||tentativa===4){if(overlay)overlay.textContent=e.temporario?'Sem internet agora. Seu acesso continua salvo: tente de novo em instantes.':'';return;}await new Promise(r=>setTimeout(r,1500*tentativa));}
+   catch(e){if(!e.temporario||tentativa===4){tirar();if(overlay)overlay.textContent=e.temporario?'Sem internet agora. Seu acesso continua salvo: tente de novo em instantes.':'';return;}await new Promise(r=>setTimeout(r,1500*tentativa));}
   }
   try{
    if(overlay)overlay.textContent='';
-   if(!identity){if(overlay)overlay.textContent='Seu acesso salvo expirou. Entre de novo uma vez.';return;}
+   if(!identity){tirar();if(overlay)overlay.textContent='Seu acesso salvo expirou. Entre de novo uma vez.';return;}
    const user=Object.entries(AZZ_CONFIG.users).find(([,u])=>u.role===identity.funcao);
    if(user)document.getElementById('authUser').value=user[0];
    $('role').value=phaseRoles[identity.funcao];
    document.getElementById('identity').textContent=identity.nome+' • '+identity.funcao;
    signedIn=true;formDirty=false;await refreshOperational({force:true});document.body.classList.remove('locked');window.AzzEconomicSync?.start();
-   aplicar();
-  }catch(e){if(overlay)overlay.textContent='Não consegui abrir o acesso salvo ('+(e&&e.message||'erro')+'). Entre com a senha.';try{signedIn=false;}catch{}}
+   aplicar();tirar();
+  }catch(e){tirar();if(overlay)overlay.textContent='Não consegui abrir o acesso salvo ('+(e&&e.message||'erro')+'). Entre com a senha.';try{signedIn=false;}catch{}}
  }
- if(document.readyState==='complete')retomar();else window.addEventListener('load',retomar);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',retomar);else retomar();
 })();
