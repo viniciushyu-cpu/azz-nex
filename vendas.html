@@ -148,6 +148,7 @@ dialog::backdrop{background:#0f1f3366}
 html.embed header.top .logo,html.embed #btnSair{display:none!important}
 html.embed .tablewrap{max-height:none;overflow:visible}html.embed table.plan th{top:0}
 nav.sistemas a.txt{width:auto;padding:4px 12px;font-weight:800;font-size:14px;color:#0b3d91;letter-spacing:.2px;text-decoration:none;font-family:Arial,sans-serif}
+.modList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 24px;margin-top:6px}.modRow{display:grid;grid-template-columns:110px 1fr 34px;gap:10px;align-items:center;font-size:14px}.modNome{font-weight:800;letter-spacing:.3px}.modBar{position:relative;height:18px;background:#f1f4f9;border-radius:6px;overflow:hidden}.modBar i{position:absolute;left:0;top:0;bottom:0;background:var(--s1-soft);border-radius:6px}.modBar i.fat{background:var(--s1)}.modNum{text-align:right;font-size:16px}
 </style>
 </head>
 <body>
@@ -206,8 +207,8 @@ nav.sistemas a.txt{width:auto;padding:4px 12px;font-weight:800;font-size:14px;co
     </div>
     <div class="grid two">
       <div class="card">
-        <h2>Vendas por mês · 2026</h2>
-        <p class="sub">Vendidos e faturados em cada mês. Barra verde = meta batida. Barra destacada = mês selecionado.</p>
+        <h2 id="tituloMeses">Vendas por mês</h2>
+        <p class="sub">Barra <b style="color:#1f9d61">verde</b> = meta batida · barra <b style="color:var(--s1)">azul</b> = meta não batida. Número de cima = este ano; número cinza embaixo = mesmo mês do ano passado.</p>
         <div class="legend"><span><i style="background:var(--s1)"></i>Faturados</span><span><i style="background:var(--s1-soft)"></i>Vendidos aguardando faturamento</span></div>
         <div class="chart" id="cMonthly"></div>
         <button class="tbl-toggle no-print" data-table="tMonthly">Ver tabela</button>
@@ -219,6 +220,12 @@ nav.sistemas a.txt{width:auto;padding:4px 12px;font-weight:800;font-size:14px;co
         <div class="legend"><span><i style="background:var(--s1)"></i>Faturados</span><span><i style="background:var(--s1-soft)"></i>A faturar</span></div>
         <div id="rankList"></div>
       </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Modelos vendidos no mês</h2>
+      <p class="sub" id="modelosSub"></p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Faturados</span><span><i style="background:var(--s1-soft)"></i>Vendidos</span></div>
+      <div id="modelosList" class="modList"></div>
     </div>
     <div class="grid two" style="margin-top:16px">
       <div class="card">
@@ -353,7 +360,7 @@ function renderPainel(){
   const vals=rows.map(v=>v.valorNum).filter(Boolean);
   const ticket=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:0;
   const kp=[
-    {label:"Vendidos",value:m.vendidos,prev:pm?.vendidos},
+    {label:"Vendidos",value:m.vendidos,prev:pm?.vendidos,ano:DATA.meses[(+month.slice(0,4)-1)+month.slice(4)]},
     {label:"Faturados",value:m.faturados,share:pct(m.faturados,m.vendidos)},
     {label:"Carros na troca",value:m.troca,share:pct(m.troca,m.vendidos)},
     {label:"Emplacamentos",value:m.emplacados,share:pct(m.emplacados,m.vendidos)},
@@ -364,13 +371,14 @@ function renderPainel(){
   $("kpis").innerHTML=kp.map(k=>{
     let extra="";
     if(k.share!==undefined) extra=`<div class="note">${fmtPct(k.share)} dos vendidos</div><div class="meter"><i style="width:${Math.min(100,k.share)}%"></i></div>`;
-    else if(k.prev!==undefined && k.prev){ const d=k.value-k.prev; extra=`<div class="delta ${d>=0?"up":"down"}">${d>=0?"▲ +":"▼ "}${d} vs ${shortMonth(prevMonth(month))} (${k.prev})</div>`; }
+    else if(k.prev!==undefined && k.prev){ const d=k.value-k.prev; extra=`<div class="delta ${d>=0?"up":"down"}">${d>=0?"▲ +":"▼ "}${d} vs ${shortMonth(prevMonth(month))} (${k.prev})</div>`; const pa=k.ano; extra+=pa&&pa.vendidos?`<div class="delta ${k.value>=pa.vendidos?"up":"down"}">${k.value>=pa.vendidos?"▲ +":"▼ "}${k.value-pa.vendidos} vs ${shortMonth(month)}/${String(+month.slice(0,4)-1).slice(2)} (${pa.vendidos})</div>`:`<div class="note">${shortMonth(month)}/${String(+month.slice(0,4)-1).slice(2)}: sem dados</div>`; }
     else if(k.note) extra=`<div class="note">${k.note}</div>`;
     return `<div class="card kpi"><div class="label">${k.label}</div><div class="value" ${typeof k.value==="string"?'style="font-size:clamp(20px,2.2vw,28px)"':""}>${k.value}</div>${extra}</div>`;
   }).join("");
   renderGoal(m);
   renderMonthly();
   renderRanking(m);
+  renderModelos();
   renderRates();
   renderPace();
 }
@@ -391,8 +399,10 @@ function renderGoal(m){
 }
 function renderMonthly(){
   const host=$("cMonthly"); host.innerHTML="";
-  const ms=Object.keys(DATA.meses).sort().filter(k=>k<="2026-12"&&k>="2026-01");
-  const W=640,H=260,L=34,R=8,T=18,B=28;
+  const ano=month.slice(0,4), anoAnt=String(+ano-1); $("tituloMeses").textContent="Vendas por mês · "+ano;
+  const ms=Array.from({length:12},(_,i)=>ano+"-"+String(i+1).padStart(2,"0")).filter(k=>DATA.meses[k]);
+  const antes=k=>DATA.meses[anoAnt+k.slice(4)];
+  const W=640,H=280,L=34,R=8,T=34,B=28;
   const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Vendas por mês em 2026"},host);
   const max=Math.max(...ms.map(k=>DATA.meses[k].vendidos)); const step=Math.max(5,Math.ceil(max/4/5)*5), top=step*4;
   const g=el("g",{class:"axis"},svg);
@@ -410,16 +420,27 @@ function renderMonthly(){
       const pend=d.vendidos-d.faturados, meta=+METAS[k]||0, bateu=meta>0&&d.faturados>=meta;
       if(pend>0) el("path",{d:roundTop(x,yV,w,(yF-yV)-(d.faturados?2:0),4),fill:bateu?"#a8e0c3":"var(--s1-soft)"},grp);
       if(d.faturados>0) el("path",{d:pend>0?`M${x},${yF}h${w}V${H-B}H${x}Z`:roundTop(x,yF,w,H-B-yF,4),fill:bateu?"#1f9d61":"var(--s1)"},grp);
-      svgText(grp,x+w/2,yV-6,d.vendidos,{"text-anchor":"middle","font-size":11.5,"font-weight":700,fill:"var(--ink)"});
-      if(bateu) svgText(grp,x+w/2,yV-19,"✓ meta",{"text-anchor":"middle","font-size":10,"font-weight":800,fill:"#1f9d61"});
+      const pa=antes(k);
+      svgText(grp,x+w/2,yV-(pa?17:6),d.vendidos,{"text-anchor":"middle","font-size":12.5,"font-weight":800,fill:bateu?"#1f9d61":"var(--ink)"});
+      if(pa) svgText(grp,x+w/2,yV-5,(pa.vendidos?pa.vendidos:"—"),{"text-anchor":"middle","font-size":10,"font-weight":600,fill:"#8b97ab"});
     }
     svgText(svg,x+w/2,H-B+17,MES[+k.slice(5)-1],{"text-anchor":"middle","font-size":11.5,fill:sel?"var(--ink)":"var(--ink-3)","font-weight":sel?800:400});
     const hit=el("rect",{x:L+bw*i,y:T,width:bw,height:H-B-T,fill:"transparent"},svg);
-    hit.onmousemove=e=>showTip(e,`<b>${labelMonth(k)}</b>`+(d.vendidos?tipRow("var(--s1)","Faturados",d.faturados)+tipRow("var(--s1-soft)","A faturar",d.vendidos-d.faturados)+tipRow("#fff0","Vendidos",d.vendidos)+(+METAS[k]?tipRow(d.faturados>=+METAS[k]?"#1f9d61":"#fff0","Meta",METAS[k]+(d.faturados>=+METAS[k]?" — batida ✓":` — faltaram ${METAS[k]-d.faturados}`)):""):"Sem lançamentos na planilha"));
+    hit.onmousemove=e=>showTip(e,`<b>${labelMonth(k)}</b>`+(d.vendidos?tipRow("var(--s1)","Faturados",d.faturados)+tipRow("var(--s1-soft)","A faturar",d.vendidos-d.faturados)+tipRow("#fff0","Vendidos",d.vendidos)+(antes(k)?tipRow("#c5cdd9",labelMonth(anoAnt+k.slice(4)),antes(k).vendidos||"sem dados"):"")+(+METAS[k]?tipRow(d.faturados>=+METAS[k]?"#1f9d61":"#fff0","Meta",METAS[k]+(d.faturados>=+METAS[k]?" — batida ✓":` — faltaram ${METAS[k]-d.faturados}`)):""):"Sem lançamentos na planilha"));
     hit.onmouseleave=hideTip; hit.onclick=()=>{ if(d.vendidos){month=k; sel.value=k; renderAll();} };
     hit.style.cursor=d.vendidos?"pointer":"default";
   });
   $("tMonthly").innerHTML=`<table class="data"><tr><th>Mês</th><th>Vendidos</th><th>Faturados</th><th>Meta</th><th>Troca</th><th>Emplac.</th></tr>${ms.map(k=>{const d=DATA.meses[k];return `<tr><td>${labelMonth(k)}</td><td>${d.vendidos}</td><td>${d.faturados}</td><td>${+METAS[k]?METAS[k]+(d.faturados>=+METAS[k]?" ✓":""):"—"}</td><td>${d.troca}</td><td>${d.emplacados}</td></tr>`}).join("")}</table>`;
+}
+const FAMILIAS=[["KWI","KWID"],["KAR","KARDIAN"],["DUS","DUSTER"],["ORO","OROCH"],["ORC","OROCH"],["NIA","NIAGARA"],["BOR","BOREAL"],["KAN","KANGOO"],["MAS","MASTER"],["MEG","MEGANE E-TECH"]];
+function familiaModelo(m){ const p=String(m||"").toUpperCase().trim().replace(/^RENAULT\s+/,""); for(const [pre,nome] of FAMILIAS) if(p.startsWith(pre)) return nome; return p?"OUTROS":"SEM MODELO"; }
+function renderModelos(){
+  const m=DATA.meses[month]||{}, mod=m.modelos||{};
+  const ordem=["KWID","KARDIAN","DUSTER","OROCH","NIAGARA","BOREAL","KANGOO","MASTER","MEGANE E-TECH","OUTROS","SEM MODELO"];
+  const lista=ordem.filter(k=>mod[k]).map(k=>[k,mod[k]]).sort((a,b)=>b[1].v-a[1].v);
+  const max=Math.max(1,...lista.map(x=>x[1].v));
+  $("modelosSub").textContent=`${m.vendidos||0} vendas em ${labelMonth(month)} · por modelo`;
+  $("modelosList").innerHTML=lista.map(([k,x])=>`<div class="modRow"><span class="modNome">${k}</span><span class="modBar"><i style="width:${Math.max(4,x.v/max*100)}%"></i><i class="fat" style="width:${Math.max(0,x.f/max*100)}%"></i></span><b class="modNum">${x.v}</b></div>`).join("")||'<p class="sub">Sem vendas no mês.</p>';
 }
 function roundTop(x,y,w,h,r){ if(h<=0) return ""; r=Math.min(r,h,w/2); return `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`; }
 function cleanName(n){ const c=n.toUpperCase().replace(/\s+/g,""); if(/^EDA?U?R?DO/.test(c)&&c.length<=14) return "EDUARDO"; return n.toUpperCase().trim(); }
@@ -673,13 +694,15 @@ $("btnSair").onclick=async()=>{ try{ await fetch(SB.url+"/auth/v1/logout",{metho
 function trocaOk(t){ t=String(t||"").toUpperCase().trim(); if(!t||/^(0([.,]0+)?|-+|N|NAO|NÃO|SEM|N\/A|NA|NENHUM|SEM TROCA|SEM VU|SIM)$/.test(t)) return false; return !/^(FIN|A ?VISTA|VISTA|CONS[OÓ]RC|LEASING|CREDITO|CART[AÃ]O|BOLETO|PIX|SEM\b)/.test(t); }
 function buildData(){
   const meses={};
-  for(let i=1;i<=12;i++) meses["2026-"+String(i).padStart(2,"0")]={vendidos:0,faturados:0,troca:0,emplacados:0,premiacao:0,bonusPendentes:0,ranking:[]};
+  const anoAtual=new Date().getFullYear();
+  for(const a of [2026,anoAtual,anoAtual-1]) for(let i=1;i<=12;i++){ const k=a+"-"+String(i).padStart(2,"0"); meses[k]=meses[k]||{vendidos:0,faturados:0,troca:0,emplacados:0,premiacao:0,bonusPendentes:0,ranking:[]}; }
   const rk={};
   for(const v of VENDAS){
     const m=meses[v.competencia]||(meses[v.competencia]={vendidos:0,faturados:0,troca:0,emplacados:0,premiacao:0,bonusPendentes:0,ranking:[]});
     const fat=v.situacao==="FAT"||v.situacao==="REFAT";
     m.refat=(m.refat||0)+(v.situacao==="REFAT");
     m.acessorio=(m.acessorio||0)+(+v.valor_acessorio||0); m.acessorioQtd=(m.acessorioQtd||0)+(+v.valor_acessorio>0); m.cortesia=(m.cortesia||0)+(+v.valor_acessorio_cortesia||0); m.cortesiaQtd=(m.cortesiaQtd||0)+(+v.valor_acessorio_cortesia>0);
+    m.modelos=m.modelos||{}; const fam=familiaModelo(v.modelo); m.modelos[fam]=m.modelos[fam]||{v:0,f:0}; m.modelos[fam].v++; m.modelos[fam].f+=fat;
     m.vendidos++; m.faturados+=fat; m.troca+=trocaOk(v.vu_troca); m.emplacados+=(+v.valor_emplacamento>0); m.bonusPendentes+=["A lançar","Solicitado"].includes(v.bonus_status);
     const k=v.competencia+"|"+(v.vendedor||""); if(v.vendedor){ rk[k]=rk[k]||{nome:v.vendedor,vendas:0,faturados:0}; rk[k].vendas++; rk[k].faturados+=fat; }
   }
