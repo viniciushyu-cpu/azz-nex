@@ -775,6 +775,26 @@ document.addEventListener("click",async ev=>{
     if(janela) janela.location=url.replace(/&download=[^&]*$/,""); else location.href=url;
   }catch(err){ if(janela) janela.close(); aviso("Não consegui abrir a nota: "+err.message,true); }
 });
+// Receptor de notas (usado pelo robô): arquivos "NF-<numero>.pdf" vão para a nuvem com o login de quem está na página
+async function receberNotas(files){
+  const st=document.getElementById("roboNotasStatus"); const out=[];
+  for(const f of files){
+    const num=(f.name.match(/\d{4,}/)||[])[0]; if(!num){out.push(f.name+": sem número");continue;}
+    try{
+      const head=new Uint8Array(await f.slice(0,4).arrayBuffer()); if(String.fromCharCode(...head)!=="%PDF") throw new Error("não é PDF");
+      const v=(await api(`vendas?select=id,competencia&nf_numero=eq.${num}&cancelada_em=is.null&limit=1`))[0];
+      const caminho=(v?v.competencia.replace("-","/"):new Date().toISOString().slice(0,7).replace("-","/"))+"/NF-"+num+".pdf";
+      const r=await fetch(SB.url+"/storage/v1/object/azz-nex-vendas-notas/"+caminho,{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+await token(),"Content-Type":"application/pdf","x-upsert":"true"},body:f});
+      if(!r.ok) throw new Error("envio "+r.status);
+      if(v) await api(`vendas?id=eq.${v.id}`,{method:"PATCH",body:{nf_storage:caminho},prefer:"return=minimal"});
+      out.push(num+": ok"+(v?"":" (sem venda na planilha)"));
+    }catch(e){ out.push(num+": erro "+e.message); }
+  }
+  if(st) st.textContent="Notas: "+out.join(" | ");
+  return out;
+}
+window.receberNotas=receberNotas;
+document.addEventListener("change",ev=>{ if(ev.target.id==="roboNotas"&&ev.target.files?.length) receberNotas([...ev.target.files]); });
 function notaHref(c){ if(!c) return ""; const i=c.indexOf("AZZ NEX\\"); const rel=(i>=0?c.slice(i+8):c).replace(/\\/g,"/"); return rel.split("/").map(encodeURIComponent).join("/"); }
 function renderPlanilha(){
   const q=($("busca").value||"").toUpperCase().trim();
@@ -909,5 +929,6 @@ function confirmar(titulo,texto){ return new Promise(res=>{ $("confTitulo").text
 
 boot();
 </script>
+<div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><span id="roboNotasStatus"></span></div>
 </body>
 </html>
