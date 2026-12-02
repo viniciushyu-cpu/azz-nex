@@ -764,6 +764,17 @@ let filtroSit="";
 const fmtData=d=>d?d.split("-").reverse().join("/"):"";
 const brl2=n=>n==null||n===""?"":"R$ "+(+n).toLocaleString("pt-BR",{minimumFractionDigits:0,maximumFractionDigits:0});
 const nextMonth=m=>{ let [y,mm]=m.split("-").map(Number); mm++; if(mm>12){mm=1;y++;} return y+"-"+String(mm).padStart(2,"0"); };
+// Nota guardada na nuvem: abre em qualquer lugar (celular inclusive) para ver, salvar ou mandar no WhatsApp
+document.addEventListener("click",async ev=>{
+  const a=ev.target.closest("a[data-nf]"); if(!a) return; ev.preventDefault();
+  const janela=window.open("","_blank");   // abre já no toque (o iPhone bloqueia se abrir depois)
+  try{
+    const r=await fetch(SB.url+"/storage/v1/object/sign/azz-nex-vendas-notas/"+a.dataset.nf.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600})});
+    const j=await r.json(); if(!r.ok||!j.signedURL) throw new Error(j.message||"Nota não encontrada.");
+    const url=SB.url+"/storage/v1"+j.signedURL+"&download="+encodeURIComponent((a.dataset.nfnome||"nota")+".pdf");
+    if(janela) janela.location=url.replace(/&download=[^&]*$/,""); else location.href=url;
+  }catch(err){ if(janela) janela.close(); aviso("Não consegui abrir a nota: "+err.message,true); }
+});
 function notaHref(c){ if(!c) return ""; const i=c.indexOf("AZZ NEX\\"); const rel=(i>=0?c.slice(i+8):c).replace(/\\/g,"/"); return rel.split("/").map(encodeURIComponent).join("/"); }
 function renderPlanilha(){
   const q=($("busca").value||"").toUpperCase().trim();
@@ -776,7 +787,7 @@ function renderPlanilha(){
   const pode=podeEditar(); $("btnCancelar").hidden=!pode;
   $("planBody").innerHTML=rows.map(v=>{
     const sit=v.situacao==="REFAT"?"REFAT":v.situacao==="FAT"?"FAT":"VNF", fat=sit!=="VNF";
-    const nota=v.nf_caminho?`<a class="nota" href="${esc(notaHref(v.nf_caminho))}" target="_blank" title="Abrir a nota fiscal (PDF)">📄</a>`:"";
+    const nota=v.nf_storage?`<a class="nota" href="#" data-nf="${esc(v.nf_storage)}" data-nfnome="NF ${esc(v.nf_numero||"")} - ${esc(v.cliente||"")}" title="Abrir a nota fiscal (PDF)">📄</a>`:v.nf_caminho?`<a class="nota" href="${esc(notaHref(v.nf_caminho))}" target="_blank" title="Abrir a nota fiscal (PDF)">📄</a>`:"";
     const conferir=v.extras&&v.extras._conferir?` <span class="flag" title="${esc(v.extras._conferir)}">!</span>`:"";
     return `<tr data-id="${v.id}" class="${sit==="REFAT"?"refat":fat?"fat":""}">
       <td class="num">${esc(v.numero??"")}</td>
