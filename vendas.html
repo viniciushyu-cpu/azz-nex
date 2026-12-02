@@ -332,7 +332,13 @@ function svgText(parent,x,y,str,attrs={}){ const t=el("text",{x,y,...attrs},pare
 /* ---------- tooltip ---------- */
 const tip=$("tip");
 function showTip(e,html){ tip.innerHTML=html; tip.style.opacity=1; const w=tip.offsetWidth,h=tip.offsetHeight; let x=e.clientX+14,y=e.clientY-h-12; if(x+w>innerWidth-8)x=e.clientX-w-14; if(y<8)y=e.clientY+16; tip.style.left=x+"px"; tip.style.top=y+"px"; }
-function hideTip(){ tip.style.opacity=0; }
+function hideTip(){ tip.style.opacity=0; clearTimeout(tipTimer); }
+// No celular (toque) não existe "tirar o mouse": a caixinha some sozinha em 3 s, ao rolar ou ao tocar fora
+let tipTimer=null; const toque=matchMedia("(hover: none)").matches;
+const _showTip=showTip; showTip=function(e,html){ _showTip(e,html); clearTimeout(tipTimer); if(toque) tipTimer=setTimeout(hideTip,3000); };
+addEventListener("scroll",hideTip,{passive:true,capture:true});
+document.addEventListener("touchstart",ev=>{ if(!ev.target.closest("svg")) hideTip(); },{passive:true});
+document.addEventListener("mouseleave",hideTip);
 const tipRow=(color,label,val)=>`<div class="row"><span><i style="background:${color}"></i> ${label}</span><strong>${val}</strong></div>`;
 
 /* ---------- header ---------- */
