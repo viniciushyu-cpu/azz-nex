@@ -32,7 +32,9 @@
    catch(e){saida.innerHTML='<p class="locMuted">'+esc(e.message)+'</p>';ult='';}
   };
   inp.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(rodar,450);});
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(t);ult='';rodar();}});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(t);ult='';rodar();}if(e.key==='Escape'){inp.value='';saida.innerHTML='';ult='';}});
+  if(saida.closest('.locMini'))document.addEventListener('click',e=>{if(!e.target.closest('#locHome')){saida.innerHTML='';ult='';}});
+  inp.addEventListener('focus',()=>{if(inp.value.trim()&&!saida.innerHTML){ult='';rodar();}});
  }
  function caixa(id,titulo){
   const s=document.createElement('section');s.id=id;s.className='locBox';
@@ -42,8 +44,13 @@
  function injetar(){
   if(!document.body||document.body.classList.contains('locked'))return;
   // Painel central (início)
-  const metr=document.querySelector('[data-dashboard-filter="agenda"]')?.parentElement;
-  if(metr&&!document.getElementById('locHome')){metr.before(caixa('locHome','Onde está o carro?'));}
+  const topo=document.querySelector('#app .compactPageHeading');
+  if(topo&&!document.getElementById('locHome')){
+   const alvo=topo.querySelector('[data-ent-topo]')?.parentElement||topo.querySelector('.compactNew')?.parentElement;
+   if(alvo){const m=document.createElement('div');m.id='locHome';m.className='locMini';
+    m.innerHTML='<input type="search" class="locInput" placeholder="📍 Onde está? chassi ou placa" autocomplete="off" autocapitalize="characters" spellcheck="false" title="Digite o chassi (ou só o final), a placa ou o cliente"><div class="locRes"></div>';
+    ligar(m.querySelector('input'),m.querySelector('.locRes'));alvo.prepend(m);}
+  }
   // Barra lateral › Saída
   const app=document.getElementById('app');
   const h=[...(app?.querySelectorAll('section.card h2,div.card h2')||[])].find(x=>/^Sa[ií]da/.test(x.textContent.trim()));
@@ -59,7 +66,13 @@
  .locCarro{margin-top:8px}.locCarro small{color:#4a5670}.locLinha{font-size:.92rem;margin-top:4px}.locAv{color:#b4541a}
  .locUlt{margin-top:8px;padding-top:8px;border-top:1px dashed #cfd7e6;font-size:.92rem}.locUlt span{color:#6b7489;white-space:nowrap}
  .locCard details{margin-top:6px;font-size:.88rem}.locCard summary{cursor:pointer;color:#2f5fd0}.locH{padding:3px 0;color:#2b3550}.locH span{color:#6b7489}
- .locMuted{color:#6b7489;margin:4px 0}`;
+ .locMuted{color:#6b7489;margin:4px 0}
+ .locMini{position:relative;display:inline-flex;align-items:center;gap:6px;vertical-align:middle;margin-right:6px}
+ .locMini .locInput{width:230px;font-size:.9rem;padding:9px 12px;border-radius:10px;text-transform:none}
+ .locMini .locRes{position:absolute;top:calc(100% + 6px);right:0;width:min(440px,92vw);z-index:500;margin:0;max-height:70vh;overflow:auto}
+ .locMini .locRes:not(:empty){background:#fff;border:1px solid #cfd7e6;border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(20,46,101,.18)}
+ .locMini .locCard{font-size:.9rem;text-align:left}
+ @media(max-width:700px){.locMini{display:flex;margin:0 0 8px}.locMini .locInput{width:100%}.locMini .locRes{left:0;right:auto;width:100%}}`;
  function iniciar(){
   if(!document.getElementById('locCSS')){const st=document.createElement('style');st.id='locCSS';st.textContent=CSS;document.head.appendChild(st);}
   injetar();new MutationObserver(()=>injetar()).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});

@@ -41,10 +41,10 @@
  }
  function injetar(){
   const home=document.getElementById('locHome');
-  if(home&&ehGerente()&&!document.getElementById('eqBotao')){const b=document.createElement('button');b.id='eqBotao';b.type='button';b.textContent='👥 Equipe e senhas';b.onclick=abrir;home.querySelector('.locTit')?.appendChild(b);}
+  if(home&&ehGerente()&&!document.getElementById('eqBotao')){const b=document.createElement('button');b.id='eqBotao';b.type='button';b.textContent='👥';b.onclick=abrir;b.title='Equipe e senhas';home.appendChild(b);}
   if(document.getElementById('eqBotao')&&!ehGerente())document.getElementById('eqBotao').remove();
  }
- const CSS=`#eqBotao{float:right;font-size:.85rem;padding:6px 10px;border-radius:8px;border:1px solid #2f5fd0;background:#fff;color:#2f5fd0;cursor:pointer;font-weight:700}
+ const CSS=`#eqBotao{font-size:1rem;padding:7px 10px;border-radius:8px;border:1px solid #2f5fd0;background:#fff;color:#2f5fd0;cursor:pointer;font-weight:700}
  #eqBox{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow:auto}#eqBox[hidden]{display:none}
  .eqPainel{background:#fff;border-radius:16px;max-width:720px;width:100%;padding:16px;color:#16233d}
  .eqTopo{display:flex;justify-content:space-between;align-items:center;font-size:1.15rem;margin-bottom:6px}.eqFechar{border:0;background:#eef2fa;border-radius:8px;padding:8px 12px;cursor:pointer}
