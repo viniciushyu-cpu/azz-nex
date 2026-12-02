@@ -1,7 +1,7 @@
 /* Candidato de teste do fluxo prioritário; base original mantida separadamente. */
 'use strict';
 const operacional=AzzOperational.createOperationalClient(AZZ_CONFIG);
-const phaseRoles={gerente:'gerente',aprendiz:'allan',preparador:'alex',secretaria:'secretaria'};
+const phaseRoles={gerente:'gerente',aprendiz:'allan',preparador:'alex',secretaria:'secretaria',entregador:'entregador',vendedor:'vendedor',recepcionista:'vendedor'};
 let signedIn=false,busy=false,fetching=false,formDirty=false,lastSignature='',lastSnapshot=null;let editCounter=0,latestSnapshot=null,refreshPromise=null;
 const signedPhotos=new Map();
 const stamp=value=>value?new Date(value).toLocaleString('pt-BR'):'';
