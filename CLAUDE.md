@@ -47,6 +47,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Agendar com **48 h** de antecedência; espaço entre entregas configurável (1 h / 1 h 30).
 - **⚡ Encaixe**: só gerente e Levy (entregador) — qualquer dia a partir de hoje (inclusive fim de semana) e qualquer
   horário, sem a regra das 48 h. Fica marcado (`prazo_curto=true`, log `encaixe`). RPCs com `p_encaixe`.
+- **Tela do Levy** (`levy.js`, login entregador): só Carros agendados (ordem de dia/hora; pedido, chassi, cliente,
+  vendedor, carro na loja SIM/NÃO), 🕐 Mudar dia/hora, ⚡ Encaixe e 🎉 Fazer entrega (digita o chassi → WhatsApp →
+  foto do cliente → confere mensagem → ✅ Entregue = sai do estoque). Entrega simples: `azz_ent_entrega_rapida`
+  (exige só WhatsApp + foto; não exige preparação). Dados: `azz_ent_levy_dados`.
 - Acessórios: OS obrigatória **só para tapete**.
 - Preparação (Alex): limpeza, clip, bateria, fotos (bateria, chassi).
 - Entrega: manual, chave, explicação, fotos (checklist, momento especial, documento), nome de quem recebe,
