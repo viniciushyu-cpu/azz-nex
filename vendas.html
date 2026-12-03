@@ -795,6 +795,34 @@ async function receberNotas(files){
 }
 window.receberNotas=receberNotas;
 document.addEventListener("change",ev=>{ if(ev.target.id==="roboNotas"&&ev.target.files?.length) receberNotas([...ev.target.files]); });
+/* Notas de transferência do seminovo (REMESSA P/CONSERTO) — arquivos "VU-<PLACA>-NF<numero>.pdf" */
+async function receberNotasVU(files){
+  const st=document.getElementById("roboNotasVUStatus"); const out=[];
+  for(const f of files){
+    const m=f.name.toUpperCase().match(/VU-([A-Z]{3}[0-9][A-Z0-9][0-9]{2})-NF(\d{3,})/);
+    if(!m){out.push(f.name+": nome fora do padrão VU-PLACA-NF123");continue;}
+    const placa=m[1], num=m[2];
+    try{
+      const head=new Uint8Array(await f.slice(0,4).arrayBuffer()); if(String.fromCharCode(...head)!=="%PDF") throw new Error("não é PDF");
+      const vus=await api(`azz_teste_v2_vus?select=id,azz_versao,status,nf_status&placa=eq.${placa}&excluido_em=is.null`);
+      if(vus.length!==1) throw new Error(vus.length?"mais de um seminovo com essa placa":"seminovo não encontrado");
+      const vu=vus[0]; if(vu.status!=="Recebido") throw new Error("seminovo ainda não recebido");
+      const ja=await api(`azz_teste_v4_notas?select=nome&vu_id=eq.${vu.id}`);
+      if(ja.some(n=>String(n.nome).includes("NF "+num))){out.push(placa+" NF "+num+": já estava anexada");continue;}
+      const uid=SESS&&SESS.user; if(!uid) throw new Error("sem login");
+      const obj=`nf-v1/${uid}/seminovo/${vu.id}/${crypto.randomUUID()}.pdf`;
+      const r=await fetch(SB.url+"/storage/v1/object/azz-nex-notas-v1/"+obj,{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+await token(),"Content-Type":"application/pdf","x-upsert":"false"},body:f});
+      if(!r.ok) throw new Error("envio "+r.status);
+      await api("rpc/azz_teste_v4_anexar_nf",{method:"POST",body:{p_tipo:"seminovo",p_id:vu.id,p_versao:vu.azz_versao,p_caminho:"azz-nex-notas-v1/"+obj,p_nome:"NF "+num+" - transferencia "+placa+".pdf"}});
+      out.push(placa+" NF "+num+": ok");
+    }catch(e){ out.push(placa+" NF "+num+": erro "+e.message); }
+  }
+  if(st) st.textContent="Seminovos: "+out.join(" | ");
+  return out;
+}
+window.receberNotasVU=receberNotasVU;
+document.addEventListener("change",ev=>{ if(ev.target.id==="roboNotasVU"&&ev.target.files?.length) receberNotasVU([...ev.target.files]); });
+
 function notaHref(c){ if(!c) return ""; const i=c.indexOf("AZZ NEX\\"); const rel=(i>=0?c.slice(i+8):c).replace(/\\/g,"/"); return rel.split("/").map(encodeURIComponent).join("/"); }
 function renderPlanilha(){
   const q=($("busca").value||"").toUpperCase().trim();
@@ -929,6 +957,6 @@ function confirmar(titulo,texto){ return new Promise(res=>{ $("confTitulo").text
 
 boot();
 </script>
-<div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><span id="roboNotasStatus"></span></div>
+<div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><input type="file" id="roboNotasVU" multiple accept="application/pdf" title="Receptor de notas de transferência do seminovo"><span id="roboNotasVUStatus"></span><span id="roboNotasStatus"></span></div>
 </body>
 </html>
