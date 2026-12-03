@@ -175,15 +175,15 @@
  }
  const CSS=`.levyApp{max-width:640px;margin:0 auto;padding:6px 0 40px;color:#16233d;font-size:16px}
  .lvHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px}.lvHead h1{font-size:22px;margin:0}.lvHead small{color:#6b7c93;font-weight:700;letter-spacing:.1em;font-size:11px}
- .lvHead button{border:0;background:#eef3fa;color:#2a52ad;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700;min-height:44px}
+ .lvHead button{border:0;background:#eef3fa!important;color:#2a52ad!important;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700;min-height:44px}
  .lvGrandes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.lvGrandes button{min-height:64px;border:0;border-radius:14px;font-size:18px;font-weight:800;color:#fff}
  .lvGrandes .verde{background:#0f9d6b}.lvGrandes .amarelo{background:#e2aa34}
  .lvTit{font-size:18px;margin:6px 0 10px}.lvTit span{background:#edf2ff;color:#3156bc;border-radius:6px;padding:2px 8px;font-size:14px}
  .lvCard{background:#fff;border:1px solid #dfe7f1;border-left:6px solid #2f5fd0;border-radius:14px;padding:12px 14px;margin:0 0 10px;text-align:left}.lvCard.pronto{border-left-color:#0f9d6b}
  .lvTopo{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:16px}.lvTag{font-size:12px;border-radius:6px;padding:2px 6px;font-weight:700}.lvTag.enc{background:#fff3c4;color:#7a5200}.lvTag.ok{background:#ddf4e7;color:#1e6844}
  .lvCli{font-size:19px;font-weight:800;margin:6px 0 4px}.lvLinha{font-size:15px;color:#3b4a66;margin-top:3px}.sim{color:#1d8a4c}.nao{color:#c0392b}
- .lvBotoes{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.lvBotoes button{flex:1;min-height:46px;border-radius:10px;border:1px solid #cfd7e6;background:#fff;font-size:15px;font-weight:700;color:#16233d}
- .lvBotoes .azul{background:#2f5fd0;color:#fff;border-color:#2f5fd0}.lvBotoes .enviado{background:#0f9d6b;color:#fff;border-color:#0f9d6b}.lvBotoes button:disabled{opacity:.45}
+ .lvBotoes{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.lvBotoes button{flex:1;min-height:46px;border-radius:10px;border:1px solid #cfd7e6;background:#fff!important;font-size:15px;font-weight:700;color:#16233d!important}
+ .lvBotoes .azul{background:#2f5fd0!important;color:#fff!important;border-color:#2f5fd0}.lvBotoes .enviado{background:#0f9d6b!important;color:#fff!important;border-color:#0f9d6b}.lvBotoes button:disabled{opacity:.45}
  .lvEscolha{display:block;width:100%;border:0;background:none;padding:0;text-align:left}
  .lvInput{width:100%;box-sizing:border-box;font-size:17px;padding:13px 14px;border:1px solid #b9c6e4;border-radius:12px;margin:0 0 8px}.lvCurto{width:auto;display:inline-block;padding:8px 10px;font-size:15px}
  .lvMsg{font-size:15px;line-height:1.4}.lvLinhaIn{display:flex;gap:8px}.lvLinhaIn button{border:0;background:#2f5fd0;color:#fff;border-radius:12px;padding:0 16px;font-weight:700;margin-bottom:8px}
@@ -191,7 +191,7 @@
  .lvFoto{width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-bottom:8px}
  .lvFotoBt{display:block;text-align:center;background:#fff;border:2px dashed #2f5fd0;color:#2f5fd0;border-radius:12px;padding:14px;font-weight:800;cursor:pointer}
  .lvEntregue{display:block;width:100%;min-height:58px;border:0;border-radius:14px;background:#0f9d6b;color:#fff;font-size:18px;font-weight:800;margin-top:14px}.lvEntregue.azulBt{background:#2f5fd0}.lvEntregue:disabled{opacity:.45}
- .lvSub{font-size:15px;margin:12px 0 6px}.lvChips{display:flex;flex-wrap:wrap;gap:6px}.lvChips button{border:1px solid #cfd7e6;background:#fff;border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;min-width:64px}.lvChips button.on{background:#2f5fd0;color:#fff;border-color:#2f5fd0}
+ .lvSub{font-size:15px;margin:12px 0 6px}.lvChips{display:flex;flex-wrap:wrap;gap:6px}.lvChips button{border:1px solid #cfd7e6;background:#fff!important;color:#16233d!important;border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;min-width:64px}.lvChips button.on{background:#2f5fd0!important;color:#fff!important;border-color:#2f5fd0}
  .lvMuted{color:#6b7c93;font-size:14px}.lvAviso{position:sticky;top:6px;z-index:5;background:#16233d;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-weight:700}`;
  function vigiar(){
   const box=document.getElementById('levyApp');
