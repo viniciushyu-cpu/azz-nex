@@ -1,0 +1,74 @@
+# AZZ NEX — Manual do sistema (Renault Azzurra Caxias)
+
+Leia este arquivo antes de mexer em qualquer coisa. Ele resume as regras que o gerente (Vinicius) definiu.
+**Este repositório é público: nunca coloque aqui senhas, chaves secretas, e-mails ou dados de clientes.**
+
+## O que é
+Sistema operacional da loja Renault Azzurra Caxias. O **AZZ NEX — Renault Caxias** (painel piloto) é o site principal; o
+módulo **Vendas** e os próximos módulos ficam dentro dele. Prioridade: simples e prático ("se complicar, o operacional não faz")
+e **nunca quebrar o que a equipe já usa**.
+
+- Site (GitHub Pages): https://viniciushyu-cpu.github.io/azz-nex/painel.html?layout=preview
+- Vendas (também abre dentro do painel): `vendas.html` (`?embed=1` quando embutido)
+- Banco: Supabase, projeto `zepmdwaeckmwhdpbopsj` (RLS ligado; escrita só por funções RPC `security definer`)
+- Atalho no PC do gerente: "AZZ NEX — Renault Caxias" abre a versão web em janela do Chrome (`--app`).
+- Ao mudar um `.js`, troque o `?v=` dele no `painel.html` (o GitHub Pages guarda cache por ~10 min).
+
+## Pessoas e funções (`perfis.funcao`)
+| Login | Função | O que faz |
+|---|---|---|
+| vinicius | gerente | tudo; cria senhas da equipe (👥 ao lado da busca) |
+| allan | aprendiz | pedidos, complemento, Allan D-1, desfazer saída |
+| alex | preparador | recebe carros (celular), preparação para entrega |
+| levy | entregador | entrega técnica (celular) |
+| recepcao | recepcionista | por enquanto só consulta (futuro: Syonet e fluxo de passagens) |
+| aline, eduardo, fabio, neviton, phelype | vendedor | consulta estoque/agenda e Vendas |
+| (Tailane) | secretaria | ainda sem login |
+
+- Login por **nome + senha**. A função `azz-acesso` acha o e-mail na tabela `azz_logins` (só no servidor).
+- Senhas: **quem cria é o gerente**, no 👥 Equipe e senhas (função `azz-equipe`). Ninguém mais cria ou vê senha.
+- O acesso fica salvo no aparelho (`localStorage` `azz-nex-sessao-unica`, renovado sozinho).
+- Não mudar o que Alex e Allan usam sem aprovação do gerente.
+
+## Fluxo do carro 0 km
+Pedido ao galpão → Alex recebe (foto do chassi) → **complemento automático** → estoque → agendar entrega →
+preparação (Alex) → entrega (Levy) → baixa no estoque.
+
+- **Complemento automático** (trigger `azz_auto_ao_receber` / `azz_auto_ao_vender`): ao receber, se o chassi está
+  na planilha de vendas → **Vendido** (com cliente e vendedor); se não → **Estoque**. Não existe mais a aba Complementar.
+  Carro que ficar "Pendente" aparece em **amarelo** (quadro na tela inicial + linha do estoque) com botão Editar.
+- Classificações: Test-drive, Salão, Estoque, Vendido.
+- **Saída** (`azz_teste_v2_movimentacoes`): entregue ao cliente ou transferido (Campo Grande, Galpão Pirangi…).
+  Saída errada: **↩ Voltar para o estoque** (só gerente e Allan, pede motivo, fica no histórico — `azz_desfazer_saida`).
+- **Onde está o carro?** (campo ao lado do botão Entregas e no topo da Saída): chassi, final, placa ou cliente →
+  onde está, se saiu, e quem mexeu por último (`azz_localizar`).
+
+## Entregas (`entregas.js`, tabelas `azz_ent_*` / `azz_entregas`)
+- Agendar com **48 h** de antecedência; espaço entre entregas configurável (1 h / 1 h 30).
+- Acessórios: OS obrigatória **só para tapete**.
+- Preparação (Alex): limpeza, clip, bateria, fotos (bateria, chassi).
+- Entrega: manual, chave, explicação, fotos (checklist, momento especial, documento), nome de quem recebe,
+  mensagem de agradecimento no WhatsApp (com link de avaliação do Google — pendente) → "Carro entregue" dá baixa.
+
+## Vendas (`vendas.html`, tabela `vendas`)
+- **Quem lança a venda na planilha é o gerente.** O robô nunca cria venda.
+- O mês da venda é a **competência** (não a data da venda). Ranking, metas e totais usam a competência.
+- **REFAT** = refaturamento direto com a fábrica: não tem nota no Dealernet; conta como faturado.
+- Metas mensais em `vendas_metas` (verde quando bate, azul quando não). Comparação com o mesmo mês do ano anterior.
+- Notas fiscais: PDF na pasta do PC `AZZ NEX\Notas\AAAA-MM\` **e** na nuvem (bucket `azz-nex-vendas-notas`,
+  caminho `AAAA/MM/NF-<n>.pdf`, coluna `vendas.nf_storage`) para abrir no celular.
+
+## Robô (tarefas agendadas, usam o PC e o Chrome da loja)
+- **Robô Dealernet**: dias úteis, a cada 2 h das 8 h às 18 h. **Conferência**: dias úteis, 17 h.
+- Só trabalha com pedidos que estão na planilha, competência a partir de 2026-11.
+- **Dealernet é só leitura.** Nunca digita senha: se pedir login, para e avisa.
+- Liga nota à venda só com correspondência única (chassi + cliente). Nunca chuta.
+- Envia PDFs para a nuvem pela página `vendas.html` (campo `#roboNotas`), usando o login salvo do gerente — sem chaves.
+- Fecha todas as abas que abriu.
+
+## Próximos passos combinados
+- Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
+- Link de avaliação do Google na mensagem de agradecimento.
+- Após ~1 semana de teste: base dos vendedores (tabela de preços atualizada, comparativos com concorrentes,
+  argumentos de ADAS e acessórios).
+- Fluxo do seminovo da troca (rastreador, laudo, NF de transferência, saída para galpão/Campo Grande).
