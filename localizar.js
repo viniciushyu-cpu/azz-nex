@@ -56,6 +56,7 @@
  function injetar(){
   if(!document.body||document.body.classList.contains('locked'))return;
   // Painel central (início)
+  if(document.getElementById('role')?.value==='entregador'){document.getElementById('locHome')?.remove();return;}
   const topo=document.querySelector('#app .compactPageHeading');
   if(topo&&!document.getElementById('locHome')){
    const alvo=topo.querySelector('[data-ent-topo]')?.parentElement||topo.querySelector('.compactNew')?.parentElement;

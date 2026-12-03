@@ -252,15 +252,17 @@
    if(ag.encaixe){
     h+=`${ag.carro?`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))}</p>`:''}${btEnc}
      <p class="entInfo48" style="background:#fff8dc;color:#7a5200">⚡ Encaixe: escolha qualquer dia (a partir de hoje) e qualquer horário. Fica marcado como encaixe na agenda.</p>
-     <h3 class="entSub">Dia</h3><input class="entBusca" type="date" min="${hojeISO()}" value="${esc(ag.dia||'')}" data-campo="encDia">
-     <h3 class="entSub">Horário</h3><input class="entBusca" type="time" step="900" value="${esc(ag.hora||'')}" data-campo="encHora">
+     <h3 class="entSub">Dia</h3><div class="entDias">${[[hojeISO(),'Hoje'],[somaDias(hojeISO(),1),'Amanhã']].map(([d,n])=>`<button data-a="encDiaRapido" data-d="${d}" class="${ag.dia===d?'on':''}"><b>${n}</b><small>${dataCurta(d)}</small></button>`).join('')}</div>
+     <p class="entMuted">Outro dia: <input class="entBusca" style="display:inline-block;width:auto" type="date" min="${hojeISO()}" value="${esc(ag.dia||'')}" data-campo="encDia"></p>
+     ${ag.dia?`<h3 class="entSub">Horário</h3><div class="entHoras">${Array.from({length:20},(_,i)=>String(8+Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00')).map(h=>`<button data-a="encHoraRapida" data-h="${h}" class="${ag.hora===h?'on':''}">${h}</button>`).join('')}</div>
+     <p class="entMuted">Outro horário: <input class="entBusca" style="display:inline-block;width:auto" type="time" step="300" value="${esc(ag.hora||'')}" data-campo="encHora"></p>`:''}
      ${ag.reag?`<button class="entGrande azul" data-a="confirmarReag" ${ag.dia&&ag.hora?'':'disabled'}>Confirmar nova data</button>`:`<button class="entGrande azul" data-a="passo3" ${ag.dia&&ag.hora?'':'disabled'}>Continuar</button>`}`;
     return h;
    }
    h+=btEnc;
    if(!ag.dias){carregarDias();return h+'<p class="entMuted">Carregando a agenda…</p>';}
    const dia=ag.dias.find(d=>d.dia===ag.dia);
-   h+=`${ag.carro?`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))}</p>`:''}<p class="entInfo48">⏱ Entregas só a partir de 48h${ag.minimo?': primeiro horário possível <b>'+dataCurta(String(ag.minimo).slice(0,10))+' '+String(ag.minimo).slice(11,16)+'</b>':''}</p><div class="entDias">${ag.dias.map(d=>`<button data-a="dia" data-d="${d.dia}" class="${d.dia===ag.dia?'on':''}"><b>${dataCurta(d.dia)}</b><small>${d.vagas.length} vaga${d.vagas.length>1?'s':''}</small></button>`).join('')||'<p class="entVazio">Sem vagas nos próximos dias.</p>'}</div>
+   h+=`${ag.carro?`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))}</p>`:''}<p class="entInfo48">⏱ Entregas só a partir de 48h${ag.minimo?': primeiro horário possível <b>'+dataCurta(String(ag.minimo).slice(0,10))+' '+String(ag.minimo).slice(11,16)+'</b>':''}</p><div class="entDias">${podeEncaixe()&&!ag.reag?[[hojeISO(),'Hoje'],[somaDias(hojeISO(),1),'Amanhã']].map(([d,n])=>`<button data-a="encDiaRapido" data-d="${d}" class="entDiaEnc"><b>⚡ ${n}</b><small>${dataCurta(d)} · encaixe</small></button>`).join(''):''}${ag.dias.map(d=>`<button data-a="dia" data-d="${d.dia}" class="${d.dia===ag.dia?'on':''}"><b>${dataCurta(d.dia)}</b><small>${d.vagas.length} vaga${d.vagas.length>1?'s':''}</small></button>`).join('')||'<p class="entVazio">Sem vagas nos próximos dias.</p>'}</div>
     ${dia?`<p class="entMuted">Carro pronto até <b>${dataCurta(dia.pronto_ate)}</b></p><div class="entHoras">${dia.vagas.map(v=>`<button data-a="hora" data-h="${v}" class="${ag.hora===v?'on':''}">${v}</button>`).join('')}</div>`:'<p class="entMuted">Toque num dia para ver os horários livres.</p>'}
     ${ag.reag?`<button class="entGrande azul" data-a="confirmarReag" ${ag.dia&&ag.hora?'':'disabled'}>Confirmar nova data</button>`:`<button class="entGrande azul" data-a="passo3" ${ag.dia&&ag.hora?'':'disabled'}>Continuar</button>`}`;
   }else{
@@ -297,6 +299,8 @@
   if(a==='hora'){ag.hora=b.dataset.h;return desenhar();}
   if(a==='passo3'){ag.passo=3;return desenhar();}
   if(a==='encaixe'){ag.encaixe=!ag.encaixe;ag.dia=null;ag.hora=null;return desenhar();}
+  if(a==='encDiaRapido'){ag.encaixe=true;ag.dia=b.dataset.d;ag.hora=null;return desenhar();}
+  if(a==='encHoraRapida'){ag.hora=b.dataset.h;return desenhar();}
   if(a==='emplac'){ag.emplac=b.dataset.v==='1';return desenhar();}
   if(a==='accRap'){const n=b.dataset.n;ag.acc=ag.acc.includes(n)?ag.acc.filter(x=>x!==n):[...ag.acc,n];if(ag.acc.length)ag.sem=false;return desenhar();}
   if(a==='accOutro'){const n=(prompt('Qual acessório?')||'').trim();if(n){ag.acc.push(n);ag.sem=false;}return desenhar();}
@@ -424,7 +428,7 @@
   const b=document.createElement('button');b.type='button';b.className='compactNew';b.dataset.entTopo='1';
   b.style.cssText='display:inline-flex;align-items:center;gap:8px;background:#0f9d6b';
   b.textContent=ehAlex()?'🧽 Preparação':'🚗 Entregas';b.onclick=()=>abrir();
-  if(ehAlex()){b.style.cssText+=';width:100%;justify-content:center;font-size:18px;min-height:56px';topo.after(b);}
+  if(ehAlex()||papelTela()==='entregador'){b.style.cssText+=';width:100%;justify-content:center;font-size:18px;min-height:56px';topo.after(b);}
   else alvo.prepend(b);
  }
  const sairAntes=window.logout;
@@ -500,6 +504,7 @@
  .entConfig{margin-top:24px;font-size:13px;color:#69778e;display:flex;gap:8px;align-items:center}.entConfig button{border:1px solid #c9d3e3;background:#fff!important;color:#17263d!important;border-radius:8px;padding:8px 12px;font-weight:700;font-size:13px}
  .entGrande.zap{background:#1fa855}.entSubEntrega{color:#0d6b45;font-size:15px;margin-top:26px}
  .entCheckDuplo{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:12px;margin:0 0 8px;font-size:15px}.entCheckDuplo>span{display:block;margin-bottom:8px}
+ .entDiaEnc{background:#fff8dc!important;border-color:#e2aa34!important;color:#7a5200!important}
  .entEncaixe{display:block;width:100%;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:2px dashed #e2aa34;background:#fffdf3;color:#7a5200;font-weight:700;font-size:15px;cursor:pointer}.entEncaixe.on{background:#e2aa34;color:#fff;border-style:solid}
  .entInfo48{background:#eef3ff;color:#1d3a8a;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 10px}
  .entQuadro{background:#fff;border:1px solid #e2e7f0;border-radius:14px;margin:0 0 14px;overflow:hidden}
