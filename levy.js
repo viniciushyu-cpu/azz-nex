@@ -48,9 +48,15 @@
   </div>`;
  }
  function telaLista(){
+  const n=D.agenda.length, hojeN=D.agenda.filter(e=>e.dia===hoje()).length;
   return `<div class="lvHead"><div><small>ENTREGA TÉCNICA</small><h1>Olá, Levy</h1></div><button data-a="recarregar" title="Atualizar">↻</button></div>
-   <div class="lvGrandes"><button class="verde" data-a="buscar">🎉 Fazer entrega</button><button class="amarelo" data-a="encaixe">⚡ Encaixe</button></div>
-   <h2 class="lvTit">📅 Carros agendados <span>${D.agenda.length}</span></h2>
+   <div class="lvMenu"><button class="verde" data-a="buscar">🎉<b>Fazer entrega</b><small>Digite o chassi e entregue o carro</small></button>
+   <button class="azul" data-a="agenda">📅<b>Agendamentos</b><small>${carregando&&!n?'Carregando…':n?n+' carro'+(n>1?'s':'')+' agendado'+(n>1?'s':'')+(hojeN?' · '+hojeN+' hoje':''):'Nenhum carro agendado'}</small></button></div>`;
+ }
+ function telaAgenda(){
+  return `<div class="lvHead"><button data-a="voltar">‹ Voltar</button><h1>📅 Agendamentos</h1><button data-a="recarregar" title="Atualizar">↻</button></div>
+   <button class="lvEncaixeBt" data-a="encaixe">⚡ Encaixe · agendar um carro</button>
+   <h2 class="lvTit">Carros agendados <span>${D.agenda.length}</span></h2>
    ${carregando&&!D.agenda.length?'<p class="lvMuted">Carregando…</p>':D.agenda.map(e=>cartao(e)).join('')||'<p class="lvMuted">Nenhum carro agendado. Use ⚡ Encaixe para marcar um.</p>'}`;
  }
  function telaBuscar(){
@@ -107,7 +113,7 @@
  function desenhar(){
   const box=document.getElementById('levyApp');if(!box)return;
   const t=tela.nome;
-  box.innerHTML=(aviso?`<div class="lvAviso">${esc(aviso)}</div>`:'')+(t==='buscar'?telaBuscar():t==='entrega'?telaEntrega():t==='mover'?telaMover():t==='encaixe'?telaEncaixe():telaLista());
+  box.innerHTML=(aviso?`<div class="lvAviso">${esc(aviso)}</div>`:'')+(t==='buscar'?telaBuscar():t==='entrega'?telaEntrega():t==='mover'?telaMover():t==='encaixe'?telaEncaixe():t==='agenda'?telaAgenda():telaLista());
   box.dataset.ok='1';
   if(tela.foco){const i=box.querySelector(`[data-campo="${tela.foco}"]`);if(i){i.focus();const n=i.value.length;try{i.setSelectionRange(n,n);}catch{}}tela.foco=null;}
  }
@@ -118,22 +124,23 @@
   const b=ev.target.closest('[data-a]');if(!b||b.disabled||!ev.target.closest('#levyApp'))return;
   const a=b.dataset.a;
   if(a==='recarregar')return carregar();
-  if(a==='voltar'){tela={nome:'lista'};return desenhar();}
+  if(a==='voltar'){tela={nome:['mover','encaixe'].includes(tela.nome)||(tela.nome==='entrega'&&tela.de==='agenda')?'agenda':'lista'};return desenhar();}
   if(a==='buscar'){tela={nome:'buscar',q:'',foco:'q'};return desenhar();}
-  if(a==='encaixe'){tela={nome:'encaixe',q:''};return desenhar();}
+  if(a==='agenda'){tela={nome:'agenda'};return desenhar();}
+  if(a==='encaixe'){tela={nome:'encaixe',q:'',de:'agenda'};return desenhar();}
   if(a==='mover'){tela={nome:'mover',id:b.dataset.id};return desenhar();}
   if(a==='dia'){tela.dia=b.dataset.d;return desenhar();}
   if(a==='hora'){tela.hora=b.dataset.h;return desenhar();}
   if(a==='escolherCarro'){tela.vid=b.dataset.vid;tela.dia=hoje();tela.hora=null;return desenhar();}
   if(a==='trocarCarro'){tela.vid=null;return desenhar();}
-  if(a==='entregar'){tela={nome:'entrega',id:b.dataset.id};desenhar();const e=achar(b.dataset.id);if(e?.foto_momento){try{tela.fotoUrl=await urlFoto(e.foto_momento);desenhar();}catch{}}return;}
-  if(a==='salvarMover'){const e=achar(tela.id);b.disabled=true;try{await agir(()=>rpc('azz_ent_reagendar',{p_id:e.id,p_versao:e.versao,p_dia:tela.dia,p_hora:tela.hora,p_encaixe:true}),'Horário alterado ✓');tela={nome:'lista'};await carregar();}catch{b.disabled=false;}return;}
+  if(a==='entregar'){tela={nome:'entrega',id:b.dataset.id,de:tela.nome==='agenda'?'agenda':'lista'};desenhar();const e=achar(b.dataset.id);if(e?.foto_momento){try{tela.fotoUrl=await urlFoto(e.foto_momento);desenhar();}catch{}}return;}
+  if(a==='salvarMover'){const e=achar(tela.id);b.disabled=true;try{await agir(()=>rpc('azz_ent_reagendar',{p_id:e.id,p_versao:e.versao,p_dia:tela.dia,p_hora:tela.hora,p_encaixe:true}),'Horário alterado ✓');tela={nome:'agenda'};await carregar();}catch{b.disabled=false;}return;}
   if(a==='salvarEncaixe'||a==='comecarAgora'){
    const vid=a==='comecarAgora'?b.dataset.vid:tela.vid;
    let dia=tela.dia,hora=tela.hora;if(a==='comecarAgora'){const d=new Date(Date.now()-3*3600e3);dia=d.toISOString().slice(0,10);hora=d.toISOString().slice(11,16);}
    b.disabled=true;
    try{const r=await agir(()=>rpc('azz_ent_agendar',{p_veiculo:vid,p_dia:dia,p_hora:hora,p_local:'Loja',p_emplacamento:false,p_acessorios:[],p_sem_acessorio:true,p_telefone:null,p_encaixe:true}),a==='comecarAgora'?'Entrega iniciada ✓':'Encaixe agendado ✓');
-    await carregar();tela=a==='comecarAgora'?{nome:'entrega',id:r.id}:{nome:'lista'};desenhar();}catch{b.disabled=false;}
+    await carregar();tela=a==='comecarAgora'?{nome:'entrega',id:r.id}:{nome:'agenda'};desenhar();}catch{b.disabled=false;}
    return;
   }
   const e=achar(tela.id);if(!e)return;
@@ -176,6 +183,8 @@
  const CSS=`.levyApp{max-width:640px;margin:0 auto;padding:6px 0 40px;color:#16233d;font-size:16px}
  .lvHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px}.lvHead h1{font-size:22px;margin:0}.lvHead small{color:#6b7c93;font-weight:700;letter-spacing:.1em;font-size:11px}
  .lvHead button{border:0;background:#eef3fa!important;color:#2a52ad!important;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700;min-height:44px}
+ .lvMenu{display:grid;gap:14px;margin-top:10px}.lvMenu button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:150px;border:0;border-radius:18px;color:#fff!important;font-size:38px}.lvMenu b{font-size:24px}.lvMenu small{font-size:15px;opacity:.9;font-weight:600}.lvMenu .verde{background:#0f9d6b!important}.lvMenu .azul{background:#2f5fd0!important}
+ .lvEncaixeBt{display:block;width:100%;min-height:58px;border:0;border-radius:14px;background:#e2aa34!important;color:#fff!important;font-size:18px;font-weight:800;margin:4px 0 14px}
  .lvGrandes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}.lvGrandes button{min-height:64px;border:0;border-radius:14px;font-size:18px;font-weight:800;color:#fff}
  .lvGrandes .verde{background:#0f9d6b}.lvGrandes .amarelo{background:#e2aa34}
  .lvTit{font-size:18px;margin:6px 0 10px}.lvTit span{background:#edf2ff;color:#3156bc;border-radius:6px;padding:2px 8px;font-size:14px}
@@ -201,7 +210,7 @@
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   document.addEventListener('click',clique);document.addEventListener('change',mudou);document.addEventListener('input',digitou);
   new MutationObserver(vigiar).observe(document.body,{childList:true,subtree:true});vigiar();
-  setInterval(()=>{if(ehLevy()&&tela.nome==='lista'&&document.getElementById('levyApp'))carregar();},120000);
+  setInterval(()=>{if(ehLevy()&&['lista','agenda'].includes(tela.nome)&&document.getElementById('levyApp'))carregar();},120000);
  }
  window.AzzLevy={carregar};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',iniciar):iniciar();
