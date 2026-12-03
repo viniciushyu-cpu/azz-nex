@@ -147,7 +147,7 @@
   if(a==='salvarTel'){const tel=(tela.tel??e.telefone??'').trim();try{const r=await agir(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'telefone',p_ok:true,p_texto:tel}),'WhatsApp salvo ✓');Object.assign(e,{telefone:r.telefone,versao:r.versao});desenhar();}catch{}return;}
   if(a==='zap'){const n=String(e.telefone||'').replace(/\D/g,'');const num=n.length<=11?'55'+n:n;window.open('https://wa.me/'+num+'?text='+encodeURIComponent(tela.msg||msgPadrao(e)),'_blank');try{const r=await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'});Object.assign(e,{agradecimento_em:r.agradecimento_em,versao:r.versao});desenhar();}catch{}return;}
   if(a==='zapFoto'){
-   try{const u=tela.fotoUrl||await urlFoto(e.foto_momento);const blob=await (await fetch(u)).blob();const file=new File([blob],'entrega-renault.jpg',{type:'image/jpeg'});
+   try{const u=tela.fotoUrl||await urlFoto(e.foto_momento);const blob=await (window.azzMarca||(x=>x))(await (await fetch(u)).blob());const file=new File([blob],'entrega-renault.jpg',{type:'image/jpeg'});
     const leg=(primeiro(e.recebedor||e.cliente)?primeiro(e.recebedor||e.cliente)+', ':'')+'seu momento especial na Renault Azzurra Caxias! 🎉🚗';
     if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:leg});
     else{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='entrega-renault.jpg';l.click();avisar('Foto baixada. Anexe no WhatsApp do cliente.');}

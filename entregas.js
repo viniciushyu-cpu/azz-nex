@@ -344,7 +344,7 @@
   if(a==='accHora'){let t='';if(b.dataset.v==='sim'){t=(prompt('Qual acessório foi instalado na hora da entrega?')||'').trim();if(!t)return;}return atualizar(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'acessorio_na_hora',p_ok:true,p_texto:t}),t?'Anotado. O gerente foi avisado.':'');}
   if(a==='zap'){const n=(e.telefone||'').replace(/\D/g,'');const num=n.length<=11?'55'+n:n;window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(e)),'_blank');try{trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'}));desenhar();}catch{}return;}
   if(a==='zapFoto'){
-   try{const u=await urlFoto(e.foto_momento);const blob=await (await fetch(u)).blob();const file=new File([blob],'momento-especial.jpg',{type:'image/jpeg'});
+   try{const u=await urlFoto(e.foto_momento);const blob=await (window.azzMarca||(x=>x))(await (await fetch(u)).blob());const file=new File([blob],'momento-especial.jpg',{type:'image/jpeg'});
     const nome=String(e.recebedor||e.cliente||'').trim().split(/\s+/)[0]||'';const legenda=(nome?nome.charAt(0)+nome.slice(1).toLowerCase()+', ':'')+'seu momento especial na Renault Azzurra Caxias! 🎉🚗';
     if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],text:legenda});}
     else{const a2=document.createElement('a');a2.href=URL.createObjectURL(blob);a2.download='momento-especial.jpg';a2.click();aviso('Foto baixada. Anexe no WhatsApp do cliente.');}
