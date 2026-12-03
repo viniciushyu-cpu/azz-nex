@@ -66,7 +66,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Dealernet é só leitura.** Nunca digita senha: se pedir login, para e avisa.
 - Liga nota à venda só com correspondência única (chassi + cliente). Nunca chuta.
 - Envia PDFs para a nuvem pela página `vendas.html` (campo `#roboNotas`), usando o login salvo do gerente — sem chaves.
-- Fecha todas as abas que abriu.
+- **Nota de transferência do seminovo**: natureza "REMESSA P/CONSERTO- OUTROS"; liga pela **placa** (só se bater com
+  exatamente 1 seminovo sem nota), anexa via `vendas.html` campo `#roboNotasVU` (arquivo `VU-<PLACA>-NF<n>.pdf`) →
+  `azz_teste_v4_anexar_nf`, NF fica "Feita" e libera a saída. Cópia em `AZZ NEX\Notas\Seminovos\AAAA-MM\`.
+- Fecha todas as abas que abriu (regra obrigatória; resumo diz "Abas fechadas ✓").
 
 ## Próximos passos combinados
 - Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
