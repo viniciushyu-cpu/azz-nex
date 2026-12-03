@@ -9,7 +9,8 @@
  const papelTela=()=>document.getElementById('role')?.value||'';          // gerente | allan | alex | secretaria
  const ehGerente=()=>papelTela()==='gerente';
  const ehAlex=()=>papelTela()==='alex';
- const podeAgendar=()=>['gerente','allan','secretaria'].includes(papelTela());
+ const podeAgendar=()=>['gerente','allan','secretaria','entregador'].includes(papelTela());
+ const podeEncaixe=()=>['gerente','entregador'].includes(papelTela());
  const podeEntregar=()=>['gerente','levy'].includes(papelTela());
  let cfg={};
  let box=null,aberto=false,lista=[],tela={nome:'lista'},carregando=false,toastT=null;
@@ -247,6 +248,16 @@
     ${ehGerente()?`<label class="entTroca"><input type="checkbox" data-campo="chegar" ${ag.chegar?'checked':''}> Mostrar carros que ainda não chegaram</label>`:''}
     ${cs.slice(0,60).map(v=>`<button class="entCard" data-a="escolher" data-id="${v.id}"><div class="entLinha1"><b>${esc(v.modelo)}</b><span class="entChip ${v.status==='Recebido'?'pronto':'agendada'}">${v.status==='Recebido'?'Na loja':'A chegar'}</span></div><div class="entLinha2">${esc(v.cor||'')} · chassi <b>${esc(fim7(v.chassi))}</b> · ${esc(v.classificacao||'')}</div><div class="entLinha2">${esc(v.nome_cliente||'')} ${v.vendedor?'· '+esc(v.vendedor):''}</div></button>`).join('')||'<p class="entVazio">Nenhum carro encontrado.</p>'}`;
   }else if(p===2){
+   const btEnc=podeEncaixe()?`<button class="entEncaixe ${ag.encaixe?'on':''}" data-a="encaixe">⚡ Encaixe ${ag.encaixe?'(ligado)':'— qualquer dia e horário'}</button>`:'';
+   if(ag.encaixe){
+    h+=`${ag.carro?`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))}</p>`:''}${btEnc}
+     <p class="entInfo48" style="background:#fff8dc;color:#7a5200">⚡ Encaixe: escolha qualquer dia (a partir de hoje) e qualquer horário. Fica marcado como encaixe na agenda.</p>
+     <h3 class="entSub">Dia</h3><input class="entBusca" type="date" min="${hojeISO()}" value="${esc(ag.dia||'')}" data-campo="encDia">
+     <h3 class="entSub">Horário</h3><input class="entBusca" type="time" step="900" value="${esc(ag.hora||'')}" data-campo="encHora">
+     ${ag.reag?`<button class="entGrande azul" data-a="confirmarReag" ${ag.dia&&ag.hora?'':'disabled'}>Confirmar nova data</button>`:`<button class="entGrande azul" data-a="passo3" ${ag.dia&&ag.hora?'':'disabled'}>Continuar</button>`}`;
+    return h;
+   }
+   h+=btEnc;
    if(!ag.dias){carregarDias();return h+'<p class="entMuted">Carregando a agenda…</p>';}
    const dia=ag.dias.find(d=>d.dia===ag.dia);
    h+=`${ag.carro?`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))}</p>`:''}<p class="entInfo48">⏱ Entregas só a partir de 48h${ag.minimo?': primeiro horário possível <b>'+dataCurta(String(ag.minimo).slice(0,10))+' '+String(ag.minimo).slice(11,16)+'</b>':''}</p><div class="entDias">${ag.dias.map(d=>`<button data-a="dia" data-d="${d.dia}" class="${d.dia===ag.dia?'on':''}"><b>${dataCurta(d.dia)}</b><small>${d.vagas.length} vaga${d.vagas.length>1?'s':''}</small></button>`).join('')||'<p class="entVazio">Sem vagas nos próximos dias.</p>'}</div>
@@ -285,6 +296,7 @@
   if(a==='dia'){ag.dia=b.dataset.d;ag.hora=null;return desenhar();}
   if(a==='hora'){ag.hora=b.dataset.h;return desenhar();}
   if(a==='passo3'){ag.passo=3;return desenhar();}
+  if(a==='encaixe'){ag.encaixe=!ag.encaixe;ag.dia=null;ag.hora=null;return desenhar();}
   if(a==='emplac'){ag.emplac=b.dataset.v==='1';return desenhar();}
   if(a==='accRap'){const n=b.dataset.n;ag.acc=ag.acc.includes(n)?ag.acc.filter(x=>x!==n):[...ag.acc,n];if(ag.acc.length)ag.sem=false;return desenhar();}
   if(a==='accOutro'){const n=(prompt('Qual acessório?')||'').trim();if(n){ag.acc.push(n);ag.sem=false;}return desenhar();}
@@ -292,12 +304,12 @@
   if(a==='local'){ag.local=b.dataset.v;return desenhar();}
   if(a==='confirmar'){
    b.disabled=true;
-   try{const r=await agir(()=>rpc('azz_ent_agendar',{p_veiculo:ag.carro.id,p_dia:ag.dia,p_hora:ag.hora,p_local:ag.local==='Outro'?'':ag.local,p_emplacamento:ag.emplac,p_acessorios:ag.acc,p_sem_acessorio:ag.sem,p_telefone:ag.tel}),'Entrega agendada ✓');trocar(r);ag=null;tela={nome:'carro',id:r.id};desenhar();}catch{b.disabled=false;}
+   try{const r=await agir(()=>rpc('azz_ent_agendar',{p_veiculo:ag.carro.id,p_dia:ag.dia,p_hora:ag.hora,p_local:ag.local==='Outro'?'':ag.local,p_emplacamento:ag.emplac,p_acessorios:ag.acc,p_sem_acessorio:ag.sem,p_telefone:ag.tel,...(ag.encaixe?{p_encaixe:true}:{})}),ag.encaixe?'Encaixe agendado ✓':'Entrega agendada ✓');trocar(r);ag=null;tela={nome:'carro',id:r.id};desenhar();}catch{b.disabled=false;}
    return;
   }
   if(a==='confirmarReag'){
    const alvo=achar(ag.reag);
-   try{const r=await agir(()=>rpc('azz_ent_reagendar',{p_id:alvo.id,p_versao:alvo.versao,p_dia:ag.dia,p_hora:ag.hora}),'Entrega reagendada ✓');trocar(r);tela={nome:'carro',id:r.id};ag=null;desenhar();}catch{}
+   try{const r=await agir(()=>rpc('azz_ent_reagendar',{p_id:alvo.id,p_versao:alvo.versao,p_dia:ag.dia,p_hora:ag.hora,...(ag.encaixe?{p_encaixe:true}:{})}),'Entrega reagendada ✓');trocar(r);tela={nome:'carro',id:r.id};ag=null;desenhar();}catch{}
    return;
   }
   if(!e)return;
@@ -349,6 +361,8 @@
  async function mudou(ev){
   const inp=ev.target;
   if(inp.dataset.campo==='chegar'){ag.chegar=inp.checked;return desenhar();}
+  if(inp.dataset.campo==='encDia'){ag.dia=inp.value||null;return desenhar();}
+  if(inp.dataset.campo==='encHora'){ag.hora=inp.value?inp.value.slice(0,5):null;return desenhar();}
   if(inp.dataset.campo==='recebedor'){const e=achar(inp.dataset.id);if(!e)return;try{trocar(await agir(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'recebedor',p_ok:true,p_texto:inp.value}),'Nome salvo'));desenhar();}catch{}return;}
   if(inp.dataset.campo==='telEnt'){const e=achar(inp.dataset.id);if(!e)return;try{trocar(await agir(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'telefone',p_ok:true,p_texto:inp.value}),'WhatsApp salvo'));desenhar();}catch{}return;}
   if(inp.dataset.fotoTipo&&inp.files?.[0]){
@@ -486,6 +500,7 @@
  .entConfig{margin-top:24px;font-size:13px;color:#69778e;display:flex;gap:8px;align-items:center}.entConfig button{border:1px solid #c9d3e3;background:#fff!important;color:#17263d!important;border-radius:8px;padding:8px 12px;font-weight:700;font-size:13px}
  .entGrande.zap{background:#1fa855}.entSubEntrega{color:#0d6b45;font-size:15px;margin-top:26px}
  .entCheckDuplo{background:#fff;border:1px solid #e2e7f0;border-radius:14px;padding:12px;margin:0 0 8px;font-size:15px}.entCheckDuplo>span{display:block;margin-bottom:8px}
+ .entEncaixe{display:block;width:100%;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:2px dashed #e2aa34;background:#fffdf3;color:#7a5200;font-weight:700;font-size:15px;cursor:pointer}.entEncaixe.on{background:#e2aa34;color:#fff;border-style:solid}
  .entInfo48{background:#eef3ff;color:#1d3a8a;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 10px}
  .entQuadro{background:#fff;border:1px solid #e2e7f0;border-radius:14px;margin:0 0 14px;overflow:hidden}
  .entQDia{display:flex;justify-content:space-between;align-items:center;background:#17263d;color:#fff;font-weight:800;padding:10px 12px;font-size:15px;text-transform:capitalize}
