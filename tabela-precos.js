@@ -27,7 +27,7 @@
   const sec=t.secoes.map(s=>{
    const temF=s.linhas.some(l=>l.f!==''&&l.f!=null);
    return `<tbody><tr class="tpSec"><th>${esc(s.linhas[0]?.veiculo||'')}</th><th>Cor</th><th>${esc(s.rotulos.D||'PVC')}</th><th>${esc(s.rotulos.E||'')}</th>${temF?`<th>${esc(s.rotulos.F||'')}</th>`:'<th></th>'}<th>Condições / observações${s.obsF?' · '+esc(s.obsF):''}</th></tr>
-    ${s.linhas.map(l=>`<tr><td>${l.veiculo&&l.veiculo!==s.linhas[0].veiculo?'<b>'+esc(l.veiculo)+'</b> ':''}${esc(l.modelo)}</td><td>${esc(l.cor)}</td><td class="n">${esc(brl(l.pvc))}</td><td class="n b">${esc(brl(l.e))}</td><td class="n b">${temF?esc(brl(l.f)):''}</td><td class="o">${esc(l.obs)}</td></tr>`).join('')}</tbody>`;}).join('');
+    ${s.linhas.map(l=>`<tr><td>${l.veiculo&&l.veiculo!==s.linhas[0].veiculo?'<b>'+esc(l.veiculo)+'</b> ':''}${esc(l.modelo)}</td><td>${esc(l.cor)}</td><td class="n">${esc(brl(l.pvc))}</td><td class="n b${isNum(l.e)?'':' t'}">${esc(brl(l.e))}</td><td class="n b${isNum(l.f)?'':' t'}">${temF?esc(brl(l.f)):''}</td><td class="o">${esc(l.obs)}</td></tr>`).join('')}</tbody>`;}).join('');
   const opc=t.opcionais.length?`<table class="tpTab tpOpc"><thead><tr class="tpSec"><th>Opcionais</th><th>Item</th><th>Versão</th><th>Valor</th></tr></thead><tbody>${t.opcionais.map(o=>`<tr><td>${esc(o.veiculo)}</td><td>${esc(o.item)}</td><td>${esc(o.versao)}</td><td class="n b">${esc(brl(o.valor))}</td></tr>`).join('')}</tbody></table>`:'';
   return `<div class="tpDoc"><h1>${esc(t.titulo||'Tabela de preços')}</h1>
    <table class="tpTab"><colgroup><col style="width:24%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:11%"><col></colgroup>${sec}</table>
@@ -39,12 +39,12 @@
  #tpBox .tpBarra b{flex:1}#tpBox .tpBarra button,#tpBox .tpBarra label{border:0;border-radius:8px;padding:9px 12px;font-weight:700;cursor:pointer;background:#eef2fa;color:#16233d;font-size:14px}
  #tpBox .tpBarra .pri{background:#2f5fd0;color:#fff}#tpBox .tpInfo{color:#5d6780;font-size:12px;width:100%}
  .tpPapel{max-width:820px;margin:0 auto;background:#fff;padding:14px 16px;border-radius:6px}
- .tpDoc{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:8.5pt}.tpDoc h1{font-size:11pt;margin:0 0 6px;text-align:center}
- .tpTab{width:100%;border-collapse:collapse;margin-bottom:6px;table-layout:fixed}.tpTab td,.tpTab th{border:1px solid #9aa3b2;padding:2px 4px;vertical-align:top;line-height:1.2;overflow-wrap:anywhere}
- .tpSec th{background:#16233d;color:#fff;text-align:left;font-size:8pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
- .tpTab .n{text-align:right;white-space:nowrap}.tpTab .b{font-weight:700}.tpTab .o{font-size:7.5pt}
+ .tpDoc{font-family:Arial,Helvetica,sans-serif;color:#000;font-size:7.6pt}.tpDoc h1{font-size:11pt;margin:0 0 6px;text-align:center}
+ .tpTab{width:100%;border-collapse:collapse;margin-bottom:4px;table-layout:fixed}.tpTab td,.tpTab th{border:1px solid #9aa3b2;padding:1px 3px;vertical-align:top;line-height:1.15;overflow-wrap:anywhere}
+ .tpSec th{background:#16233d;color:#fff;text-align:left;font-size:7.2pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .tpTab .n{text-align:right;white-space:nowrap}.tpTab .b{font-weight:700}.tpTab .o{font-size:6.8pt}.tpTab .t{white-space:normal;font-size:6.8pt;text-align:center}
  .tpOpc{width:100%}.tpNotas{font-size:7.5pt;margin-top:4px}.tpNotas p{margin:1px 0}.tpRod{font-size:7pt;color:#555;text-align:right;margin-top:6px}
- @media print{@page{size:A4 portrait;margin:8mm}body.tpImprimindo>*:not(#tpBox){display:none!important}body.tpImprimindo #tpBox{position:static;background:none;padding:0;overflow:visible}body.tpImprimindo .tpBarra{display:none!important}body.tpImprimindo .tpPapel{max-width:none;padding:0}.tpTab tr{break-inside:avoid}}`;
+ @media print{@page{size:A4 portrait;margin:7mm}body.tpImprimindo>*:not(#tpBox){display:none!important}body.tpImprimindo #tpBox{position:static;background:none;padding:0;overflow:visible}body.tpImprimindo .tpBarra{display:none!important}body.tpImprimindo .tpPapel{max-width:none;padding:0}.tpTab tr{break-inside:avoid}}`;
  let box=null,atual=null;
  async function ultima(){return (await api('vendas_tabela_precos?select=id,titulo,dados,arquivo,enviado_em&order=id.desc&limit=1'))[0]||null;}
  async function abrir(){
