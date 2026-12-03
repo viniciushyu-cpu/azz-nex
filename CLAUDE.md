@@ -64,6 +64,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Notas fiscais: PDF na pasta do PC `AZZ NEX\Notas\AAAA-MM\` **e** na nuvem (bucket `azz-nex-vendas-notas`,
   caminho `AAAA/MM/NF-<n>.pdf`, coluna `vendas.nf_storage`) para abrir no celular.
 
+- **🖨 Tabela de preços** (`tabela-precos.js`, botão no topo do Vendas): o gerente envia o `.xlsx` (📤 Atualizar
+  tabela) → vira `vendas_tabela_precos` (vale a última). Colunas **CUSTO e LUCRO nunca são guardadas nem impressas**.
+  Impressão A4 retrato, ~2 páginas. Vendedores podem ver e imprimir.
+
 ## Robô (tarefas agendadas, usam o PC e o Chrome da loja)
 - **Robô Dealernet**: dias úteis, a cada 2 h das 8 h às 18 h. **Conferência**: dias úteis, 17 h.
 - Só trabalha com pedidos que estão na planilha, competência a partir de 2026-11.
