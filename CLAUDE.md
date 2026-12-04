@@ -93,6 +93,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Nota de transferência do seminovo**: natureza "REMESSA P/CONSERTO- OUTROS"; liga pela **placa** (só se bater com
   exatamente 1 seminovo sem nota), anexa via `vendas.html` campo `#roboNotasVU` (arquivo `VU-<PLACA>-NF<n>.pdf`) →
   `azz_teste_v4_anexar_nf`, NF fica "Feita" e libera a saída. Cópia em `AZZ NEX\Notas\Seminovos\AAAA-MM\`.
+- **OS de acessórios (parte B4)**: a cada rodada lê as OS AS/AC dos carros com entrega agendada e anexa (ver Entregas);
+  no resumo lista os carros agendados ainda sem OS de acessórios.
 - Fecha todas as abas que abriu (regra obrigatória; resumo diz "Abas fechadas ✓").
 
 ## Próximos passos combinados
