@@ -106,6 +106,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Notas fiscais: PDF na pasta do PC `AZZ NEX\Notas\AAAA-MM\` **e** na nuvem (bucket `azz-nex-vendas-notas`,
   caminho `AAAA/MM/NF-<n>.pdf`, coluna `vendas.nf_storage`) para abrir no celular.
 
+- **Holmes** (`vendas.holmes_em`): na coluna Sit., abaixo do VNF, botão pequeno que **só o gerente** marca/desmarca quando
+  sobe os documentos no Holmes → para ele aparece "⏳ Aguard. aprovação Holmes"; para os vendedores "✓ Holmes enviado".
+  Some quando a venda fatura. Com Vendas aberto dentro do painel, o menu lateral encolhe para ícones (abre no mouse).
+
 - **🖨 Tabela de preços** (`tabela-precos.js`, botão no topo do Vendas): o gerente envia o `.xlsx` (📤 Atualizar
   tabela) → vira `vendas_tabela_precos` (vale a última). Colunas **CUSTO e LUCRO nunca são guardadas nem impressas**.
   Impressão A4 retrato, ~2 páginas. Vendedores podem ver e imprimir.

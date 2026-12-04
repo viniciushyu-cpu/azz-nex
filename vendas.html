@@ -30,7 +30,7 @@ nav.tabs{display:flex;gap:4px;overflow-x:auto}
 nav.tabs button{background:none;border:0;color:#b9c6d6;padding:12px 16px 14px;cursor:pointer;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
 nav.tabs button[aria-selected=true]{color:#fff;border-color:var(--accent)}
 nav.tabs button:hover{color:#fff}
-main{padding:24px clamp(16px,3vw,36px) 60px;max-width:1320px;margin:0 auto}
+main{padding:20px clamp(8px,1.5vw,20px) 60px;max-width:1440px;margin:0 auto}
 .view{display:none}.view.on{display:block}
 h1{font-size:26px;letter-spacing:-.02em;margin:0}
 h2{font-size:16px;margin:0}
@@ -125,6 +125,8 @@ table.plan tr:hover td{background:#f6f9fd}
 table.plan td.num{text-align:right;font-variant-numeric:tabular-nums}
 table.plan td.cli{white-space:normal;font-weight:600;line-height:1.25}
 .chip{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:800}
+td.sitcel{white-space:nowrap}td.sitcel .holmes{display:block;margin-top:3px;max-width:86px;white-space:normal;line-height:1.15;border:1px dashed #b9c4d6;background:#fff;color:#5b6b82;border-radius:7px;padding:2px 5px;font:700 10px/1.15 inherit;cursor:pointer;text-align:center}
+td.sitcel .holmes.on{border:1px solid #f0b44c;background:#fff4d6;color:#8a5a00}td.sitcel span.holmes{cursor:default}
 .chip.fat{background:#e3f6e7;color:var(--good-ink)}.chip.vnf{background:#fff4d6;color:#8a5a00}.chip.refat{background:#ffe1c2;color:#8a3d00}table.plan tr.refat td{background:#ffd3a8;color:#5c2a00}table.plan tr.refat:hover td{background:#ffc68f}
 .flag{background:#fde8e8;color:var(--crit);border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:700;margin-left:4px}
 a.nota{display:inline-block;background:#eef4fc;color:var(--s1);text-decoration:none;font-weight:700;border-radius:8px;padding:4px 10px}
@@ -879,7 +881,7 @@ function renderPlanilha(){
     const conferir=v.extras&&v.extras._conferir?` <span class="flag" title="${esc(v.extras._conferir)}">!</span>`:"";
     return `<tr data-id="${v.id}" class="${sit==="REFAT"?"refat":fat?"fat":""}">
       <td class="num">${esc(v.numero??"")}</td>
-      <td><span class="chip ${sit.toLowerCase()}">${sit}</span></td>
+      <td class="sitcel"><span class="chip ${sit.toLowerCase()}">${sit}</span>${sit==="VNF"?(papel()==="gerente"?`<button class="holmes ${v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_em?"Enviado ao Holmes em "+fmtData(v.holmes_em)+" · clique para desmarcar":"Clique quando subir os documentos no Holmes"}">${v.holmes_em?"⏳ Aguard. aprovação Holmes":"Holmes"}</button>`:(v.holmes_em?`<span class="holmes on" title="Documentos enviados ao Holmes em ${fmtData(v.holmes_em)}">✓ Holmes enviado</span>`:"")):""}</td>
       <td>${nota}</td>
       <td>${esc(v.pedido||"")}${conferir}</td><td>${esc(v.vendedor||"")}</td><td title="${fmtData(v.data_venda)}">${fmtData(v.data_venda).slice(0,5)}</td>
       <td class="cli" title="${esc(v.cliente||"")}">${esc(v.cliente||"")}</td><td class="wrap">${esc(v.modelo||"")}</td><td>${esc(v.chassi||"")}</td><td title="${esc(v.cor||"")}">${esc(v.cor||"")}</td>
@@ -895,6 +897,9 @@ $("planBody").onclick=async e=>{
   const b=e.target.closest("button[data-acao]");
   if(!b){ const tr=e.target.closest("tr[data-id]"); if(tr&&!e.target.closest("a")&&podeEditar()){ const v0=VENDAS.find(x=>x.id===tr.dataset.id); if(v0) abrirForm(v0); } return; }
   const v=VENDAS.find(x=>x.id===b.closest("tr").dataset.id); if(!v) return;
+  if(b.dataset.acao==="holmes"){ if(papel()!=="gerente") return; const novo=v.holmes_em?null:new Date().toISOString(); b.disabled=true;
+    try{ await api(`vendas?id=eq.${v.id}`,{method:"PATCH",body:{holmes_em:novo},prefer:"return=minimal"}); v.holmes_em=novo; }catch(err){ alert("Não salvou: "+(err.message||err)); }
+    renderPlanilha(); return; }
   if(b.dataset.acao==="editar") return abrirForm(v);
   if(b.dataset.acao==="mover"){
     const dest=nextMonth(v.competencia);

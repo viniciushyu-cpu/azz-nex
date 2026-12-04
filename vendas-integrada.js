@@ -39,6 +39,11 @@
   const app=document.getElementById('app');
   if(box){box.hidden=!vendasAberto;if(vendasAberto)posicionar();}
   document.documentElement.style.overflow=vendasAberto?'hidden':'';
+  // com Vendas aberto, o menu lateral encolhe (só ícones; abre ao passar o mouse) para a planilha caber sem arrastar
+  if(!document.getElementById('azzMenuFinoCss')){const c=document.createElement('style');c.id='azzMenuFinoCss';c.textContent='html.azzMenuFino .tabs{width:62px!important;padding-left:6px!important;padding-right:6px!important;transition:width .15s}html.azzMenuFino .tabs button{font-size:0!important;justify-content:center!important;padding-left:0!important;padding-right:0!important}html.azzMenuFino .tabs button *:not(svg):not(path):not(rect):not(circle):not(line):not(polyline){font-size:0!important}html.azzMenuFino .tabs>*:not(button){display:none!important}html.azzMenuFino .tabs:hover{width:226px!important;box-shadow:8px 0 24px rgba(0,0,0,.25)}html.azzMenuFino .tabs:hover button,html.azzMenuFino .tabs:hover button *{font-size:14px!important;justify-content:flex-start!important;padding-left:10px!important}';document.head.appendChild(c);}
+  const fino=document.documentElement.classList.contains('azzMenuFino');
+  document.documentElement.classList.toggle('azzMenuFino',!!vendasAberto);
+  if(fino!==!!vendasAberto&&vendasAberto){setTimeout(posicionar,30);setTimeout(posicionar,250);}
   if(app)app.hidden=vendasAberto;
   const pode=signedIn&&PODE_VER_VENDAS.includes(document.getElementById('role')?.value);
   if(!pode&&vendasAberto){vendasAberto=false;if(box)box.hidden=true;if(app)app.hidden=false;}
