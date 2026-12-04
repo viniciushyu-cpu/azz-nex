@@ -103,6 +103,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Fecha todas as abas que abriu (regra obrigatória; resumo diz "Abas fechadas ✓").
 
 ## Próximos passos combinados
+- ⚠ **NÃO ESQUECER (gerente, 04/12)**: ligar o **seminovo da troca à venda** — a placa que o robô põe na planilha
+  (`vendas.vu_troca` / `dealernet_pedidos.vu_placa`) puxa o seminovo; o vendedor confirma/informa na hora do agendamento.
+- Simplificar o fluxo preparação → acessórios → entrega (gerente achou "enrolado"; Allan chega às 14h, Alex sempre ocupado).
 - Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
 - Link de avaliação do Google na mensagem de agradecimento.
 - Após ~1 semana de teste: base dos vendedores (tabela de preços atualizada, comparativos com concorrentes,
