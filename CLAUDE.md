@@ -38,7 +38,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Complemento automático** (trigger `azz_auto_ao_receber` / `azz_auto_ao_vender`): ao receber, se o chassi está
   na planilha de vendas → **Vendido** (com cliente e vendedor); se não → **Estoque**. Não existe mais a aba Complementar.
   Carro que ficar "Pendente" aparece em **amarelo** (quadro na tela inicial + linha do estoque) com botão Editar.
-- Classificações: Test-drive, Salão, Estoque, Vendido.
+- Classificações: Test-drive, Salão, Estoque, Vendido. **Carro do Salão vendido** (venda na planilha): continua **Salão**,
+  mas recebe cliente e vendedor automaticamente (`azz_auto_classificar`) e aparece para agendar a entrega.
 - **Saída** (`azz_teste_v2_movimentacoes`): entregue ao cliente ou transferido (Campo Grande, Galpão Pirangi…).
   Saída errada: **↩ Voltar para o estoque** (só gerente e Allan, pede motivo, fica no histórico — `azz_desfazer_saida`).
 - **Onde está o carro?** (campo ao lado do botão Entregas e no topo da Saída): chassi, final, placa ou cliente →
