@@ -1,0 +1,72 @@
+/* AZZ NEX · Tela de Acessórios (login "Acessórios": Cíntia e quem a substituir) */
+(()=>{
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const ehAcess=()=>document.getElementById('role')?.value==='acessorios';
+ function sessao(){try{return JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null');}catch{return null;}}
+ async function tok(){let s=sessao();if(s?.expires_at&&Date.now()>s.expires_at-60000&&typeof operacional!=='undefined'){try{await operacional.capacidades({force:true});}catch{}s=sessao()||s;}if(!s?.access_token)throw Error('Entre de novo no AZZ NEX.');return s.access_token;}
+ async function rpc(n,a){const r=await fetch(AZZ_CONFIG.url+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+await tok(),'Content-Type':'application/json'},body:JSON.stringify(a||{})});const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch{}if(!r.ok)throw Error(j?.message||'Não deu certo. Confira a internet.');return j;}
+ const hoje=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+ const soma=(iso,n)=>{const [a,m,d]=iso.split('-').map(Number);return new Date(Date.UTC(a,m-1,d+n)).toISOString().slice(0,10);};
+ const DS=['dom','seg','ter','qua','qui','sex','sáb'];
+ const dataBR=iso=>{if(!iso)return'';const [a,m,d]=iso.split('-').map(Number);const w=new Date(Date.UTC(a,m-1,d)).getUTCDay();return (iso===hoje()?'Hoje':iso===soma(hoje(),1)?'Amanhã':DS[w])+' '+String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0');};
+ const fim7=c=>String(c||'').slice(-7).toUpperCase();
+ const ACESS=['Tapete','Insulfilm','Protetor de cárter','Calha','Multimídia'];
+ let D={agenda:[]},tela={nome:'lista'},carregando=false,aviso='';
+ async function carregar(){carregando=true;desenhar();try{D=(await rpc('azz_ent_levy_dados'))||{agenda:[]};}catch(e){aviso=e.message;}carregando=false;desenhar();}
+ const achar=id=>D.agenda.find(e=>e.id===id);
+ const temAcc=e=>(e.acessorios||[]).length>0;
+ function status(e){return `<div class="lvLinha">Preparação (Alex): ${e.prep_ok?'<b class="sim">✓ pronta</b>':'<b class="nao">⏳ pendente</b>'} · Acessórios: ${!temAcc(e)?(e.acess_pedido?'<b class="nao">⚠ lançar</b>':'sem acessório'):e.acess_ok?'<b class="sim">✓ conferidos</b>':'<b class="nao">⏳ conferir</b>'}</div>`;}
+ function cartao(e,acoes=true){
+  const lista=(e.acessorios||[]).map(a=>`${a.instalado_em?'✓ ':''}${esc(a.nome)}${a.os?' <small>(OS '+esc(a.os)+')</small>':''}`).join(' · ');
+  return `<div class="lvCard ${e.etapa==='pronto'?'pronto':''}">
+   <div class="lvTopo"><b>${dataBR(e.dia)} · ${esc(e.hora)}</b>${e.etapa==='pronto'?'<span class="lvTag ok">liberado</span>':''}</div>
+   <div class="lvCli">${esc(e.cliente||'—')}</div>
+   <div class="lvLinha">Vendedor: <b>${esc(e.vendedor||'—')}</b> · Pedido: <b>${esc(e.pedido||'—')}</b></div>
+   <div class="lvLinha">Chassi: <b>${esc(fim7(e.chassi))}</b> · ${esc(e.modelo||'')} ${esc(e.cor||'')}</div>
+   <div class="lvLinha">Acessórios: ${lista||'<i>nenhum lançado</i>'}</div>
+   ${status(e)}
+   ${acoes?`<div class="lvBotoes"><button class="azul" data-a="abrir" data-id="${e.id}">🧩 Conferir acessórios</button></div>`:''}
+  </div>`;
+ }
+ function telaLista(){
+  const conferir=D.agenda.filter(e=>(temAcc(e)&&!e.acess_ok)||(!temAcc(e)&&e.acess_pedido));
+  const espera=D.agenda.filter(e=>temAcc(e)&&e.acess_ok&&e.etapa!=='pronto');
+  const liberados=D.agenda.filter(e=>e.etapa==='pronto');
+  return `<div class="lvHead"><div><small>ACESSÓRIOS</small><h1>Conferência da instalação</h1></div><button data-a="recarregar" title="Atualizar">↻</button></div>
+   <h2 class="lvTit">🧩 Para conferir <span>${conferir.length}</span></h2>${carregando&&!D.agenda.length?'<p class="lvMuted">Carregando…</p>':conferir.map(e=>cartao(e)).join('')||'<p class="lvMuted">Nada para conferir agora.</p>'}
+   <h2 class="lvTit">⏳ Sua parte ok · esperando a preparação do Alex <span>${espera.length}</span></h2>${espera.map(e=>cartao(e)).join('')||'<p class="lvMuted">Nenhum.</p>'}
+   <h2 class="lvTit">✅ Liberados para entrega <span>${liberados.length}</span></h2>${liberados.map(e=>cartao(e,false)).join('')||'<p class="lvMuted">Nenhum ainda.</p>'}`;
+ }
+ function telaCarro(){
+  const e=achar(tela.id);if(!e)return '<p class="lvMuted">Carro não encontrado.</p><button data-a="voltar">Voltar</button>';
+  const sel=(e.acessorios||[]).map(x=>x.nome);
+  return `<div class="lvHead"><button data-a="voltar">‹ Voltar</button><h1>🧩 Acessórios</h1><span></span></div>${cartao(e,false)}
+   <h3 class="lvSub">Acessórios deste carro (toque para incluir ou tirar)</h3>
+   <div class="lvChips">${ACESS.map(n=>`<button data-a="toggle" data-n="${esc(n)}" class="${sel.includes(n)?'on':''}">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')}</div>
+   <div class="lvLinhaIn"><input class="lvInput" data-campo="outro" placeholder="Outro acessório (vendido por você)" value="${esc(tela.outro||'')}"><button data-a="addOutro">+ Incluir</button></div>
+   ${sel.filter(n=>!ACESS.includes(n)).map(n=>`<span class="lvTagAcc">${esc(n)} <button data-a="toggle" data-n="${esc(n)}">✕</button></span>`).join('')}
+   ${temAcc(e)?(e.acess_ok?`<button class="lvEntregue" disabled>✓ Acessórios instalados e conferidos</button><button class="lvExcluir" data-a="desfazer">Desfazer conferência</button>`
+     :`<button class="lvEntregue" data-a="ok">✅ Acessórios instalados · conferido</button>`):'<p class="lvMuted">Lance os acessórios do carro para poder conferir.</p>'}
+   <p class="lvMuted">Quando a sua parte e a preparação do Alex estiverem ok, o carro fica liberado para entrega.</p>`;
+ }
+ function desenhar(){const box=document.getElementById('acessApp');if(!box)return;box.innerHTML=(aviso?`<div class="lvAviso">${esc(aviso)}</div>`:'')+(tela.nome==='carro'?telaCarro():telaLista());box.dataset.ok='1';}
+ function avisar(m){aviso=m;desenhar();setTimeout(()=>{if(aviso===m){aviso='';desenhar();}},4000);}
+ async function mexer(nome,soAdd){const e=achar(tela.id);if(!e)return;const i=(e.acessorios||[]).findIndex(x=>x.nome===nome);
+  try{const r=i>=0?(soAdd?null:await rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'remover',p_indice:i,p_nome:null,p_os:null})):await rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'adicionar',p_indice:null,p_nome:nome,p_os:null});
+   if(r)Object.assign(e,{acessorios:r.acessorios,versao:r.versao,etapa:r.etapa,acess_ok:!!r.acess_ok_em});desenhar();}catch(err){avisar(err.message);}}
+ document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-a]');if(!b||b.disabled||!ev.target.closest('#acessApp'))return;const a=b.dataset.a;
+  if(a==='recarregar')return carregar();
+  if(a==='voltar'){tela={nome:'lista'};return desenhar();}
+  if(a==='abrir'){tela={nome:'carro',id:b.dataset.id};return desenhar();}
+  if(a==='toggle')return mexer(b.dataset.n);
+  if(a==='addOutro'){const n=(tela.outro||'').trim();if(!n)return;tela.outro='';return mexer(n,true);}
+  const e=achar(tela.id);if(!e)return;
+  if(a==='ok'||a==='desfazer'){if(a==='ok'&&!confirm('Confirmar que TODOS os acessórios de '+(e.cliente||'este carro')+' estão instalados e conferidos?'))return;
+   try{const r=await rpc('azz_ent_acess_ok',{p_id:e.id,p_versao:e.versao,p_ok:a==='ok'});Object.assign(e,{acessorios:r.acessorios,versao:r.versao,etapa:r.etapa,acess_ok:!!r.acess_ok_em});avisar(a==='ok'?(r.etapa==='pronto'?'Conferido ✓ Carro liberado para entrega':'Conferido ✓ Falta a preparação do Alex'):'Conferência desfeita');}catch(err){avisar(err.message);}}
+ });
+ document.addEventListener('input',ev=>{if(ev.target.closest?.('#acessApp')&&ev.target.dataset.campo==='outro')tela.outro=ev.target.value;});
+ function vigiar(){const box=document.getElementById('acessApp');if(box&&!box.dataset.ok){desenhar();if(!D.agenda.length&&!carregando)carregar();}}
+ new MutationObserver(vigiar).observe(document.body,{childList:true,subtree:true});vigiar();
+ setInterval(()=>{if(ehAcess()&&tela.nome==='lista'&&document.getElementById('acessApp'))carregar();},120000);
+})();

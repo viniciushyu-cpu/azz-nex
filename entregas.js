@@ -55,7 +55,7 @@
  function proxUtil(iso){let x=somaDias(iso,1);while([0,6].includes(new Date(x+'T12:00:00Z').getUTCDay()))x=somaDias(x,1);return x;}
  const hora=h=>String(h||'').slice(0,5);
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const etapaNome=e=>({agendada:'Em preparação',pendencia:'Tem pendência',pronto:'Carro pronto'}[e.etapa]||e.etapa);
+ const etapaNome=e=>e.etapa==='pronto'?'✅ Liberado para entrega':e.etapa==='pendencia'?'Tem pendência':(e.prep_ok_em?'Preparação ✓':'Preparação ⏳')+((e.acessorios||[]).length?(e.acess_ok_em?' · Acessórios ✓':' · Acessórios ⏳'):'');
  const fim7=c=>String(c||'').slice(-7);
  const ehTapete=a=>/tapete/i.test(a?.nome||'');
 
@@ -140,7 +140,7 @@
  function telaCarro(){
   const e=achar(tela.id);if(!e)return '<p class="entVazio">Entrega não encontrada.</p>';
   const ck=e.checklist||{},acc=e.acessorios||[];
-  const okItens=ITENS.every(([k])=>ck[k])&&e.foto_bateria&&e.foto_chassi&&acc.every(a=>a.instalado_em);
+  const okItens=ITENS.every(([k])=>ck[k])&&e.foto_bateria&&e.foto_chassi;
   const podePrep=ehAlex()||ehGerente();
   return `<div class="entInfo">
     <div class="entLinha1"><b>${esc(e.modelo)} · ${esc(e.cor||'')}</b><span class="entChip ${e.etapa}">${etapaNome(e)}</span></div>
@@ -161,12 +161,12 @@
    ${acc.map((a,i)=>`<div class="entAcc ${a.instalado_em?'on':''}">
       <div><b>${esc(a.nome)}</b><br><small>${a.os?'OS '+esc(a.os):ehTapete(a)?'<span class="entSemOS">sem OS — o tapete só sai do setor de peças com a OS</span>':'OS opcional'}</small></div>
       ${!a.os&&!ehAlex()?`<button class="entMini" data-a="os" data-i="${i}">${ehTapete(a)?'Informar OS':'OS'}</button>`:''}
-      ${podePrep?`<button class="entMini ${a.instalado_em?'on':''}" data-a="instalar" data-i="${i}" ${a.os||!ehTapete(a)?'':'disabled'}>${a.instalado_em?'✓ Instalado':'Instalado'}</button>`:''}
+      ${a.instalado_em?'<span class="entMini on">✓ conferido</span>':''}
       ${podeAgendar()&&!a.instalado_em?`<button class="entMini x" data-a="remAcc" data-i="${i}" title="Tirar acessório">✕</button>`:''}
     </div>`).join('')}
-   ${podePrep&&acc.filter(a=>!a.instalado_em).length>1?`<button class="entGrande verde contornoV" data-a="todosAcc">✓ Marcar todos os acessórios como instalados</button>`:''}
+   ${acc.length?`<p class="entMuted">${e.acess_ok_em?'✅ Acessórios conferidos pela equipe de Acessórios':'⏳ Acessórios: a conferência é da equipe de Acessórios'}</p>`:''}
    ${podeAgendar()?`<button class="entMini largo" data-a="addacc">＋ Acessório</button>`:''}
-   ${podePrep?`<button class="entGrande verde" data-a="pronto" ${okItens&&e.etapa!=='pronto'?'':'disabled'}>${e.etapa==='pronto'?'✓ Carro pronto':'Carro pronto'}</button>
+   ${podePrep?`<button class="entGrande verde" data-a="pronto" ${okItens&&!e.prep_ok_em?'':'disabled'}>${e.prep_ok_em?'✓ Minha parte pronta':'Minha parte pronta (preparação)'}</button>
      ${!okItens&&e.etapa!=='pronto'?`<p class="entMuted centro entFalta">Falta: ${faltas(e).join(', ')}</p>`:''}
      <button class="entGrande vermelho contorno" data-a="pendencia">${e.etapa==='pendencia'?'Pendência resolvida':'Tem pendência'}</button>`:''}
    ${e.etapa==='pronto'&&podeEntregar()?telaEntrega(e):''}
@@ -334,7 +334,7 @@
   }
   if(a==='remAcc'){const i=Number(b.dataset.i);if(!confirm('Tirar "'+e.acessorios[i].nome+'" deste carro?'))return;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'remover',p_indice:i,p_nome:null,p_os:null}),'Acessório retirado');}
   if(a==='addacc'){const n=(prompt('Qual acessório?')||'').trim();if(!n)return;const os=(prompt(/tapete/i.test(n)?'Número da OS do tapete:':'Número da OS (opcional):')||'').trim();return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'adicionar',p_indice:null,p_nome:n,p_os:os||null}),'Acessório incluído');}
-  if(a==='pronto'){if(!confirm('Confirmar CARRO PRONTO? Fica registrado com o seu nome e a hora.'))return;return atualizar(()=>rpc('azz_ent_pronto',{p_id:e.id,p_versao:e.versao}),'Carro pronto ✓');}
+  if(a==='pronto'){if(!confirm('Confirmar que a PREPARAÇÃO está pronta (limpeza, CLIP, bateria e fotos)? Fica registrado com o seu nome e a hora.'))return;return atualizar(()=>rpc('azz_ent_pronto',{p_id:e.id,p_versao:e.versao}),'Preparação pronta ✓');}
   if(a==='pendencia'){
    if(e.etapa==='pendencia'){if(!confirm('A pendência foi resolvida?'))return;return atualizar(()=>rpc('azz_ent_pendencia',{p_id:e.id,p_versao:e.versao,p_motivo:''}),'Pendência resolvida');}
    const m=(prompt('Qual é a pendência? (peça, acessório que não chegou, defeito…)')||'').trim();if(!m)return;

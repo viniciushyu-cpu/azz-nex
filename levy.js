@@ -46,6 +46,7 @@
    <div class="lvLinha">Chassi: <b>${esc(fim7(e.chassi))}</b> · ${esc(e.modelo||'')} ${esc(e.cor||'')}</div>
    <div class="lvLinha">Carro na loja: ${e.na_loja?'<b class="sim">SIM</b>':'<b class="nao">NÃO</b>'}</div>
    ${linhaAcess(e)}
+   <div class="lvLinha">Preparação (Alex): ${e.prep_ok?'<b class="sim">✓</b>':'<b class="nao">⏳</b>'}${(e.acessorios||[]).length?' · Acessórios (conferência): '+(e.acess_ok?'<b class="sim">✓</b>':'<b class="nao">⏳</b>'):''}${e.etapa==='pronto'?' · <b class="sim">LIBERADO</b>':''}</div>
    ${acoes?`<div class="lvBotoes"><button data-a="acess" data-id="${e.id}">🧩 Acessórios</button><button data-a="mover" data-id="${e.id}">🕐 Mudar dia/hora</button><button class="azul" data-a="entregar" data-id="${e.id}">Entregar →</button></div>`:''}
   </div>`;
  }
@@ -191,6 +192,8 @@
   if(a==='excluirFoto'){if(!confirm('Excluir a foto anexada? Depois é só tirar ou escolher outra.'))return;
    try{const r=await rpc('azz_ent_foto_remover',{p_id:e.id,p_versao:e.versao,p_tipo:'momento'});Object.assign(e,{foto_momento:null,foto_enviada_em:null,versao:r.versao});tela.fotoUrl=null;avisar('Foto excluída');}catch(err){avisar(err.message);}return;}
   if(a==='entregue'){
+   const falta=[!e.prep_ok&&'a preparação do Alex',(e.acessorios||[]).length&&!e.acess_ok&&'a conferência dos acessórios (cobre a vendedora de acessórios)'].filter(Boolean);
+   if(falta.length&&!confirm('⚠ ATENÇÃO: o carro ainda não foi liberado. Falta '+falta.join(' e ')+'.\n\nEntregar mesmo assim?'))return;
    if(!confirm('Confirmar que '+(e.cliente||'o cliente')+' recebeu o carro? Ele sai do estoque.'))return;
    b.disabled=true;
    try{await agir(()=>rpc('azz_ent_entrega_rapida',{p_id:e.id,p_versao:e.versao}),'Carro entregue ✓ Saiu do estoque');tela={nome:'lista'};await carregar();try{await refreshOperational({force:true});}catch{}}catch{b.disabled=false;}
