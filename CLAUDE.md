@@ -40,6 +40,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Carro que ficar "Pendente" aparece em **amarelo** (quadro na tela inicial + linha do estoque) com botão Editar.
 - Classificações: Test-drive, Salão, Estoque, Vendido. **Carro do Salão vendido** (venda na planilha): continua **Salão**,
   mas recebe cliente e vendedor automaticamente (`azz_auto_classificar`) e aparece para agendar a entrega.
+  Liga a venda ao carro pelo chassi da planilha **ou** pelo chassi do pedido no Dealernet (`dealernet_pedidos`, trigger
+  `azz_auto_ao_pedido_dn`) — assim um chassi digitado errado na planilha não impede o carro de ir para Vendido.
 - **Saída** (`azz_teste_v2_movimentacoes`): entregue ao cliente ou transferido (Campo Grande, Galpão Pirangi…).
   Saída errada: **↩ Voltar para o estoque** (só gerente e Allan, pede motivo, fica no histórico — `azz_desfazer_saida`).
 - **Onde está o carro?** (campo ao lado do botão Entregas e no topo da Saída): chassi, final, placa ou cliente →
