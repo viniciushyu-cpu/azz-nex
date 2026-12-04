@@ -23,6 +23,7 @@ e **nunca quebrar o que a equipe já usa**.
 | levy | entregador | entrega técnica (celular) |
 | recepcao | recepcionista | por enquanto só consulta (futuro: Syonet e fluxo de passagens) |
 | aline, eduardo, fabio, neviton, phelype | vendedor | consulta estoque/agenda e Vendas |
+| acessorios | acessorios | login da função (Cíntia / quem substituir): conferência da instalação dos acessórios |
 | (Tailane) | secretaria | ainda sem login |
 
 - Login por **nome + senha**. A função `azz-acesso` acha o e-mail na tabela `azz_logins` (só no servidor).
@@ -55,6 +56,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (+ outro, ex. vendido pela Cíntia). Levy marca no encaixe e em 🧩 Acessórios; aviso ⚠ quando o pedido do Dealernet
   tem serviço "ACESSORIO"/"CORTESIA ACESSORIO" e nada foi marcado.
 - Futuro: robô anexar a OS de acessórios (aberta pela Cíntia) na entrega, para o Alex compartilhar no WhatsApp.
+- **Liberação em duas partes, independentes e em qualquer ordem** (`azz_ent_ver_pronto`): Alex marca **Minha parte
+  pronta** (limpeza, clip, bateria, fotos → `prep_ok_em`, `azz_ent_pronto`); Acessórios marca **Acessórios instalados**
+  (`acess_ok_em`, `azz_ent_acess_ok`, tela `acessorios.js`). Etapa vira `pronto` (= liberado) quando as duas estão ok
+  (ou só a do Alex se não tem acessório). Novo acessório lançado depois volta a conferência para pendente.
+  Levy **recebe aviso** (não bloqueia) se entregar sem liberação.
 - Preparação (Alex): limpeza, clip, bateria, fotos (bateria, chassi).
 - Entrega: manual, chave, explicação, fotos (checklist, momento especial, documento), nome de quem recebe,
   mensagem de agradecimento no WhatsApp (com link de avaliação do Google — pendente) → "Carro entregue" dá baixa.
