@@ -52,7 +52,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   vendedor, carro na loja SIM/NÃO), 🕐 Mudar dia/hora, ⚡ Encaixe e 🎉 Fazer entrega (digita o chassi → WhatsApp →
   foto do cliente → confere mensagem → ✅ Entregue = sai do estoque). Entrega simples: `azz_ent_entrega_rapida`
   (exige só WhatsApp + foto; não exige preparação). Dados: `azz_ent_levy_dados`.
-- Acessórios: OS obrigatória **só para tapete**. Lista rápida: Tapete, Insulfilm, Protetor de cárter, Calha, Multimídia
+- Acessórios: OS obrigatória **só para tapete** e só quando o Alex marca (Acessórios/gerente marcam tapete sem OS). Lista rápida: Tapete, Insulfilm, Protetor de cárter, Calha, Multimídia
   (+ outro, ex. vendido pela Cíntia). Levy marca no encaixe e em 🧩 Acessórios; aviso ⚠ quando o pedido do Dealernet
   tem serviço "ACESSORIO"/"CORTESIA ACESSORIO" e nada foi marcado.
 - **OS de acessórios (Cíntia)**: robô lê no Dealernet (Oficina → Ordem de Serviço → Veículo/lupa → chassi) as OS tipo
