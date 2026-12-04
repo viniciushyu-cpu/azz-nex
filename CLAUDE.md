@@ -51,7 +51,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   vendedor, carro na loja SIM/NÃO), 🕐 Mudar dia/hora, ⚡ Encaixe e 🎉 Fazer entrega (digita o chassi → WhatsApp →
   foto do cliente → confere mensagem → ✅ Entregue = sai do estoque). Entrega simples: `azz_ent_entrega_rapida`
   (exige só WhatsApp + foto; não exige preparação). Dados: `azz_ent_levy_dados`.
-- Acessórios: OS obrigatória **só para tapete**.
+- Acessórios: OS obrigatória **só para tapete**. Lista rápida: Tapete, Insulfilm, Protetor de cárter, Calha, Multimídia
+  (+ outro, ex. vendido pela Cíntia). Levy marca no encaixe e em 🧩 Acessórios; aviso ⚠ quando o pedido do Dealernet
+  tem serviço "ACESSORIO"/"CORTESIA ACESSORIO" e nada foi marcado.
+- Futuro: robô anexar a OS de acessórios (aberta pela Cíntia) na entrega, para o Alex compartilhar no WhatsApp.
 - Preparação (Alex): limpeza, clip, bateria, fotos (bateria, chassi).
 - Entrega: manual, chave, explicação, fotos (checklist, momento especial, documento), nome de quem recebe,
   mensagem de agradecimento no WhatsApp (com link de avaliação do Google — pendente) → "Carro entregue" dá baixa.
