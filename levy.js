@@ -17,6 +17,7 @@
  const dataBR=iso=>{if(!iso)return'';const [a,m,d]=iso.split('-').map(Number);const w=new Date(Date.UTC(a,m-1,d)).getUTCDay();return (iso===hoje()?'Hoje':iso===soma(hoje(),1)?'Amanhã':DS[w])+' '+String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0');};
  const fim7=c=>String(c||'').slice(-7).toUpperCase();
  const primeiro=n=>{const p=String(n||'').trim().split(/\s+/)[0]||'';return p?p.charAt(0)+p.slice(1).toLowerCase():'';};
+ const ACESS=['Tapete','Insulfilm','Protetor de cárter','Calha','Multimídia'];
  const HORAS=Array.from({length:20},(_,i)=>String(8+Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00'));
 
  let D={agenda:[],sem_agenda:[]},cfg={},tela={nome:'lista'},carregando=false,aviso='';
@@ -44,8 +45,26 @@
    <div class="lvLinha">Vendedor: <b>${esc(e.vendedor||'—')}</b> · Pedido: <b>${esc(e.pedido||'—')}</b></div>
    <div class="lvLinha">Chassi: <b>${esc(fim7(e.chassi))}</b> · ${esc(e.modelo||'')} ${esc(e.cor||'')}</div>
    <div class="lvLinha">Carro na loja: ${e.na_loja?'<b class="sim">SIM</b>':'<b class="nao">NÃO</b>'}</div>
-   ${acoes?`<div class="lvBotoes"><button data-a="mover" data-id="${e.id}">🕐 Mudar dia/hora</button><button class="azul" data-a="entregar" data-id="${e.id}">Entregar →</button></div>`:''}
+   ${linhaAcess(e)}
+   ${acoes?`<div class="lvBotoes"><button data-a="acess" data-id="${e.id}">🧩 Acessórios</button><button data-a="mover" data-id="${e.id}">🕐 Mudar dia/hora</button><button class="azul" data-a="entregar" data-id="${e.id}">Entregar →</button></div>`:''}
   </div>`;
+ }
+ function linhaAcess(e){
+  const a=(e.acessorios||[]).map(x=>x.nome);
+  if(a.length)return `<div class="lvLinha">Acessórios: <b>${esc(a.join(', '))}</b></div>`;
+  return e.acess_pedido?'<div class="lvLinha lvAlerta">⚠ O pedido tem acessório — toque em 🧩 Acessórios e marque quais</div>':'<div class="lvLinha">Acessórios: sem acessório</div>';
+ }
+ function chipsAcess(sel){
+  return `<div class="lvChips">${ACESS.map(n=>`<button data-a="toggleAcc" data-n="${esc(n)}" class="${sel.includes(n)?'on':''}">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')}</div>
+   <div class="lvLinhaIn"><input class="lvInput" data-campo="outroAcc" placeholder="Outro acessório (ex.: vendido pela Cíntia)" value="${esc(tela.outro||'')}"><button data-a="addOutro">+ Incluir</button></div>
+   ${sel.filter(n=>!ACESS.includes(n)).map(n=>`<span class="lvTagAcc">${esc(n)} <button data-a="toggleAcc" data-n="${esc(n)}">✕</button></span>`).join('')}`;
+ }
+ function telaAcess(){
+  const e=achar(tela.id);if(!e)return '';
+  const sel=(e.acessorios||[]).map(x=>x.nome);
+  return `<div class="lvHead"><button data-a="voltar">‹ Voltar</button><h1>🧩 Acessórios</h1><span></span></div>${cartao(e,false)}
+   <p class="lvMuted">Toque para marcar ou desmarcar. Salva na hora e já aparece para o Alex.</p>${chipsAcess(sel)}
+   <button class="lvEntregue azulBt" data-a="voltar">Pronto</button>`;
  }
  function telaLista(){
   const n=D.agenda.length, hojeN=D.agenda.filter(e=>e.dia===hoje()).length;
@@ -104,7 +123,7 @@
   const lista=D.sem_agenda.filter(v=>!q||[v.chassi,v.cliente,v.vendedor,v.modelo].join(' ').toUpperCase().includes(q));
   const v=D.sem_agenda.find(x=>x.veiculo_id===tela.vid);
   return `<div class="lvHead"><button data-a="voltar">‹ Voltar</button><h1>⚡ Encaixe</h1><span></span></div>
-   ${v?`<div class="lvCard"><div class="lvCli">${esc(v.cliente||'—')}</div><div class="lvLinha">Chassi <b>${esc(fim7(v.chassi))}</b> · ${esc(v.modelo||'')} · ${esc(v.vendedor||'')}</div><div class="lvBotoes"><button data-a="trocarCarro">Trocar carro</button></div></div>${escolherDiaHora()}
+   ${v?`<div class="lvCard"><div class="lvCli">${esc(v.cliente||'—')}</div><div class="lvLinha">Chassi <b>${esc(fim7(v.chassi))}</b> · ${esc(v.modelo||'')} · ${esc(v.vendedor||'')}</div><div class="lvBotoes"><button data-a="trocarCarro">Trocar carro</button></div></div>${v.acess_pedido?'<p class="lvAlerta">⚠ O pedido tem acessório (vendido ou cortesia). Marque quais:</p>':'<h3 class="lvSub">Acessórios negociados</h3>'}${chipsAcess(tela.acc||[])}${escolherDiaHora()}
      <button class="lvEntregue azulBt" data-a="salvarEncaixe" ${tela.dia&&tela.hora?'':'disabled'}>Agendar encaixe</button>`
     :`<input class="lvInput" data-campo="q" placeholder="Buscar chassi, cliente ou vendedor" value="${esc(tela.q||'')}" autocomplete="off">
      <p class="lvMuted">Carros vendidos sem agendamento: ${D.sem_agenda.length}</p>
@@ -113,25 +132,37 @@
  function desenhar(){
   const box=document.getElementById('levyApp');if(!box)return;
   const t=tela.nome;
-  box.innerHTML=(aviso?`<div class="lvAviso">${esc(aviso)}</div>`:'')+(t==='buscar'?telaBuscar():t==='entrega'?telaEntrega():t==='mover'?telaMover():t==='encaixe'?telaEncaixe():t==='agenda'?telaAgenda():telaLista());
+  box.innerHTML=(aviso?`<div class="lvAviso">${esc(aviso)}</div>`:'')+(t==='buscar'?telaBuscar():t==='entrega'?telaEntrega():t==='mover'?telaMover():t==='encaixe'?telaEncaixe():t==='agenda'?telaAgenda():t==='acess'?telaAcess():telaLista());
   box.dataset.ok='1';
   if(tela.foco){const i=box.querySelector(`[data-campo="${tela.foco}"]`);if(i){i.focus();const n=i.value.length;try{i.setSelectionRange(n,n);}catch{}}tela.foco=null;}
  }
  function avisar(m){aviso=m;desenhar();setTimeout(()=>{if(aviso===m){aviso='';desenhar();}},4000);}
  async function agir(fn,ok){try{const r=await fn();if(ok)avisar(ok);return r;}catch(e){avisar(e.message);throw e;}}
 
+ async function mexerAcc(nome,soAdicionar){
+  if(tela.nome==='encaixe'){const l=tela.acc||[];tela.acc=l.includes(nome)?(soAdicionar?l:l.filter(x=>x!==nome)):[...l,nome];return desenhar();}
+  const e=achar(tela.id);if(!e)return;const lista=(e.acessorios||[]);const i=lista.findIndex(x=>x.nome===nome);
+  try{
+   const r=i>=0?(soAdicionar?null:await rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'remover',p_indice:i,p_nome:null,p_os:null}))
+               :await rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'adicionar',p_indice:null,p_nome:nome,p_os:null});
+   if(r)Object.assign(e,{acessorios:r.acessorios,sem_acessorio:r.sem_acessorio,versao:r.versao,etapa:r.etapa});desenhar();
+  }catch(err){avisar(err.message);}
+ }
  async function clique(ev){
   const b=ev.target.closest('[data-a]');if(!b||b.disabled||!ev.target.closest('#levyApp'))return;
   const a=b.dataset.a;
   if(a==='recarregar')return carregar();
-  if(a==='voltar'){tela={nome:['mover','encaixe'].includes(tela.nome)||(tela.nome==='entrega'&&tela.de==='agenda')?'agenda':'lista'};return desenhar();}
+  if(a==='voltar'){tela={nome:['mover','encaixe','acess'].includes(tela.nome)||(tela.nome==='entrega'&&tela.de==='agenda')?'agenda':'lista'};return desenhar();}
   if(a==='buscar'){tela={nome:'buscar',q:'',foco:'q'};return desenhar();}
   if(a==='agenda'){tela={nome:'agenda'};return desenhar();}
   if(a==='encaixe'){tela={nome:'encaixe',q:'',de:'agenda'};return desenhar();}
   if(a==='mover'){tela={nome:'mover',id:b.dataset.id};return desenhar();}
   if(a==='dia'){tela.dia=b.dataset.d;return desenhar();}
   if(a==='hora'){tela.hora=b.dataset.h;return desenhar();}
-  if(a==='escolherCarro'){tela.vid=b.dataset.vid;tela.dia=hoje();tela.hora=null;return desenhar();}
+  if(a==='escolherCarro'){tela.vid=b.dataset.vid;tela.dia=hoje();tela.hora=null;tela.acc=[];return desenhar();}
+  if(a==='acess'){tela={nome:'acess',id:b.dataset.id};return desenhar();}
+  if(a==='addOutro'){const n=(tela.outro||'').trim();if(!n)return;tela.outro='';return mexerAcc(n,true);}
+  if(a==='toggleAcc')return mexerAcc(b.dataset.n);
   if(a==='trocarCarro'){tela.vid=null;return desenhar();}
   if(a==='entregar'){tela={nome:'entrega',id:b.dataset.id,de:tela.nome==='agenda'?'agenda':'lista'};desenhar();const e=achar(b.dataset.id);if(e?.foto_momento){try{tela.fotoUrl=await urlFoto(e.foto_momento);desenhar();}catch{}}return;}
   if(a==='salvarMover'){const e=achar(tela.id);b.disabled=true;try{await agir(()=>rpc('azz_ent_reagendar',{p_id:e.id,p_versao:e.versao,p_dia:tela.dia,p_hora:tela.hora,p_encaixe:true}),'Horário alterado ✓');tela={nome:'agenda'};await carregar();}catch{b.disabled=false;}return;}
@@ -139,7 +170,7 @@
    const vid=a==='comecarAgora'?b.dataset.vid:tela.vid;
    let dia=tela.dia,hora=tela.hora;if(a==='comecarAgora'){const d=new Date(Date.now()-3*3600e3);dia=d.toISOString().slice(0,10);hora=d.toISOString().slice(11,16);}
    b.disabled=true;
-   try{const r=await agir(()=>rpc('azz_ent_agendar',{p_veiculo:vid,p_dia:dia,p_hora:hora,p_local:'Loja',p_emplacamento:false,p_acessorios:[],p_sem_acessorio:true,p_telefone:null,p_encaixe:true}),a==='comecarAgora'?'Entrega iniciada ✓':'Encaixe agendado ✓');
+   try{const r=await agir(()=>rpc('azz_ent_agendar',{p_veiculo:vid,p_dia:dia,p_hora:hora,p_local:'Loja',p_emplacamento:false,p_acessorios:a==='comecarAgora'?[]:(tela.acc||[]),p_sem_acessorio:a==='comecarAgora'||!(tela.acc||[]).length,p_telefone:null,p_encaixe:true}),a==='comecarAgora'?'Entrega iniciada ✓':'Encaixe agendado ✓');
     await carregar();tela=a==='comecarAgora'?{nome:'entrega',id:r.id}:{nome:'agenda'};desenhar();}catch{b.disabled=false;}
    return;
   }
@@ -179,6 +210,7 @@
   if(c==='q'){tela.q=i.value;tela.foco='q';desenhar();}
   else if(c==='tel')tela.tel=i.value;
   else if(c==='msg')tela.msg=i.value;
+  else if(c==='outroAcc')tela.outro=i.value;
  }
  const CSS=`.levyApp{max-width:640px;margin:0 auto;padding:6px 0 40px;color:#16233d;font-size:16px}
  .lvHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px}.lvHead h1{font-size:22px;margin:0}.lvHead small{color:#6b7c93;font-weight:700;letter-spacing:.1em;font-size:11px}
@@ -201,6 +233,7 @@
  .lvFotoBt{display:block;text-align:center;background:#fff;border:2px dashed #2f5fd0;color:#2f5fd0;border-radius:12px;padding:14px;font-weight:800;cursor:pointer}
  .lvEntregue{display:block;width:100%;min-height:58px;border:0;border-radius:14px;background:#0f9d6b;color:#fff;font-size:18px;font-weight:800;margin-top:14px}.lvEntregue.azulBt{background:#2f5fd0}.lvEntregue:disabled{opacity:.45}
  .lvSub{font-size:15px;margin:12px 0 6px}.lvChips{display:flex;flex-wrap:wrap;gap:6px}.lvChips button{border:1px solid #cfd7e6;background:#fff!important;color:#16233d!important;border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;min-width:64px}.lvChips button.on{background:#2f5fd0!important;color:#fff!important;border-color:#2f5fd0}
+ .lvAlerta{color:#9a5b00;background:#fff5d6;border-radius:8px;padding:6px 8px;font-weight:700}.lvTagAcc{display:inline-flex;gap:4px;align-items:center;background:#e8eefc;border-radius:8px;padding:4px 8px;margin:4px 4px 0 0;font-weight:700}.lvTagAcc button{border:0;background:none;color:#c0392b;font-weight:800}
  .lvMuted{color:#6b7c93;font-size:14px}.lvAviso{position:sticky;top:6px;z-index:5;background:#16233d;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-weight:700}`;
  function vigiar(){
   const box=document.getElementById('levyApp');
