@@ -100,7 +100,8 @@
    <div class="lvPasso ${e.foto_momento?'feito':''}"><h3>2. Foto do cliente com o carro</h3>
     <p class="lvDica">📸 Depois de entregar o manual e os documentos e tirar a capa: carro à mostra, <b>cliente na lateral</b> e o <b>laço no capô</b>.</p>
     ${tela.fotoUrl?`<img class="lvFoto" src="${esc(tela.fotoUrl)}" alt="Foto da entrega">`:''}
-    <label class="lvFotoBt">📷 ${e.foto_momento?'Trocar a foto':'Tirar / anexar foto'}<input type="file" accept="image/*" capture="environment" data-campo="foto" hidden></label></div>
+    <div class="lvBotoes"><label class="lvFotoBt">📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-campo="foto" hidden></label><label class="lvFotoBt">🖼 Escolher da galeria<input type="file" accept="image/*" data-campo="foto" hidden></label></div>
+    ${e.foto_momento?'<button class="lvExcluir" data-a="excluirFoto">🗑 Excluir esta foto</button>':''}</div>
    <div class="lvPasso ${e.agradecimento_em?'feito':''}"><h3>3. Conferir a mensagem e enviar</h3>
     <textarea class="lvInput lvMsg" data-campo="msg" rows="5">${esc(tela.msg)}</textarea>
     <div class="lvBotoes"><button class="${e.agradecimento_em?'enviado':''}" data-a="zap" ${telOk?'':'disabled'}>💬 ${e.agradecimento_em?'Mensagem enviada ✓':'Enviar mensagem'}</button><button class="${e.foto_enviada_em?'enviado':''}" data-a="zapFoto" ${e.foto_momento?'':'disabled'}>📷 ${e.foto_enviada_em?'Foto enviada ✓':'Enviar foto'}</button></div></div>
@@ -180,13 +181,15 @@
   if(a==='zap'){const n=String(e.telefone||'').replace(/\D/g,'');const num=n.length<=11?'55'+n:n;window.open('https://wa.me/'+num+'?text='+encodeURIComponent(tela.msg||msgPadrao(e)),'_blank');try{const r=await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'});Object.assign(e,{agradecimento_em:r.agradecimento_em,versao:r.versao});desenhar();}catch{}return;}
   if(a==='zapFoto'){
    try{const u=tela.fotoUrl||await urlFoto(e.foto_momento);const blob=await (window.azzMarca||(x=>x))(await (await fetch(u)).blob());const file=new File([blob],'entrega-renault.jpg',{type:'image/jpeg'});
-    const leg=(primeiro(e.recebedor||e.cliente)?primeiro(e.recebedor||e.cliente)+', ':'')+'seu momento especial na Renault Azzurra Caxias! 🎉🚗';
+    const leg=tela.msg||msgPadrao(e);
     if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:leg});
     else{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='entrega-renault.jpg';l.click();avisar('Foto baixada. Anexe no WhatsApp do cliente.');}
     const r=await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'});Object.assign(e,{foto_enviada_em:r.foto_enviada_em,versao:r.versao});desenhar();
    }catch(err){if(err?.name!=='AbortError')avisar('Não consegui abrir a foto para enviar.');}
    return;
   }
+  if(a==='excluirFoto'){if(!confirm('Excluir a foto anexada? Depois é só tirar ou escolher outra.'))return;
+   try{const r=await rpc('azz_ent_foto_remover',{p_id:e.id,p_versao:e.versao,p_tipo:'momento'});Object.assign(e,{foto_momento:null,foto_enviada_em:null,versao:r.versao});tela.fotoUrl=null;avisar('Foto excluída');}catch(err){avisar(err.message);}return;}
   if(a==='entregue'){
    if(!confirm('Confirmar que '+(e.cliente||'o cliente')+' recebeu o carro? Ele sai do estoque.'))return;
    b.disabled=true;
@@ -231,6 +234,8 @@
  .lvMsg{font-size:15px;line-height:1.4}.lvLinhaIn{display:flex;gap:8px}.lvLinhaIn button{border:0;background:#2f5fd0;color:#fff;border-radius:12px;padding:0 16px;font-weight:700;margin-bottom:8px}
  .lvPasso{background:#f7f9fd;border:1px solid #e1e8f2;border-radius:14px;padding:12px;margin:10px 0}.lvPasso.feito{background:#eefaf3;border-color:#acd7be}.lvPasso h3{margin:0 0 8px;font-size:16px}
  .lvFoto{width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-bottom:8px}
+ .lvExcluir{display:block;width:100%;margin-top:8px;min-height:44px;border:1px solid #e0a3a3;background:#fff5f5!important;color:#b03030!important;border-radius:10px;font-weight:700}
+ .lvBotoes .lvFotoBt{flex:1}
  .lvFotoBt{display:block;text-align:center;background:#fff;border:2px dashed #2f5fd0;color:#2f5fd0;border-radius:12px;padding:14px;font-weight:800;cursor:pointer}
  .lvEntregue{display:block;width:100%;min-height:58px;border:0;border-radius:14px;background:#0f9d6b;color:#fff;font-size:18px;font-weight:800;margin-top:14px}.lvEntregue.azulBt{background:#2f5fd0}.lvEntregue:disabled{opacity:.45}
  .lvSub{font-size:15px;margin:12px 0 6px}.lvChips{display:flex;flex-wrap:wrap;gap:6px}.lvChips button{border:1px solid #cfd7e6;background:#fff!important;color:#16233d!important;border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;min-width:64px}.lvChips button.on{background:#2f5fd0!important;color:#fff!important;border-color:#2f5fd0}
