@@ -16,7 +16,7 @@
  async function carregar(){carregando=true;desenhar();try{D=(await rpc('azz_ent_levy_dados'))||{agenda:[]};}catch(e){aviso=e.message;}carregando=false;desenhar();}
  const achar=id=>D.agenda.find(e=>e.id===id);
  const temAcc=e=>(e.acessorios||[]).length>0;
- function status(e){return `<div class="lvLinha">Preparação (Alex): ${e.prep_ok?'<b class="sim">✓ pronta</b>':'<b class="nao">⏳ pendente</b>'} · Acessórios: ${!temAcc(e)?(e.acess_pedido?'<b class="nao">⚠ lançar</b>':'sem acessório'):e.acess_ok?'<b class="sim">✓ conferidos</b>':'<b class="nao">⏳ conferir</b>'}</div>`;}
+ function status(e){return `<div class="lvLinha">Preparação (Alex): ${e.prep_ok?'<b class="sim">✓ pronta</b>':'<b class="nao">⏳ pendente</b>'} · Acessórios: ${!temAcc(e)?(e.acess_pedido?'<b class="nao">⚠ lançar</b>':'sem acessório'):e.acess_ok?'<b class="sim">✓ conferidos</b>':'<b class="nao">⏳ conferir</b>'}</div>${e.etapa==='pronto'?'<div class="lvLinha" style="font-size:17px"><b class="sim">✅ LIBERADO PARA ENTREGA</b></div>':(e.prep_ok?'':'<div class="lvLinha"><small>Falta o Alex marcar a parte dele (limpeza, CLIP, bateria, fotos).</small></div>')}`;}
  function cartao(e,acoes=true){
   const lista=(e.acessorios||[]).map(a=>`${a.instalado_em?'✓ ':''}${esc(a.nome)}${a.os?' <small>(OS '+esc(a.os)+')</small>':''}`).join(' · ');
   return `<div class="lvCard ${e.etapa==='pronto'?'pronto':''}">
@@ -54,6 +54,7 @@
      :`<button class="lvEntregue" data-a="ok">✅ Acessórios instalados · conferido</button>`):'<p class="lvMuted">Lance os acessórios do carro para poder conferir.</p>'}
    <p class="lvMuted">Quando a sua parte e a preparação do Alex estiverem ok, o carro fica liberado para entrega.</p>`;
  }
+ function confirmaOk(r){const lib=r.etapa==='pronto';if(window.azzConfirma)azzConfirma('✅ OK! Acessórios conferidos',lib?'Carro LIBERADO e encaminhado para a entrega (Levy).':'Encaminhado para liberação. Falta a preparação do Alex.',lib,r.cliente||'');else avisar(lib?'Conferido ✓ Encaminhado para entrega':'Conferido ✓ Encaminhado para liberação');}
  function desenhar(){const box=document.getElementById('acessApp');if(!box)return;box.innerHTML=(aviso?`<div class="lvAviso">${esc(aviso)}</div>`:'')+(tela.nome==='carro'?telaCarro():telaLista());box.dataset.ok='1';}
  function avisar(m){aviso=m;desenhar();setTimeout(()=>{if(aviso===m){aviso='';desenhar();}},4000);}
  async function mexer(nome,soAdd){const e=achar(tela.id);if(!e)return;const i=(e.acessorios||[]).findIndex(x=>x.nome===nome);
@@ -71,14 +72,15 @@
    try{const r=await rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:x.instalado_em?'desfazer':'instalar',p_indice:i,p_nome:null,p_os:null});Object.assign(e,{acessorios:r.acessorios,versao:r.versao,etapa:r.etapa,acess_ok:!!r.acess_ok_em});desenhar();
     if(!e.acess_ok&&(e.acessorios||[]).length&&(e.acessorios||[]).every(y=>y.instalado_em)&&confirm('Todos os acessórios de '+(e.cliente||'este carro')+' estão instalados.\n\nConfirmar a conferência e liberar a sua parte para a entrega?')){
      const r2=await rpc('azz_ent_acess_ok',{p_id:e.id,p_versao:e.versao,p_ok:true});Object.assign(e,{acessorios:r2.acessorios,versao:r2.versao,etapa:r2.etapa,acess_ok:!!r2.acess_ok_em});
-     avisar(r2.etapa==='pronto'?'Conferido ✓ Carro liberado para entrega':'Conferido ✓ Falta a preparação do Alex');}
+     confirmaOk(r2);tela={nome:'lista'};carregar();}
    }catch(err){avisar(err.message);}return;}
   if(a==='ok'||a==='desfazer'){const falta=(e.acessorios||[]).filter(x=>!x.instalado_em).map(x=>x.nome);
    if(a==='ok'&&!confirm((falta.length?'Ainda não marcados como instalados: '+falta.join(', ')+'.\n\n':'')+'Confirmar que TODOS os acessórios de '+(e.cliente||'este carro')+' estão instalados e conferidos?'))return;
-   try{const r=await rpc('azz_ent_acess_ok',{p_id:e.id,p_versao:e.versao,p_ok:a==='ok'});Object.assign(e,{acessorios:r.acessorios,versao:r.versao,etapa:r.etapa,acess_ok:!!r.acess_ok_em});avisar(a==='ok'?(r.etapa==='pronto'?'Conferido ✓ Carro liberado para entrega':'Conferido ✓ Falta a preparação do Alex'):'Conferência desfeita');}catch(err){avisar(err.message);}}
+   try{const r=await rpc('azz_ent_acess_ok',{p_id:e.id,p_versao:e.versao,p_ok:a==='ok'});Object.assign(e,{acessorios:r.acessorios,versao:r.versao,etapa:r.etapa,acess_ok:!!r.acess_ok_em});if(a==='ok')confirmaOk(r);else avisar('Conferência desfeita');if(a==='ok'){tela={nome:'lista'};carregar();}}catch(err){avisar(err.message);}}
  });
  document.addEventListener('input',ev=>{if(ev.target.closest?.('#acessApp')&&ev.target.dataset.campo==='outro')tela.outro=ev.target.value;});
  function vigiar(){const box=document.getElementById('acessApp');if(box&&!box.dataset.ok){desenhar();if(!D.agenda.length&&!carregando)carregar();}}
  new MutationObserver(vigiar).observe(document.body,{childList:true,subtree:true});vigiar();
- setInterval(()=>{if(ehAcess()&&tela.nome==='lista'&&document.getElementById('acessApp'))carregar();},120000);
+ setInterval(()=>{if(!document.hidden&&tela.nome==='lista'&&document.getElementById('acessApp'))carregar();},60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.getElementById('acessApp'))carregar();});
 })();

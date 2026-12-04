@@ -266,4 +266,6 @@
  window.AzzLevy={carregar};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',iniciar):iniciar();
  document.addEventListener('azz-entregas-fechou',()=>{if(document.getElementById('levyApp'))carregar();});
+ setInterval(()=>{if(!document.hidden&&['lista','agenda'].includes(tela.nome)&&document.getElementById('levyApp'))carregar();},60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['lista','agenda'].includes(tela.nome)&&document.getElementById('levyApp'))carregar();});
 })();

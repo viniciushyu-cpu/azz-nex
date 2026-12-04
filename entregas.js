@@ -337,7 +337,11 @@
   }
   if(a==='remAcc'){const i=Number(b.dataset.i);if(!confirm('Tirar "'+e.acessorios[i].nome+'" deste carro?'))return;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'remover',p_indice:i,p_nome:null,p_os:null}),'Acessório retirado');}
   if(a==='addacc'){const n=(prompt('Qual acessório?')||'').trim();if(!n)return;const os=(prompt(/tapete/i.test(n)?'Número da OS do tapete:':'Número da OS (opcional):')||'').trim();return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'adicionar',p_indice:null,p_nome:n,p_os:os||null}),'Acessório incluído');}
-  if(a==='pronto'){if(!confirm('Confirmar que a PREPARAÇÃO está pronta (limpeza, CLIP, bateria e fotos)? Fica registrado com o seu nome e a hora.'))return;return atualizar(()=>rpc('azz_ent_pronto',{p_id:e.id,p_versao:e.versao}),'Preparação pronta ✓');}
+  if(a==='pronto'){if(!confirm('Confirmar que a PREPARAÇÃO está pronta (limpeza, CLIP, bateria e fotos)? Fica registrado com o seu nome e a hora.'))return;try{const r=await agir(()=>rpc('azz_ent_pronto',{p_id:e.id,p_versao:e.versao}));trocar(r);desenhar();
+    const lib=r.etapa==='pronto';
+    if(window.azzConfirma)azzConfirma('✅ OK! Preparação pronta',lib?'Carro LIBERADO e encaminhado para a entrega (Levy).':'Encaminhado para liberação. Falta a conferência dos acessórios.',lib,(r.cliente||''));
+    else aviso(lib?'Preparação pronta ✓ Encaminhado para entrega':'Preparação pronta ✓ Encaminhado para liberação');
+   }catch{carregar();}return;}
   if(a==='pendencia'){
    if(e.etapa==='pendencia'){if(!confirm('A pendência foi resolvida?'))return;return atualizar(()=>rpc('azz_ent_pendencia',{p_id:e.id,p_versao:e.versao,p_motivo:''}),'Pendência resolvida');}
    const m=(prompt('Qual é a pendência? (peça, acessório que não chegou, defeito…)')||'').trim();if(!m)return;
@@ -534,4 +538,6 @@
  #entToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:#17263d;color:#fff;padding:13px 18px;border-radius:12px;font-weight:700;font-size:15px;max-width:92vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
  #entToast.erro{background:#b42323}#entToast[hidden]{display:none}
  `;
+ setInterval(()=>{if(aberto&&!document.hidden&&tela.nome==='lista')carregar();},60000);
+ document.addEventListener('visibilitychange',()=>{if(aberto&&!document.hidden&&tela.nome==='lista')carregar();});
 })();

@@ -36,4 +36,12 @@
  const css=document.createElement('style');
  css.textContent='.azzOS{margin:8px 0;display:grid;gap:6px}.azzOSLinha{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#f3f6fb;border:1px solid #d6deea;border-radius:10px;padding:8px}.azzOSLinha b{color:#16324f!important;margin-right:auto}.azzOSLinha button{border:1px solid #c5cfdc!important;background:#fff!important;color:#16324f!important;border-radius:8px;padding:7px 10px;font-weight:700;cursor:pointer}.azzOSLinha button.wa{background:#25d366!important;border-color:#1fb457!important;color:#fff!important}';
  document.head.appendChild(css);
+ window.azzConfirma=function(titulo,texto,liberado,cliente){
+  let d=document.getElementById('azzConf');
+  if(!d){d=document.createElement('div');d.id='azzConf';document.body.appendChild(d);
+   const c=document.createElement('style');c.textContent='#azzConf{position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px}#azzConf[hidden]{display:none}#azzConf .cx{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px 18px;text-align:center;box-shadow:0 14px 44px rgba(0,0,0,.35);border-top:8px solid #16a34a}#azzConf .cx.esp{border-top-color:#e2aa34}#azzConf h2{margin:0 0 6px;font-size:22px;color:#14532d}#azzConf .cx.esp h2{color:#92400e}#azzConf .cli{font-weight:800;color:#16324f;margin:4px 0 10px}#azzConf p{font-size:17px;color:#16324f;margin:0 0 16px;line-height:1.35}#azzConf button{width:100%;border:0!important;border-radius:12px;padding:14px;font-size:18px;font-weight:900;background:#16a34a!important;color:#fff!important;cursor:pointer}';document.head.appendChild(c);
+   d.addEventListener('click',ev=>{if(ev.target===d||ev.target.closest('button'))d.hidden=true;});}
+  d.innerHTML='<div class="cx '+(liberado?'':'esp')+'"><h2>'+esc(titulo)+'</h2>'+(cliente?'<div class="cli">'+esc(cliente)+'</div>':'')+'<p>'+(liberado?'🚗 ':'⏳ ')+esc(texto)+'</p><button type="button">OK</button></div>';
+  d.hidden=false;
+ };
 })();
