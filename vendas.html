@@ -822,7 +822,7 @@ async function receberNotasVU(files){
 }
 window.receberNotasVU=receberNotasVU;
 /* OS de acessórios (Cíntia): arquivo OS-<n>-<chassi7>.pdf + textarea #roboOSTexto = {"<n>":["obs da linha AS","obs da linha AC"]} */
-const OS_NOMES=[[/C[AÁ]RTER/,"Protetor de cárter"],[/TAPETE/,"Tapete"],[/INSUL|PEL[IÍ]C|FILM/,"Insulfilm"],[/CALHA/,"Calha"],[/MULTIM/,"Multimídia"],[/ANTIVAND/,"Antivandalismo"],[/VITRI/,"Vitrificação"],[/CAMERA|C[AÂ]MERA/,"Câmera"],[/FRISO/,"Friso"],[/MODULO|M[OÓ]DULO/,"Módulo"],[/FAROL/,"Farol"],[/CHICOTE/,"Chicote"],[/ENGATE/,"Engate"],[/SENSOR/,"Sensor"],[/ALARME/,"Alarme"]];
+const OS_NOMES=[[/C[AÁ]RTER/,"Protetor de cárter"],[/TAPETE/,"Tapete"],[/INSUL|PEL[IÍ]C|FILM/,"Insulfilm"],[/CALHA/,"Calha"],[/MULTIM/,"Multimídia"],[/ANTIVAND/,"Antivandalismo"],[/VITRI/,"Vitrificação"],[/CAMERA|C[AÂ]MERA/,"Câmera"],[/FRISO/,"Friso"],[/MODULO|M[OÓ]DULO/,"Módulo"],[/FAROL/,"Farol"],[/CHICOTE/,"Chicote"],[/ENGATE/,"Engate"],[/SENSOR/,"Sensor"],[/ALARME/,"Alarme"],[/^T\.?\s*D(OW|WO|ON)N/,"T.DOWN"]];
 function osItens(obs){
   const out=[];
   for(const linha of obs||[]){
