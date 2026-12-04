@@ -77,6 +77,7 @@
  function telaAgenda(){
   return `<div class="lvHead"><button data-a="voltar">‹ Voltar</button><h1>📅 Agendamentos</h1><button data-a="recarregar" title="Atualizar">↻</button></div>
    <button class="lvEncaixeBt" data-a="encaixe">⚡ Encaixe · agendar um carro</button>
+   <button class="lvEncaixeBt" data-a="bloquear" style="background:#fff!important;color:#b91c1c!important;border:2px solid #b91c1c">🔒 Bloquear horários</button>
    <h2 class="lvTit">Carros agendados <span>${D.agenda.length}</span></h2>
    ${carregando&&!D.agenda.length?'<p class="lvMuted">Carregando…</p>':D.agenda.map(e=>cartao(e)).join('')||'<p class="lvMuted">Nenhum carro agendado. Use ⚡ Encaixe para marcar um.</p>'}`;
  }
@@ -162,6 +163,7 @@
   if(a==='voltar'){tela={nome:['mover','encaixe','acess'].includes(tela.nome)||(tela.nome==='entrega'&&tela.de==='agenda')?'agenda':'lista'};return desenhar();}
   if(a==='buscar'){tela={nome:'buscar',q:'',foco:'q'};return desenhar();}
   if(a==='agenda'){tela={nome:'agenda'};return desenhar();}
+  if(a==='bloquear'){if(window.azzBloqueios)azzBloqueios.abrir();return;}
   if(a==='prep'){if(window.AzzEntregas)AzzEntregas.abrir();return;}
   if(a==='prepCarro'){if(window.AzzEntregas)AzzEntregas.abrirCarro(b.dataset.id);return;}
   if(a==='encaixe'){tela={nome:'encaixe',q:'',de:'agenda'};return desenhar();}

@@ -45,7 +45,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   onde está, se saiu, e quem mexeu por último (`azz_localizar`).
 
 ## Entregas (`entregas.js`, tabelas `azz_ent_*` / `azz_entregas`)
-- Agendar com **48 h** de antecedência; espaço entre entregas configurável (1 h / 1 h 30).
+- Agendar com **48 h** de antecedência; espaço entre entregas configurável (1 h / 1 h 30). Agenda aberta **todos os
+  dias, 09h às 17h** (`azz_ent_horarios`: 1 h → 09–17 de hora em hora; 1 h 30 → 09:00, 10:30, 12:00, 13:30, 15:00, 16:30);
+  vaga ocupada considera o espaço (não marca colado em outra entrega).
+- **🔒 Bloquear horários** (`bloqueios.js`, gerente e Levy): escolhe dia, horários ou dia inteiro e **motivo obrigatório**
+  → `azz_ent_bloqueios` (`azz_ent_bloquear` / `azz_ent_desbloquear` / `azz_ent_dia_vagas`). Bloqueado some da agenda
+  e também barra o encaixe (desbloquear antes). Não bloqueia horário que já tem entrega.
 - **⚡ Encaixe**: só gerente e Levy (entregador) — qualquer dia a partir de hoje (inclusive fim de semana) e qualquer
   horário, sem a regra das 48 h. Fica marcado (`prazo_curto=true`, log `encaixe`). RPCs com `p_encaixe`.
 - **Tela do Levy** (`levy.js`, login entregador): só Carros agendados (ordem de dia/hora; pedido, chassi, cliente,

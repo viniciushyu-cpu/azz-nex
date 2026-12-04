@@ -129,7 +129,7 @@
     ${prontos.length?`<h3 class="entSub">Prontos (${prontos.length})</h3>${prontos.map(cartao).join('')}`:''}`;
   }
   const porDia={};lista.forEach(e=>(porDia[e.dia]=porDia[e.dia]||[]).push(e));
-  return `${podeAgendar()?`<button class="entGrande azul" data-a="agendar">＋ Agendar entrega</button>`:''}
+  return `${podeAgendar()?`<button class="entGrande azul" data-a="agendar">＋ Agendar entrega</button>`:''}${podeEncaixe()?`<button class="entGrande" data-a="bloquear" style="background:#fff!important;color:#b91c1c!important;border:2px solid #b91c1c!important">🔒 Bloquear horários</button>`:''}
    ${alertas()}
    <h2 class="entTit">Quadro de entregas <span>${lista.length}</span></h2>
    ${Object.keys(porDia).sort().map(d=>`<div class="entQuadro"><div class="entQDia">${dataCurta(d)}${d===proxUtil(hojeISO())?' · amanhã':''}<small>${porDia[d].length} entrega${porDia[d].length>1?'s':''}</small></div>
@@ -292,6 +292,7 @@
   if(a==='fechar')return fechar();
   if(a==='lista'){tela={nome:'lista'};ag=null;return desenhar();}
   if(a==='recarregar')return carregar();
+  if(a==='bloquear'){if(window.azzBloqueios)azzBloqueios.abrir();return;}
   if(a==='carro'){tela={nome:'carro',id:b.dataset.id};return desenhar();}
   if(a==='agendar'){novoAg();tela={nome:'agendar'};return desenhar();}
   if(a==='espaco'){await agir(()=>rpc('azz_ent_espaco',{p_min:Number(b.dataset.v)}),'Espaço da agenda: '+(b.dataset.v==='60'?'1h':'1h30'));return;}
