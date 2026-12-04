@@ -470,7 +470,7 @@
  function cardAgenda(){
   const c=document.querySelector('[data-dashboard-filter="agenda"]');if(!c)return;
   c.onclick=ev=>{ev.preventDefault();ev.stopPropagation();abrir();};c.removeAttribute('onclick');
-  if(contagem!==null){const n=c.querySelector('strong');if(n)n.textContent=contagem;}
+  if(contagem!==null){const n=c.querySelector('strong');if(n)n.textContent=contagem;const ch=document.querySelector('.estChip[data-chip="agenda"] b');if(ch)ch.textContent=contagem;}
   const h=c.querySelector('.metricHint');if(h&&h.firstChild&&h.firstChild.nodeType===3)h.firstChild.textContent='Ver quadro de entregas';
  }
  function painelInicio(){
