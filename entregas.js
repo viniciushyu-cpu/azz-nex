@@ -155,8 +155,8 @@
   const quando=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   return `<p class="entMuted">Últimos 35 dias · ${entregues.length} entregue(s) · <b style="color:${pend.length?'#b91c1c':'#166534'}">${pend.length} com envio pendente</b></p>
    <div style="display:flex;gap:8px;margin:6px 0 12px"><button class="entMini ${tela.filtro!=='pend'?'on':''}" data-a="entFiltro" data-f="todos">Todos</button><button class="entMini ${tela.filtro==='pend'?'on':''}" data-a="entFiltro" data-f="pend">Só pendentes</button></div>
-   ${lst.map(e=>`<div class="entCard ${ok(e)&&av(e)?'ok':'vermelho'}" style="cursor:default">
-     <div class="entLinha1"><b>${esc(e.cliente||'—')}</b><span class="entChip ${ok(e)&&av(e)?'pronto':'pendencia'}">${ok(e)&&av(e)?'✅ Tudo enviado':'⚠ Falta enviar'}</span></div>
+   ${lst.map(e=>`<div class="entCard ${ok(e)&&av(e)?'ok':'vermelho'}" data-a="verFoto" data-id="${e.id}" title="${e.foto_momento?'Toque para ver a foto':'Sem foto'}">
+     <div class="entLinha1"><b>${e.foto_momento?'🖼 ':''}${esc(e.cliente||'—')}</b><span class="entChip ${ok(e)&&av(e)?'pronto':'pendencia'}">${ok(e)&&av(e)?'✅ Tudo enviado':'⚠ Falta enviar'}</span></div>
      <div class="entLinha2">${esc(e.modelo||'')} ${esc(e.cor||'')} · chassi <b>${esc(fim7(e.chassi))}</b> · ${esc(e.vendedor||'')}</div>
      <div class="entLinha2">Entregue em <b>${quando(e.entregue_em)}</b></div>
      <div class="entLinha3"><span>${e.foto_momento?(ok(e)?'📸 Foto enviada ✓ <small>'+quando(e.foto_enviada_em)+'</small>':'📸 <b style="color:#b91c1c">Foto NÃO enviada</b>'):'📸 <b style="color:#b91c1c">Sem foto</b>'}</span><span>${av(e)?'⭐ Avaliação enviada ✓ <small>'+quando(e.agradecimento_em)+'</small>':'⭐ <b style="color:#b91c1c">Avaliação NÃO enviada</b>'}</span></div>
@@ -319,6 +319,11 @@
   if(a==='lista'){tela={nome:'lista'};ag=null;return desenhar();}
   if(a==='recarregar')return carregar();
   if(a==='entregues'){tela={nome:'entregues',filtro:'todos'};entregues=null;desenhar();carregarEntregues();return;}
+  if(a==='verFoto'){const x=(entregues||[]).find(y=>y.id===b.dataset.id);if(!x)return;if(!x.foto_momento){aviso('Essa entrega não tem foto.','erro');return;}
+   let ov=document.getElementById('entFotoVer');if(!ov){ov=document.createElement('div');ov.id='entFotoVer';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px';ov.onclick=ev=>{if(!ev.target.closest('a'))ov.remove();};document.body.appendChild(ov);}
+   ov.innerHTML='<p style="color:#fff;font-weight:800;margin:0">Carregando foto…</p>';
+   try{const u=await urlFoto(x.foto_momento);ov.innerHTML=`<b style="color:#fff;font-size:18px">${esc(x.cliente||'')}</b><img src="${u}" alt="Foto da entrega" style="max-width:100%;max-height:78vh;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5)"><div style="display:flex;gap:10px"><a href="${u}" target="_blank" rel="noopener" style="background:#fff;color:#16324f;border-radius:10px;padding:10px 14px;font-weight:800;text-decoration:none">Abrir em tamanho real</a><span style="background:#16a34a;color:#fff;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer">✕ Fechar</span></div>`;}
+   catch(err){ov.remove();aviso(err.message,'erro');}return;}
   if(a==='entFiltro'){tela.filtro=b.dataset.f;return desenhar();}
   if(a==='bloquear'){if(window.azzBloqueios)azzBloqueios.abrir();return;}
   if(a==='carro'){tela={nome:'carro',id:b.dataset.id};return desenhar();}
