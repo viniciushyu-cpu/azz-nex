@@ -491,7 +491,7 @@
  function botaoInicio(){
   if(signedIn){cardAgenda();atualizarContagem();if(resumo.length||contagem!==null)painelInicio();}
   const app=document.getElementById('app');if(!app||!signedIn)return;
-  const topo=app.querySelector('.compactPageHeading');if(!topo||topo.querySelector('[data-ent-topo]'))return;
+  const topo=app.querySelector('.compactPageHeading');if(!topo)return;if(app.querySelector('[data-ent-topo]')){alertasTopo();arrumarTopo();return;}
   const alvo=topo.querySelector('.compactNew')?.parentElement||topo;
   const b=document.createElement('button');b.type='button';b.className='compactNew';b.dataset.entTopo='1';
   b.style.cssText='display:inline-flex;align-items:center;gap:8px;background:#0f9d6b';
@@ -502,8 +502,28 @@
    const mk=(id,txt,cor,fn)=>{const x=document.createElement('button');x.type='button';x.className='compactNew';x.dataset.entTopo=id;x.style.cssText='display:inline-flex;align-items:center;gap:8px;background:'+cor;x.innerHTML=txt;x.onclick=fn;return x;};
    if(podeAgendar())b.after(mk('agenda','📅 Agendar','#7c3aed',()=>{abrir();novoAg();tela={nome:'agendar'};desenhar();}));
    (topo.querySelector('[data-ent-topo="agenda"]')||b).after(mk('prep','🧽 Preparação','#0e7490',()=>abrir()));
+   if(['gerente','allan','secretaria'].includes(papelTela()))topo.querySelector('[data-ent-topo="prep"]').after(mk('acess','🧩 Acessórios','#b45309',abrirAcessorios));
   }
-  alertasTopo();
+  alertasTopo();arrumarTopo();setTimeout(arrumarTopo,0);
+ }
+ function abrirAcessorios(){
+  let ov=document.getElementById('azzAcessOv');if(ov)ov.remove();
+  ov=document.createElement('div');ov.id='azzAcessOv';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:9000;overflow:auto;padding:16px;display:flex;justify-content:center;align-items:flex-start';
+  ov.innerHTML='<div style="background:#f4f6fa;border-radius:16px;max-width:560px;width:100%;padding:12px 12px 20px;box-shadow:0 12px 40px rgba(0,0,0,.3)"><div style="display:flex;justify-content:flex-end"><button type="button" data-fecha style="border:0;background:#e2e8f0;color:#16324f;border-radius:10px;padding:8px 14px;font-weight:800;cursor:pointer">✕ Fechar</button></div><section id="acessApp" class="levyApp"></section></div>';
+  ov.addEventListener('click',ev=>{if(ev.target===ov||ev.target.closest('[data-fecha]')){ov.remove();contagemEm=0;atualizarContagem();}});
+  document.body.appendChild(ov);
+ }
+ /* Topo: à esquerda Vendas e Pedir carro; à direita o bloco Entrega / Agendar / Preparação / Acessórios */
+ function arrumarTopo(){
+  const app=document.getElementById('app');const topo=app?.querySelector('.compactPageHeading');if(!topo||ehAlex()||papelTela()==='entregador')return;
+  let barra=app.querySelector('#azzBarra');
+  if(!barra){barra=document.createElement('div');barra.id='azzBarra';barra.innerHTML='<div class="azzGrp esq"></div><div class="azzGrp dir"><span class="azzGrpTit">Entrega</span></div>';topo.after(barra);
+   if(!document.getElementById('azzBarraCss')){const c=document.createElement('style');c.id='azzBarraCss';c.textContent='#azzBarra{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px}#azzBarra .azzGrp{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#azzBarra .azzGrp.dir{background:#fff;border:1px solid #dfe5ee;border-radius:16px;padding:10px 12px}#azzBarra .azzGrpTit{font-size:11px;font-weight:900;letter-spacing:.08em;color:#6b7a90;text-transform:uppercase;margin-right:2px}#azzBarra .compactNew{min-height:52px!important;padding:0 18px!important;font-size:17px!important;border-radius:12px!important;position:relative}@media(max-width:760px){#azzBarra .azzGrp{width:100%}#azzBarra .compactNew{flex:1 1 45%}}';document.head.appendChild(c);}}
+  const esq=barra.querySelector('.esq'),dir=barra.querySelector('.dir');
+  topo.querySelectorAll('.compactNew').forEach(x=>{(x.dataset.entTopo?dir:esq).appendChild(x);});
+  ['1','agenda','prep','acess'].forEach(k=>{const x=barra.querySelector('[data-ent-topo="'+k+'"]');if(x)dir.appendChild(x);});
+  const v=esq.querySelector('[data-vendas-topo]');if(v)esq.prepend(v);
  }
  function alertasTopo(){
   const h=hojeISO(),am=new Date(Date.now()-3*3600e3+864e5).toISOString().slice(0,10);
@@ -513,6 +533,7 @@
   const marca=(sel,n,tit)=>{const x=document.querySelector('[data-ent-topo="'+sel+'"]');if(!x)return;x.querySelector('.azzBadge')?.remove();x.classList.toggle('alerta',n>0);x.title=n?tit:'';if(n){const s=document.createElement('span');s.className='azzBadge';s.textContent=n;x.appendChild(s);}};
   marca('prep',prep,prep+' carro(s) com preparação/acessório atrasado ou pendência');
   marca('agenda',ag,ag+' entrega(s) hoje/amanhã ainda não liberada(s)');
+  const ac=resumo.filter(e=>atrasoAcc(e)).length;marca('acess',ac,ac+' carro(s) com acessório atrasado');
  }
  const sairAntes=window.logout;
  window.logout=async function(){fechar();lista=[];return sairAntes.apply(this,arguments);};

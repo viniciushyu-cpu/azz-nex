@@ -47,7 +47,7 @@
   if(!pode||vendasAberto||!app)return;
   // botão no painel central, ao lado de "+ Pedir carro", e nos atalhos de baixo
   const icone='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18 M7 15l4-4 3 3 6-7 M16 7h4v4"/></svg>';
-  const topo=app.querySelector('.compactPageHeading .compactNew');
+  const topo=app.querySelector('.compactPageHeading .compactNew:not([data-ent-topo]), #azzBarra .compactNew:not([data-ent-topo]):not([data-vendas-topo])');
   if(topo&&!app.querySelector('[data-vendas-topo]')){
    const grupo=document.createElement('div');grupo.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap';
    topo.replaceWith(grupo);

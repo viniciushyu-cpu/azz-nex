@@ -86,7 +86,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
 - Os cartões de estoque ficam num **botão só** ("🚗 N carros no estoque", com resumo); os cartões detalhados aparecem
   ao tocar (`window.__azzTilesAberto`).
-- Botões grandes no topo: 🚗 Entregas · 📅 Agendar · 🧽 Preparação · Vendas · + Pedir carro. **Alerta** (selo vermelho
+- Barra de botões (`#azzBarra`, `arrumarTopo` em entregas.js): **esquerda** Vendas · + Pedir carro; **direita** (bloco
+  "Entrega") 🚗 Entregas · 📅 Agendar · 🧽 Preparação · 🧩 Acessórios (abre a tela da Cíntia numa janela). **Alerta** (selo vermelho
   pulsando): Preparação = pronto_até vencido, acessório atrasado, conferir limpeza ou pendência; Agendar = entrega
   hoje/amanhã ainda não liberada (`alertasTopo`).
 - Entregas → **✅ Entregues · foto e avaliação**: últimos 35 dias, foto enviada (`foto_enviada_em`) e avaliação
