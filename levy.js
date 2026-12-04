@@ -107,9 +107,10 @@
     ${tela.fotoUrl?`<img class="lvFoto" src="${esc(tela.fotoUrl)}" alt="Foto da entrega">`:''}
     <div class="lvBotoes"><label class="lvFotoBt">📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-campo="foto" hidden></label><label class="lvFotoBt">🖼 Escolher da galeria<input type="file" accept="image/*" data-campo="foto" hidden></label></div>
     ${e.foto_momento?'<button class="lvExcluir" data-a="excluirFoto">🗑 Excluir esta foto</button>':''}</div>
-   <div class="lvPasso ${e.agradecimento_em?'feito':''}"><h3>3. Conferir a mensagem e enviar</h3>
+   <div class="lvPasso ${e.agradecimento_em&&e.foto_enviada_em?'feito':''}"><h3>3. Conferir a mensagem e enviar</h3>
     <textarea class="lvInput lvMsg" data-campo="msg" rows="5">${esc(tela.msg)}</textarea>
-    <div class="lvBotoes"><button class="${e.agradecimento_em?'enviado':''}" data-a="zap" ${telOk?'':'disabled'}>💬 ${e.agradecimento_em?'Mensagem enviada ✓':'Enviar mensagem'}</button><button class="${e.foto_enviada_em?'enviado':''}" data-a="zapFoto" ${e.foto_momento?'':'disabled'}>📷 ${e.foto_enviada_em?'Foto enviada ✓':'Enviar foto'}</button></div></div>
+    <div class="lvBotoes"><button class="${e.agradecimento_em&&e.foto_enviada_em?'enviado':''}" data-a="zapFoto" ${e.foto_momento?'':'disabled'} style="flex:1">📤 ${e.agradecimento_em&&e.foto_enviada_em?'Enviado ✓ (enviar de novo)':'Enviar foto + mensagem'}</button></div>
+    <p class="lvMuted">Vai <b>uma mensagem só</b>: a foto com o texto acima (agradecimento + link da avaliação).${e.foto_momento?'':' Tire a foto primeiro.'}</p></div>
    <button class="lvEntregue" data-a="entregue" ${telOk&&e.foto_momento?'':'disabled'}>✅ Carro entregue · tirar do estoque</button>
    ${telOk&&e.foto_momento?'':'<p class="lvMuted">Para finalizar: WhatsApp e foto do cliente.</p>'}`;
  }
@@ -191,9 +192,13 @@
   if(a==='zapFoto'){
    try{const u=tela.fotoUrl||await urlFoto(e.foto_momento);const blob=await (window.azzMarca||(x=>x))(await (await fetch(u)).blob());const file=new File([blob],'entrega-renault.jpg',{type:'image/jpeg'});
     const leg=tela.msg||msgPadrao(e);
-    if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:leg});
-    else{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='entrega-renault.jpg';l.click();avisar('Foto baixada. Anexe no WhatsApp do cliente.');}
-    const r=await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'});Object.assign(e,{foto_enviada_em:r.foto_enviada_em,versao:r.versao});desenhar();
+    if(navigator.canShare?.({files:[file],text:leg}))await navigator.share({files:[file],text:leg});
+    else{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='entrega-renault.jpg';l.click();
+     try{await navigator.clipboard.writeText(leg);}catch{}
+     const n=String(e.telefone||'').replace(/\D/g,'');window.open('https://wa.me/'+(n.length>=10?(n.length<=11?'55'+n:n):''),'_blank');
+     avisar('Foto baixada e mensagem copiada: no WhatsApp, anexe a foto (📎) e cole o texto como legenda.');}
+    const r=await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'});const r2=await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'});
+    Object.assign(e,{foto_enviada_em:r.foto_enviada_em,agradecimento_em:r2.agradecimento_em,versao:r2.versao});desenhar();
    }catch(err){if(err?.name!=='AbortError')avisar('Não consegui abrir a foto para enviar.');}
    return;
   }

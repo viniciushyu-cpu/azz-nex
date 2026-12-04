@@ -330,8 +330,7 @@
     ${u?`<img src="${u}" alt="Foto da entrega" style="max-width:100%;max-height:62vh;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5)">`:'<p style="color:#fca5a5;font-weight:800">Essa entrega não tem foto.</p>'}
     <div style="color:#fff;font-size:14px;text-align:center">📸 Foto: ${x.foto_enviada_em?'enviada ✓ '+quando(x.foto_enviada_em):'<b style="color:#fca5a5">NÃO enviada</b>'} · ⭐ Avaliação: ${x.agradecimento_em?'enviada ✓ '+quando(x.agradecimento_em):'<b style="color:#fca5a5">NÃO enviada</b>'}</div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
-     ${u?`<button data-v="foto" style="${bt};background:#25d366;color:#fff">📸 ${x.foto_enviada_em?'Enviar foto de novo':'Enviar foto'}</button>`:''}
-     <button data-v="msg" style="${bt};background:#25d366;color:#fff">⭐ ${x.agradecimento_em?'Enviar mensagem de novo':'Enviar mensagem com avaliação'}</button>
+     ${u?`<button data-v="foto" style="${bt};background:#25d366;color:#fff">📤 ${x.foto_enviada_em&&x.agradecimento_em?'Enviar de novo (foto + mensagem)':'Enviar foto + mensagem'}</button>`:`<button data-v="msg" style="${bt};background:#25d366;color:#fff">⭐ ${x.agradecimento_em?'Enviar mensagem de novo':'Enviar mensagem com avaliação'}</button>`}
      ${u?`<a href="${u}" target="_blank" rel="noopener" style="${bt};background:#fff;color:#16324f">Tamanho real</a>`:''}
      <button data-v="x" style="${bt};background:#475569;color:#fff">✕ Fechar</button></div>
     ${String(x.telefone||'').replace(/\D/g,'').length<10?'<p style="color:#fde68a;font-weight:700;margin:0">⚠ Sem WhatsApp cadastrado: o WhatsApp vai abrir para você escolher o contato.</p>':''}`;
@@ -343,10 +342,10 @@
     try{
      if(k==='msg'){window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(x)),'_blank');await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});}
      if(k==='foto'){const blob=await (window.azzMarca||(y=>y))(await (await fetch(u)).blob());const file=new File([blob],'momento-especial.jpg',{type:'image/jpeg'});
-      const nome=String(x.cliente||'').trim().split(/\s+/)[0]||'';const legenda=(nome?nome.charAt(0)+nome.slice(1).toLowerCase()+', ':'')+'seu momento especial na Renault Azzurra Caxias! 🎉🚗';
-      if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:legenda});
-      else{const a2=document.createElement('a');a2.href=URL.createObjectURL(blob);a2.download='momento-especial-'+(nome||'cliente').toLowerCase()+'.jpg';a2.click();window.open('https://wa.me/'+num,'_blank');aviso('Foto baixada: anexe no WhatsApp que abriu (clipe 📎).');}
-      await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'foto'});}
+      const legenda=msgZap(x);
+      if(navigator.canShare?.({files:[file],text:legenda}))await navigator.share({files:[file],text:legenda});
+      else{const a2=document.createElement('a');a2.href=URL.createObjectURL(blob);a2.download='entrega-renault.jpg';a2.click();try{await navigator.clipboard.writeText(legenda);}catch{}window.open('https://wa.me/'+num,'_blank');aviso('Foto baixada e mensagem copiada: anexe a foto (📎) e cole o texto como legenda.');}
+      await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'foto'});await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});}
      fechar();aviso('Registrado como enviado ✓');await carregarEntregues();
     }catch(err){if(err?.name!=='AbortError')aviso(err.message||'Não deu certo.','erro');}
    };
