@@ -16,7 +16,7 @@
  async function carregar(){carregando=true;desenhar();try{D=(await rpc('azz_ent_levy_dados'))||{agenda:[]};}catch(e){aviso=e.message;}carregando=false;desenhar();}
  const achar=id=>D.agenda.find(e=>e.id===id);
  const temAcc=e=>(e.acessorios||[]).length>0;
- function status(e){return `<div class="lvLinha">Preparação (Alex): ${e.prep_ok?'<b class="sim">✓ pronta</b>':'<b class="nao">⏳ pendente</b>'} · Acessórios: ${!temAcc(e)?(e.acess_pedido?'<b class="nao">⚠ lançar</b>':'sem acessório'):e.acess_ok?'<b class="sim">✓ conferidos</b>':'<b class="nao">⏳ conferir</b>'}</div>${e.etapa==='pronto'?'<div class="lvLinha" style="font-size:17px"><b class="sim">✅ LIBERADO PARA ENTREGA</b></div>':(e.prep_ok?'':'<div class="lvLinha"><small>Falta o Alex marcar a parte dele (limpeza, CLIP, bateria, fotos).</small></div>')}`;}
+ function status(e){return (window.azzEtapasHtml?azzEtapasHtml(e):'')+(e.etapa==='pronto'?'':!e.prep_ok?'<div class="lvLinha"><small>3 · Falta o Alex marcar a parte dele (limpeza, CLIP, bateria, fotos).</small></div>':'');}
  function cartao(e,acoes=true){
   const lista=(e.acessorios||[]).map(a=>`${a.instalado_em?'✓ ':''}${esc(a.nome)}${a.os?' <small>(OS '+esc(a.os)+')</small>':''}`).join(' · ');
   return `<div class="lvCard ${e.etapa==='pronto'?'pronto':''}">

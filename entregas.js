@@ -99,6 +99,7 @@
    <div class="entLinha2">${esc(e.cor||'')} · chassi <b>${esc(fim7(e.chassi))}</b></div>
    <div class="entLinha2">${esc(e.cliente||'Cliente não informado')} · ${esc(e.vendedor||'')}</div>
    <div class="entLinha3"><span>Entrega <b>${dataCurta(e.dia)} ${hora(e.hora)}</b></span><span class="entPrazo ${cor}">Pronto até <b>${dataCurta(e.pronto_ate)}</b></span></div>
+   ${window.azzEtapasHtml?azzEtapasHtml(e):''}
    ${e.pendencia?`<div class="entPend">⚠ ${esc(e.pendencia)}</div>`:''}
   </button>`;
  }
@@ -147,6 +148,7 @@
     <div class="entLinha1"><b>${esc(e.modelo)} · ${esc(e.cor||'')}</b><span class="entChip ${e.etapa}">${etapaNome(e)}</span></div>
     <div>Chassi <b>${esc(e.chassi)}</b>${e.pedido?` · Pedido <b>${esc(e.pedido)}</b>`:''}</div>
     <div>${esc(e.cliente||'')} · vendedor ${esc(e.vendedor||'')}</div>
+    ${window.azzEtapasHtml?azzEtapasHtml(e):''}
     <div class="entDestaque">Entrega <b>${dataCurta(e.dia)} às ${hora(e.hora)}</b> · ${esc(e.local)}<br>Pronto até <b>${dataCurta(e.pronto_ate)}</b> · Emplacamento: <b>${e.emplacamento?'SIM':'NÃO'}</b></div>
     ${e.pendencia?`<div class="entPend">⚠ Pendência: ${esc(e.pendencia)}</div>`:''}
    </div>
