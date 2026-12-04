@@ -41,6 +41,7 @@
   const e=achar(tela.id);if(!e)return '<p class="lvMuted">Carro não encontrado.</p><button data-a="voltar">Voltar</button>';
   const sel=(e.acessorios||[]).map(x=>x.nome);
   return `<div class="lvHead"><button data-a="voltar">‹ Voltar</button><h1>🧩 Acessórios</h1><span></span></div>${cartao(e,false)}
+   ${window.azzOSHtml?azzOSHtml(e):''}
    <h3 class="lvSub">Acessórios deste carro (toque para incluir ou tirar)</h3>
    <div class="lvChips">${ACESS.map(n=>`<button data-a="toggle" data-n="${esc(n)}" class="${sel.includes(n)?'on':''}">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')}</div>
    <div class="lvLinhaIn"><input class="lvInput" data-campo="outro" placeholder="Outro acessório (vendido por você)" value="${esc(tela.outro||'')}"><button data-a="addOutro">+ Incluir</button></div>

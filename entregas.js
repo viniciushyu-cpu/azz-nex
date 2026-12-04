@@ -165,6 +165,7 @@
       ${podeAgendar()&&!a.instalado_em?`<button class="entMini x" data-a="remAcc" data-i="${i}" title="Tirar acessório">✕</button>`:''}
     </div>`).join('')}
    ${acc.length?`<p class="entMuted">${e.acess_ok_em?'✅ Acessórios conferidos pela equipe de Acessórios':'⏳ Acessórios: a conferência é da equipe de Acessórios'}</p>`:''}
+   ${window.azzOSHtml?azzOSHtml(e):''}
    ${podeAgendar()?`<button class="entMini largo" data-a="addacc">＋ Acessório</button>`:''}
    ${podePrep?`<button class="entGrande verde" data-a="pronto" ${okItens&&!e.prep_ok_em?'':'disabled'}>${e.prep_ok_em?'✓ Minha parte pronta':'Minha parte pronta (preparação)'}</button>
      ${!okItens&&e.etapa!=='pronto'?`<p class="entMuted centro entFalta">Falta: ${faltas(e).join(', ')}</p>`:''}

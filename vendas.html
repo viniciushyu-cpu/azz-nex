@@ -821,6 +821,45 @@ async function receberNotasVU(files){
   return out;
 }
 window.receberNotasVU=receberNotasVU;
+/* OS de acessórios (Cíntia): arquivo OS-<n>-<chassi7>.pdf + textarea #roboOSTexto = {"<n>":["obs da linha AS","obs da linha AC"]} */
+const OS_NOMES=[[/C[AÁ]RTER/,"Protetor de cárter"],[/TAPETE/,"Tapete"],[/INSUL|PEL[IÍ]C|FILM/,"Insulfilm"],[/CALHA/,"Calha"],[/MULTIM/,"Multimídia"],[/ANTIVAND/,"Antivandalismo"],[/VITRI/,"Vitrificação"],[/CAMERA|C[AÂ]MERA/,"Câmera"],[/FRISO/,"Friso"],[/MODULO|M[OÓ]DULO/,"Módulo"],[/FAROL/,"Farol"],[/CHICOTE/,"Chicote"],[/ENGATE/,"Engate"],[/SENSOR/,"Sensor"],[/ALARME/,"Alarme"]];
+function osItens(obs){
+  const out=[];
+  for(const linha of obs||[]){
+    const corpo=String(linha).split("=")[0];
+    for(let p of corpo.split("+")){
+      p=p.replace(/\(.*$/,"").trim().toUpperCase(); if(!p) continue;
+      const m=OS_NOMES.find(([re])=>re.test(p)); const nome=m?m[1]:p.charAt(0)+p.slice(1).toLowerCase();
+      if(!out.some(i=>i.nome===nome)) out.push({nome,origem:p});
+    }
+  }
+  return out;
+}
+window.osItens=osItens;
+async function receberOS(files){
+  const st=document.getElementById("roboOSStatus"); const out=[];
+  let textos={}; try{ textos=JSON.parse(document.getElementById("roboOSTexto").value||"{}"); }catch(e){}
+  for(const f of files){
+    const m=f.name.toUpperCase().match(/OS-(\d{3,})-([A-Z0-9]{6,17})/);
+    if(!m){out.push(f.name+": nome fora do padrão OS-123-J123456");continue;}
+    const os=m[1], ch=m[2].slice(-7);
+    try{
+      const head=new Uint8Array(await f.slice(0,4).arrayBuffer()); if(String.fromCharCode(...head)!=="%PDF") throw new Error("não é PDF");
+      const ents=await api("rpc/azz_ent_por_chassi",{method:"POST",body:{p_chassi:ch}});
+      if(!ents||ents.length!==1) throw new Error(ents&&ents.length?"mais de uma entrega com esse chassi":"carro não está agendado");
+      const ent=ents[0]; const obj=`${ent.id}/OS-${os}.pdf`;
+      const r=await fetch(SB.url+"/storage/v1/object/azz-nex-os/"+obj,{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+await token(),"Content-Type":"application/pdf","x-upsert":"true"},body:f});
+      if(!r.ok) throw new Error("envio "+r.status);
+      const itens=osItens(textos[os]||[]);
+      await api("rpc/azz_ent_os_registrar",{method:"POST",body:{p_id:ent.id,p_os:os,p_caminho:obj,p_itens:itens}});
+      out.push(ch+" OS "+os+": ok ("+(itens.map(i=>i.nome).join(", ")||"sem itens")+")");
+    }catch(e){ out.push(ch+" OS "+os+": erro "+e.message); }
+  }
+  if(st) st.textContent="OS: "+out.join(" | ");
+  return out;
+}
+window.receberOS=receberOS;
+document.addEventListener("change",ev=>{ if(ev.target.id==="roboOS"&&ev.target.files?.length) receberOS([...ev.target.files]); });
 document.addEventListener("change",ev=>{ if(ev.target.id==="roboNotasVU"&&ev.target.files?.length) receberNotasVU([...ev.target.files]); });
 
 function notaHref(c){ if(!c) return ""; const i=c.indexOf("AZZ NEX\\"); const rel=(i>=0?c.slice(i+8):c).replace(/\\/g,"/"); return rel.split("/").map(encodeURIComponent).join("/"); }
@@ -957,7 +996,7 @@ function confirmar(titulo,texto){ return new Promise(res=>{ $("confTitulo").text
 
 boot();
 </script>
-<div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><input type="file" id="roboNotasVU" multiple accept="application/pdf" title="Receptor de notas de transferência do seminovo"><span id="roboNotasVUStatus"></span><span id="roboNotasStatus"></span></div>
+<div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><input type="file" id="roboNotasVU" multiple accept="application/pdf" title="Receptor de notas de transferência do seminovo"><span id="roboNotasVUStatus"></span><input type="file" id="roboOS" multiple accept="application/pdf" title="Receptor de OS de acessórios"><textarea id="roboOSTexto" title="Solicitações das OS"></textarea><span id="roboOSStatus"></span><span id="roboNotasStatus"></span></div>
 <script src="tabela-precos.js?v=20261203-c"></script>
 </body>
 </html>
