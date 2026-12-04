@@ -71,6 +71,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Levy **recebe aviso** (não bloqueia) se entregar sem liberação.
   Cartões mostram as **etapas numeradas** `1 Agendado · 2 Acessórios · 3 Preparação · 4 Entrega` (verde = ok,
   amarelo = falta; 2 e 3 em qualquer ordem — escolha do gerente em 04/12) — `azzEtapasHtml` em `os.js`.
+- **Empurrão para o acessório ir primeiro** (sem travar): prazo da instalação = **2 dias úteis antes** da entrega
+  (`azzAcessAte`; passou → "ATRASADO" vermelho); Alex recebe aviso se marcar a parte dele com acessório não instalado;
+  se a Cíntia confere **depois** do Alex, o carro volta para ele **conferir a limpeza** (`limpeza_rever`, 1 toque
+  `azz_ent_limpeza_ok`) e só então libera.
 - **Levy ajuda o Alex**: no app do Levy, 🧽 Preparação (menu e em cada carro) abre a mesma tela de preparação do Alex;
   `azz_ent_prep/foto/pronto/pendencia` aceitam `entregador`.
 - **Acessórios marca item a item** (`azz_ent_acessorio` instalar/desfazer): lista "Instalação" com ✓ por acessório;
@@ -107,7 +111,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 ## Próximos passos combinados
 - ⚠ **NÃO ESQUECER (gerente, 04/12)**: ligar o **seminovo da troca à venda** — a placa que o robô põe na planilha
   (`vendas.vu_troca` / `dealernet_pedidos.vu_placa`) puxa o seminovo; o vendedor confirma/informa na hora do agendamento.
-- Simplificar o fluxo preparação → acessórios → entrega (gerente achou "enrolado"; Allan chega às 14h, Alex sempre ocupado).
+- Arrumar o painel do gerente (pedido em 04/12 — definir o que incomoda).
 - Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
 - Link de avaliação do Google na mensagem de agradecimento.
 - Após ~1 semana de teste: base dos vendedores (tabela de preços atualizada, comparativos com concorrentes,

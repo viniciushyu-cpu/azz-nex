@@ -16,7 +16,8 @@
  async function carregar(){carregando=true;desenhar();try{D=(await rpc('azz_ent_levy_dados'))||{agenda:[]};}catch(e){aviso=e.message;}carregando=false;desenhar();}
  const achar=id=>D.agenda.find(e=>e.id===id);
  const temAcc=e=>(e.acessorios||[]).length>0;
- function status(e){return (window.azzEtapasHtml?azzEtapasHtml(e):'')+(e.etapa==='pronto'?'':!e.prep_ok?'<div class="lvLinha"><small>3 · Falta o Alex marcar a parte dele (limpeza, CLIP, bateria, fotos).</small></div>':'');}
+ function status(e){const acc=temAcc(e)&&!e.acess_ok;const atr=acc&&window.azzAcessAtrasado&&azzAcessAtrasado(e.dia);
+  return (window.azzEtapasHtml?azzEtapasHtml(e):'')+(acc&&window.azzAcessAteTxt?`<div class="lvLinha">${atr?'<b class="nao">⚠ ATRASADO</b> — era para instalar até':'Instalar até'} <b>${azzAcessAteTxt(e.dia)}</b> (2 dias úteis antes da entrega)</div>`:'')+(e.etapa==='pronto'?'':e.limpeza_rever?'<div class="lvLinha"><small>3 · Com o Alex para conferir a limpeza depois da instalação.</small></div>':!e.prep_ok?'<div class="lvLinha"><small>3 · Falta o Alex marcar a parte dele (limpeza, CLIP, bateria, fotos).</small></div>':'');}
  function cartao(e,acoes=true){
   const lista=(e.acessorios||[]).map(a=>`${a.instalado_em?'✓ ':''}${esc(a.nome)}${a.os?' <small>(OS '+esc(a.os)+')</small>':''}`).join(' · ');
   return `<div class="lvCard ${e.etapa==='pronto'?'pronto':''}">
@@ -54,7 +55,7 @@
      :`<button class="lvEntregue" data-a="ok">✅ Acessórios instalados · conferido</button>`):'<p class="lvMuted">Lance os acessórios do carro para poder conferir.</p>'}
    <p class="lvMuted">Quando a sua parte e a preparação do Alex estiverem ok, o carro fica liberado para entrega.</p>`;
  }
- function confirmaOk(r){const lib=r.etapa==='pronto';if(window.azzConfirma)azzConfirma('✅ OK! Acessórios conferidos',lib?'Carro LIBERADO e encaminhado para a entrega (Levy).':'Encaminhado para liberação. Falta a preparação do Alex.',lib,r.cliente||'');else avisar(lib?'Conferido ✓ Encaminhado para entrega':'Conferido ✓ Encaminhado para liberação');}
+ function confirmaOk(r){const lib=r.etapa==='pronto';if(window.azzConfirma)azzConfirma('✅ OK! Acessórios conferidos',lib?'Carro LIBERADO e encaminhado para a entrega (Levy).':r.limpeza_rever?'Encaminhado ao Alex para conferir a limpeza depois da instalação (1 toque). Depois fica liberado.':'Encaminhado para liberação. Falta a preparação do Alex.',lib,r.cliente||'');else avisar(lib?'Conferido ✓ Encaminhado para entrega':'Conferido ✓ Encaminhado para liberação');}
  function desenhar(){const box=document.getElementById('acessApp');if(!box)return;box.innerHTML=(aviso?`<div class="lvAviso">${esc(aviso)}</div>`:'')+(tela.nome==='carro'?telaCarro():telaLista());box.dataset.ok='1';}
  function avisar(m){aviso=m;desenhar();setTimeout(()=>{if(aviso===m){aviso='';desenhar();}},4000);}
  async function mexer(nome,soAdd){const e=achar(tela.id);if(!e)return;const i=(e.acessorios||[]).findIndex(x=>x.nome===nome);

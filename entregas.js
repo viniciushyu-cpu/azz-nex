@@ -55,7 +55,7 @@
  function proxUtil(iso){let x=somaDias(iso,1);while([0,6].includes(new Date(x+'T12:00:00Z').getUTCDay()))x=somaDias(x,1);return x;}
  const hora=h=>String(h||'').slice(0,5);
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const etapaNome=e=>e.etapa==='pronto'?'✅ Liberado para entrega':e.etapa==='pendencia'?'Tem pendência':(e.prep_ok_em?'Preparação ✓':'Preparação ⏳')+((e.acessorios||[]).length?(e.acess_ok_em?' · Acessórios ✓':' · Acessórios ⏳'):'');
+ const etapaNome=e=>e.etapa==='pronto'?'✅ Liberado para entrega':e.etapa==='pendencia'?'Tem pendência':e.limpeza_rever?'🧽 Conferir limpeza':(e.prep_ok_em?'Preparação ✓':'Preparação ⏳')+((e.acessorios||[]).length?(e.acess_ok_em?' · Acessórios ✓':' · Acessórios ⏳'):'');
  const fim7=c=>String(c||'').slice(-7);
  const ehTapete=a=>/tapete/i.test(a?.nome||'');
 
@@ -170,6 +170,7 @@
    ${acc.length?`<p class="entMuted">${e.acess_ok_em?'✅ Acessórios conferidos pela equipe de Acessórios':'⏳ Acessórios: a conferência é da equipe de Acessórios'}</p>`:''}
    ${window.azzOSHtml?azzOSHtml(e):''}
    ${podeAgendar()?`<button class="entMini largo" data-a="addacc">＋ Acessório</button>`:''}
+   ${podePrep&&e.limpeza_rever?`<div class="entPend" style="background:#fff7e6;border-color:#f5c26b;color:#92400e">🧽 Os acessórios foram instalados depois da sua preparação. Confira a limpeza do carro.</div><button class="entGrande verde" data-a="limpezaOk">✅ Conferi a limpeza · liberar</button>`:''}
    ${podePrep?`<button class="entGrande verde" data-a="pronto" ${okItens&&!e.prep_ok_em?'':'disabled'}>${e.prep_ok_em?'✓ Minha parte pronta':'Minha parte pronta (preparação)'}</button>
      ${!okItens&&e.etapa!=='pronto'?`<p class="entMuted centro entFalta">Falta: ${faltas(e).join(', ')}</p>`:''}
      <button class="entGrande vermelho contorno" data-a="pendencia">${e.etapa==='pendencia'?'Pendência resolvida':'Tem pendência'}</button>`:''}
@@ -339,7 +340,9 @@
   }
   if(a==='remAcc'){const i=Number(b.dataset.i);if(!confirm('Tirar "'+e.acessorios[i].nome+'" deste carro?'))return;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'remover',p_indice:i,p_nome:null,p_os:null}),'Acessório retirado');}
   if(a==='addacc'){const n=(prompt('Qual acessório?')||'').trim();if(!n)return;const os=(prompt(/tapete/i.test(n)?'Número da OS do tapete:':'Número da OS (opcional):')||'').trim();return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'adicionar',p_indice:null,p_nome:n,p_os:os||null}),'Acessório incluído');}
-  if(a==='pronto'){if(!confirm('Confirmar que a PREPARAÇÃO está pronta (limpeza, CLIP, bateria e fotos)? Fica registrado com o seu nome e a hora.'))return;try{const r=await agir(()=>rpc('azz_ent_pronto',{p_id:e.id,p_versao:e.versao}));trocar(r);desenhar();
+  if(a==='limpezaOk'){try{const r=await agir(()=>rpc('azz_ent_limpeza_ok',{p_id:e.id,p_versao:e.versao}));trocar(r);desenhar();const lib=r.etapa==='pronto';
+    if(window.azzConfirma)azzConfirma('✅ OK! Limpeza conferida',lib?'Carro LIBERADO e encaminhado para a entrega (Levy).':'Encaminhado para liberação.',lib,r.cliente||'');}catch{carregar();}return;}
+  if(a==='pronto'){const semInst=(e.acessorios||[]).length&&!e.acess_ok_em;if(!confirm((semInst?'⚠ ATENÇÃO: os acessórios deste carro ainda NÃO foram instalados.\nDepois da instalação, o carro volta para você conferir a limpeza.\n\n':'')+'Confirmar que a PREPARAÇÃO está pronta (limpeza, CLIP, bateria e fotos)? Fica registrado com o seu nome e a hora.'))return;try{const r=await agir(()=>rpc('azz_ent_pronto',{p_id:e.id,p_versao:e.versao}));trocar(r);desenhar();
     const lib=r.etapa==='pronto';
     if(window.azzConfirma)azzConfirma('✅ OK! Preparação pronta',lib?'Carro LIBERADO e encaminhado para a entrega (Levy).':'Encaminhado para liberação. Falta a conferência dos acessórios.',lib,(r.cliente||''));
     else aviso(lib?'Preparação pronta ✓ Encaminhado para entrega':'Preparação pronta ✓ Encaminhado para liberação');
