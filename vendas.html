@@ -864,10 +864,11 @@ document.addEventListener("change",ev=>{ if(ev.target.id==="roboNotasVU"&&ev.tar
 
 function notaHref(c){ if(!c) return ""; const i=c.indexOf("AZZ NEX\\"); const rel=(i>=0?c.slice(i+8):c).replace(/\\/g,"/"); return rel.split("/").map(encodeURIComponent).join("/"); }
 function renderPlanilha(){
-  const q=($("busca").value||"").toUpperCase().trim();
+  const sa=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+  const q=sa($("busca").value).trim();
   let rows=VENDAS.filter(v=>v.competencia===month);
   if(filtroSit) rows=rows.filter(v=>(v.situacao||"VNF")===filtroSit);
-  if(q) rows=rows.filter(v=>[v.pedido,v.cliente,v.chassi,v.vendedor,v.modelo,v.vu_troca].join(" ").toUpperCase().includes(q));
+  if(q) rows=rows.filter(v=>sa([v.pedido,v.cliente,v.chassi,v.vendedor,v.modelo,v.vu_troca].join(" ")).includes(q));
   const tot=VENDAS.filter(v=>v.competencia===month), fat=tot.filter(v=>v.situacao==="FAT").length, refat=tot.filter(v=>v.situacao==="REFAT").length;
   $("planTitle").textContent="Controle de vendas · "+labelMonth(month);
   $("planSub").textContent=`${tot.length} vendas · ${fat} faturadas${refat?` · ${refat} REFAT (faturado pela fábrica)`:""} · ${tot.length-fat-refat} aguardando faturamento`;

@@ -81,14 +81,16 @@
  }
  function telaBuscar(){
   const q=(tela.q||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  const ag=q.length>=3?D.agenda.filter(e=>String(e.chassi||'').toUpperCase().includes(q)):[];
-  const sem=q.length>=3?D.sem_agenda.filter(v=>String(v.chassi||'').toUpperCase().includes(q)):[];
+  const sa=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const bate=x=>sa(x.chassi).includes(q)||(q.length>=3&&sa(x.cliente).includes(sa(tela.q)));
+  const ag=q.length>=3?D.agenda.filter(bate):[];
+  const sem=q.length>=3?D.sem_agenda.filter(bate):[];
   return `<div class="lvHead"><button data-a="voltar">‹ Voltar</button><h1>Fazer entrega</h1><span></span></div>
-   <input class="lvInput" data-campo="q" placeholder="Digite o chassi (pode ser só o final)" value="${esc(tela.q||'')}" autocapitalize="characters" autocomplete="off">
-   ${q.length<3?'<p class="lvMuted">Digite pelo menos 3 letras ou números do chassi.</p>':''}
+   <input class="lvInput" data-campo="q" placeholder="Chassi (ou só o final) ou nome do cliente" value="${esc(tela.q||'')}" autocapitalize="characters" autocomplete="off">
+   ${q.length<3?'<p class="lvMuted">Digite pelo menos 3 letras do chassi ou do nome do cliente.</p>':''}
    ${ag.map(e=>`<button class="lvEscolha" data-a="entregar" data-id="${e.id}">${cartao(e,false)}</button>`).join('')}
    ${sem.map(v=>`<div class="lvCard"><div class="lvTopo"><b>Sem agendamento</b></div><div class="lvCli">${esc(v.cliente||'—')}</div><div class="lvLinha">Vendedor: <b>${esc(v.vendedor||'—')}</b> · Pedido: <b>${esc(v.pedido||'—')}</b></div><div class="lvLinha">Chassi: <b>${esc(fim7(v.chassi))}</b> · ${esc(v.modelo||'')} ${esc(v.cor||'')}</div><div class="lvLinha">Carro na loja: ${v.na_loja?'<b class="sim">SIM</b>':'<b class="nao">NÃO</b>'}</div><div class="lvBotoes"><button class="azul" data-a="comecarAgora" data-vid="${v.veiculo_id}">Começar a entrega agora</button></div></div>`).join('')}
-   ${q.length>=3&&!ag.length&&!sem.length?'<p class="lvMuted">Nenhum carro vendido com esse chassi. Confira o número.</p>':''}`;
+   ${q.length>=3&&!ag.length&&!sem.length?'<p class="lvMuted">Nenhum carro vendido com esse chassi ou nome. Confira.</p>':''}`;
  }
  function telaEntrega(){
   const e=achar(tela.id);if(!e)return `<p class="lvMuted">Entrega não encontrada.</p><button data-a="voltar">Voltar</button>`;
@@ -122,8 +124,9 @@
    <p class="lvMuted">Outro horário: <input type="time" class="lvInput lvCurto" step="300" value="${esc(tela.hora||'')}" data-campo="hora"></p>`;
  }
  function telaEncaixe(){
-  const q=(tela.q||'').toUpperCase().replace(/[^A-Z0-9 ]/g,'');
-  const lista=D.sem_agenda.filter(v=>!q||[v.chassi,v.cliente,v.vendedor,v.modelo].join(' ').toUpperCase().includes(q));
+  const sa=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+  const q=sa(tela.q).replace(/[^A-Z0-9 ]/g,'').trim();
+  const lista=D.sem_agenda.filter(v=>!q||sa([v.chassi,v.cliente,v.vendedor,v.modelo].join(' ')).includes(q));
   const v=D.sem_agenda.find(x=>x.veiculo_id===tela.vid);
   return `<div class="lvHead"><button data-a="voltar">‹ Voltar</button><h1>⚡ Encaixe</h1><span></span></div>
    ${v?`<div class="lvCard"><div class="lvCli">${esc(v.cliente||'—')}</div><div class="lvLinha">Chassi <b>${esc(fim7(v.chassi))}</b> · ${esc(v.modelo||'')} · ${esc(v.vendedor||'')}</div><div class="lvBotoes"><button data-a="trocarCarro">Trocar carro</button></div></div>${v.acess_pedido?'<p class="lvAlerta">⚠ O pedido tem acessório (vendido ou cortesia). Marque quais:</p>':'<h3 class="lvSub">Acessórios negociados</h3>'}${chipsAcess(tela.acc||[])}${escolherDiaHora()}

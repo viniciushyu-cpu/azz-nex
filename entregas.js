@@ -242,10 +242,10 @@
   let h=`<div class="entPassos">${['Carro','Dia e hora','Detalhes'].map((n,i)=>`<span class="${p===i+1?'on':p>i+1?'feito':''}">${i+1}. ${n}</span>`).join('')}</div>`;
   if(p===1){
    if(!ag.carros){carregarCarros();return h+'<p class="entMuted">Carregando carros…</p>';}
-   const q=ag.busca.toUpperCase();
-   const cs=ag.carros.filter(v=>(ag.chegar||v.status==='Recebido')&&(!q||[v.chassi,v.modelo,v.nome_cliente,v.vendedor].join(' ').toUpperCase().includes(q)))
+   const sa=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();const q=sa(ag.busca).trim();
+   const cs=ag.carros.filter(v=>(ag.chegar||v.status==='Recebido')&&(!q||sa([v.chassi,v.modelo,v.nome_cliente,v.vendedor].join(' ')).includes(q)))
      .sort((a,b)=>(b.classificacao==='Vendido')-(a.classificacao==='Vendido'));
-   h+=`<input class="entBusca" placeholder="Buscar chassi, modelo ou cliente" value="${esc(ag.busca)}" data-campo="busca">
+   h+=`<input class="entBusca" placeholder="Buscar chassi, modelo, cliente ou vendedor" value="${esc(ag.busca)}" data-campo="busca">
     ${ehGerente()?`<label class="entTroca"><input type="checkbox" data-campo="chegar" ${ag.chegar?'checked':''}> Mostrar carros que ainda não chegaram</label>`:''}
     ${cs.slice(0,60).map(v=>`<button class="entCard" data-a="escolher" data-id="${v.id}"><div class="entLinha1"><b>${esc(v.modelo)}</b><span class="entChip ${v.status==='Recebido'?'pronto':'agendada'}">${v.status==='Recebido'?'Na loja':'A chegar'}</span></div><div class="entLinha2">${esc(v.cor||'')} · chassi <b>${esc(fim7(v.chassi))}</b> · ${esc(v.classificacao||'')}</div><div class="entLinha2">${esc(v.nome_cliente||'')} ${v.vendedor?'· '+esc(v.vendedor):''}</div></button>`).join('')||'<p class="entVazio">Nenhum carro encontrado.</p>'}`;
   }else if(p===2){

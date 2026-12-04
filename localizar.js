@@ -47,7 +47,7 @@
  }
  function caixa(id,titulo){
   const s=document.createElement('section');s.id=id;s.className='locBox';
-  s.innerHTML=`<div class="locTit">📍 ${titulo}</div><input type="search" class="locInput" placeholder="Digite o chassi (ou só o final), a placa ou o cliente" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="locRes"></div>`;
+  s.innerHTML=`<div class="locTit">📍 ${titulo}</div><input type="search" class="locInput" placeholder="Digite o chassi (ou só o final), a placa ou o nome do cliente" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="locRes"></div>`;
   ligar(s.querySelector('input'),s.querySelector('.locRes'));return s;
  }
  async function recentes(r){const l=r.querySelector('.locRecLista');l.innerHTML='<p class="locMuted">Carregando…</p>';
@@ -61,7 +61,7 @@
   if(topo&&!document.getElementById('locHome')){
    const alvo=topo.querySelector('[data-ent-topo]')?.parentElement||topo.querySelector('.compactNew')?.parentElement;
    if(alvo){const m=document.createElement('div');m.id='locHome';m.className='locMini';
-    m.innerHTML='<input type="search" class="locInput" placeholder="📍 Onde está? chassi ou placa" autocomplete="off" autocapitalize="characters" spellcheck="false" title="Digite o chassi (ou só o final), a placa ou o cliente"><div class="locRes"></div>';
+    m.innerHTML='<input type="search" class="locInput" placeholder="📍 Onde está? chassi, placa ou nome" autocomplete="off" autocapitalize="characters" spellcheck="false" title="Digite o chassi (ou só o final), a placa ou o nome do cliente"><div class="locRes"></div>';
     ligar(m.querySelector('input'),m.querySelector('.locRes'));alvo.prepend(m);}
   }
   // Barra lateral › Saída
