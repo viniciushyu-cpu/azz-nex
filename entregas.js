@@ -155,7 +155,7 @@
   const quando=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
   return `<p class="entMuted">Últimos 35 dias · ${entregues.length} entregue(s) · <b style="color:${pend.length?'#b91c1c':'#166534'}">${pend.length} com envio pendente</b></p>
    <div style="display:flex;gap:8px;margin:6px 0 12px"><button class="entMini ${tela.filtro!=='pend'?'on':''}" data-a="entFiltro" data-f="todos">Todos</button><button class="entMini ${tela.filtro==='pend'?'on':''}" data-a="entFiltro" data-f="pend">Só pendentes</button></div>
-   ${lst.map(e=>`<div class="entCard ${ok(e)&&av(e)?'ok':'vermelho'}" data-a="verFoto" data-id="${e.id}" title="${e.foto_momento?'Toque para ver a foto':'Sem foto'}">
+   ${lst.map(e=>`<div class="entCard ${ok(e)&&av(e)?'ok':'vermelho'}" data-a="verFoto" data-id="${e.id}" title="Toque para ver a foto e reenviar">
      <div class="entLinha1"><b>${e.foto_momento?'🖼 ':''}${esc(e.cliente||'—')}</b><span class="entChip ${ok(e)&&av(e)?'pronto':'pendencia'}">${ok(e)&&av(e)?'✅ Tudo enviado':'⚠ Falta enviar'}</span></div>
      <div class="entLinha2">${esc(e.modelo||'')} ${esc(e.cor||'')} · chassi <b>${esc(fim7(e.chassi))}</b> · ${esc(e.vendedor||'')}</div>
      <div class="entLinha2">Entregue em <b>${quando(e.entregue_em)}</b></div>
@@ -319,11 +319,38 @@
   if(a==='lista'){tela={nome:'lista'};ag=null;return desenhar();}
   if(a==='recarregar')return carregar();
   if(a==='entregues'){tela={nome:'entregues',filtro:'todos'};entregues=null;desenhar();carregarEntregues();return;}
-  if(a==='verFoto'){const x=(entregues||[]).find(y=>y.id===b.dataset.id);if(!x)return;if(!x.foto_momento){aviso('Essa entrega não tem foto.','erro');return;}
-   let ov=document.getElementById('entFotoVer');if(!ov){ov=document.createElement('div');ov.id='entFotoVer';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px';ov.onclick=ev=>{if(!ev.target.closest('a'))ov.remove();};document.body.appendChild(ov);}
-   ov.innerHTML='<p style="color:#fff;font-weight:800;margin:0">Carregando foto…</p>';
-   try{const u=await urlFoto(x.foto_momento);ov.innerHTML=`<b style="color:#fff;font-size:18px">${esc(x.cliente||'')}</b><img src="${u}" alt="Foto da entrega" style="max-width:100%;max-height:78vh;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5)"><div style="display:flex;gap:10px"><a href="${u}" target="_blank" rel="noopener" style="background:#fff;color:#16324f;border-radius:10px;padding:10px 14px;font-weight:800;text-decoration:none">Abrir em tamanho real</a><span style="background:#16a34a;color:#fff;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer">✕ Fechar</span></div>`;}
-   catch(err){ov.remove();aviso(err.message,'erro');}return;}
+  if(a==='verFoto'){const x=(entregues||[]).find(y=>y.id===b.dataset.id);if(!x)return;
+   let ov=document.getElementById('entFotoVer');if(!ov){ov=document.createElement('div');ov.id='entFotoVer';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px;overflow:auto';document.body.appendChild(ov);}
+   const fechar=()=>ov.remove();
+   const quando=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+   const bt='border:0;border-radius:10px;padding:12px 14px;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none';
+   ov.innerHTML='<p style="color:#fff;font-weight:800;margin:0">Carregando…</p>';
+   let u='';try{if(x.foto_momento)u=await urlFoto(x.foto_momento);}catch{}
+   ov.innerHTML=`<b style="color:#fff;font-size:18px">${esc(x.cliente||'')}</b>
+    ${u?`<img src="${u}" alt="Foto da entrega" style="max-width:100%;max-height:62vh;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5)">`:'<p style="color:#fca5a5;font-weight:800">Essa entrega não tem foto.</p>'}
+    <div style="color:#fff;font-size:14px;text-align:center">📸 Foto: ${x.foto_enviada_em?'enviada ✓ '+quando(x.foto_enviada_em):'<b style="color:#fca5a5">NÃO enviada</b>'} · ⭐ Avaliação: ${x.agradecimento_em?'enviada ✓ '+quando(x.agradecimento_em):'<b style="color:#fca5a5">NÃO enviada</b>'}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+     ${u?`<button data-v="foto" style="${bt};background:#25d366;color:#fff">📸 ${x.foto_enviada_em?'Enviar foto de novo':'Enviar foto'}</button>`:''}
+     <button data-v="msg" style="${bt};background:#25d366;color:#fff">⭐ ${x.agradecimento_em?'Enviar mensagem de novo':'Enviar mensagem com avaliação'}</button>
+     ${u?`<a href="${u}" target="_blank" rel="noopener" style="${bt};background:#fff;color:#16324f">Tamanho real</a>`:''}
+     <button data-v="x" style="${bt};background:#475569;color:#fff">✕ Fechar</button></div>
+    ${String(x.telefone||'').replace(/\D/g,'').length<10?'<p style="color:#fde68a;font-weight:700;margin:0">⚠ Sem WhatsApp cadastrado: o WhatsApp vai abrir para você escolher o contato.</p>':''}`;
+   ov.onclick=async ev=>{
+    if(ev.target===ov)return fechar();
+    const k=ev.target.closest('[data-v]')?.dataset.v;if(!k)return;
+    if(k==='x')return fechar();
+    const n=String(x.telefone||'').replace(/\D/g,''),num=n.length>=10?(n.length<=11?'55'+n:n):'';
+    try{
+     if(k==='msg'){window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(x)),'_blank');await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});}
+     if(k==='foto'){const blob=await (window.azzMarca||(y=>y))(await (await fetch(u)).blob());const file=new File([blob],'momento-especial.jpg',{type:'image/jpeg'});
+      const nome=String(x.cliente||'').trim().split(/\s+/)[0]||'';const legenda=(nome?nome.charAt(0)+nome.slice(1).toLowerCase()+', ':'')+'seu momento especial na Renault Azzurra Caxias! 🎉🚗';
+      if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],text:legenda});
+      else{const a2=document.createElement('a');a2.href=URL.createObjectURL(blob);a2.download='momento-especial-'+(nome||'cliente').toLowerCase()+'.jpg';a2.click();window.open('https://wa.me/'+num,'_blank');aviso('Foto baixada: anexe no WhatsApp que abriu (clipe 📎).');}
+      await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'foto'});}
+     fechar();aviso('Registrado como enviado ✓');await carregarEntregues();
+    }catch(err){if(err?.name!=='AbortError')aviso(err.message||'Não deu certo.','erro');}
+   };
+   return;}
   if(a==='entFiltro'){tela.filtro=b.dataset.f;return desenhar();}
   if(a==='bloquear'){if(window.azzBloqueios)azzBloqueios.abrir();return;}
   if(a==='carro'){tela={nome:'carro',id:b.dataset.id};return desenhar();}
