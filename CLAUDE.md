@@ -45,8 +45,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   onde está, se saiu, e quem mexeu por último (`azz_localizar`).
 
 ## Entregas (`entregas.js`, tabelas `azz_ent_*` / `azz_entregas`)
-- Agendar com **48 h** de antecedência; espaço entre entregas configurável (1 h / 1 h 30). Agenda aberta **todos os
-  dias, 09h às 17h** (`azz_ent_horarios`: 1 h → 09–17 de hora em hora; 1 h 30 → 09:00, 10:30, 12:00, 13:30, 15:00, 16:30);
+- Agendar com **48 h** de antecedência; espaço entre entregas configurável (1 h / 1 h 30). Agenda aberta **segunda a
+  sexta, 09h às 17h** (loja não entrega no fim de semana) (`azz_ent_horarios`: 1 h → 09–17 de hora em hora; 1 h 30 → 09:00, 10:30, 12:00, 13:30, 15:00, 16:30);
   vaga ocupada considera o espaço (não marca colado em outra entrega).
 - **🔒 Bloquear horários** (`bloqueios.js`, gerente e Levy): escolhe dia, horários ou dia inteiro e **motivo obrigatório**
   → `azz_ent_bloqueios` (`azz_ent_bloquear` / `azz_ent_desbloquear` / `azz_ent_dia_vagas`). Bloqueado some da agenda
@@ -122,6 +122,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 ## Próximos passos combinados
 - ⚠ **NÃO ESQUECER (gerente, 04/12)**: ligar o **seminovo da troca à venda** — a placa que o robô põe na planilha
   (`vendas.vu_troca` / `dealernet_pedidos.vu_placa`) puxa o seminovo; o vendedor confirma/informa na hora do agendamento.
+- **WhatsApp automático (segunda, 07/12)** — gerente escolheu a opção 2: chip novo + API oficial (Cloud API) com conta
+  Meta Business criada pelo próprio gerente (sem CNPJ/verificação no começo; limite 250/dia basta). Levy marca Entregue →
+  foto + mensagem + link da avaliação saem sozinhos. Gerente digita senha/código; depois pode migrar p/ conta do Grupo.
 - Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
 - Link de avaliação do Google na mensagem de agradecimento.
 - Após ~1 semana de teste: base dos vendedores (tabela de preços atualizada, comparativos com concorrentes,
