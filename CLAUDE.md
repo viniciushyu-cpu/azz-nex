@@ -64,6 +64,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (`acess_ok_em`, `azz_ent_acess_ok`, tela `acessorios.js`). Etapa vira `pronto` (= liberado) quando as duas estão ok
   (ou só a do Alex se não tem acessório). Novo acessório lançado depois volta a conferência para pendente.
   Levy **recebe aviso** (não bloqueia) se entregar sem liberação.
+- **Levy ajuda o Alex**: no app do Levy, 🧽 Preparação (menu e em cada carro) abre a mesma tela de preparação do Alex;
+  `azz_ent_prep/foto/pronto/pendencia` aceitam `entregador`.
+- **Acessórios marca item a item** (`azz_ent_acessorio` instalar/desfazer): lista "Instalação" com ✓ por acessório;
+  ao conferir com itens sem ✓, aparece aviso antes de confirmar.
 - Preparação (Alex): limpeza, clip, bateria, fotos (bateria, chassi).
 - Entrega: manual, chave, explicação, fotos (checklist, momento especial, documento), nome de quem recebe,
   mensagem de agradecimento no WhatsApp (com link de avaliação do Google — pendente) → "Carro entregue" dá baixa.

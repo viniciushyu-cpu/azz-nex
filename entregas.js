@@ -73,8 +73,9 @@
   box.style.left=(tabs&&getComputedStyle(tabs).position==='fixed'&&tabs.offsetWidth&&innerWidth>760?tabs.getBoundingClientRect().right:0)+'px';
  }
  function abrir(nome='lista'){montar();aberto=true;tela={nome};box.hidden=false;posicionar();document.documentElement.style.overflow='hidden';carregar();}
- function fechar(){aberto=false;if(box)box.hidden=true;document.documentElement.style.overflow='';if(signedIn&&box){resumo=lista.slice();contagem=lista.length;cardAgenda();painelInicio();}}
- window.AzzEntregas={abrir,fechar};
+ function fechar(){aberto=false;setTimeout(()=>document.dispatchEvent(new Event('azz-entregas-fechou')),0);if(box)box.hidden=true;document.documentElement.style.overflow='';if(signedIn&&box){resumo=lista.slice();contagem=lista.length;cardAgenda();painelInicio();}}
+ function abrirCarro(id){abrir();tela={nome:'carro',id};}
+ window.AzzEntregas={abrir,fechar,abrirCarro};
  function aviso(t,tipo='ok'){let el=document.getElementById('entToast');if(!el){el=document.createElement('div');el.id='entToast';document.body.appendChild(el);}el.textContent=t;el.className=tipo;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,tipo==='erro'?7000:3500);}
  async function agir(fn,okMsg){try{const r=await fn();if(okMsg)aviso(okMsg);return r;}catch(e){aviso(e.message,'erro');throw e;}}
  const achar=id=>lista.find(e=>e.id===id);
@@ -141,7 +142,7 @@
   const e=achar(tela.id);if(!e)return '<p class="entVazio">Entrega não encontrada.</p>';
   const ck=e.checklist||{},acc=e.acessorios||[];
   const okItens=ITENS.every(([k])=>ck[k])&&e.foto_bateria&&e.foto_chassi;
-  const podePrep=ehAlex()||ehGerente();
+  const podePrep=ehAlex()||ehGerente()||papelTela()==='entregador';
   return `<div class="entInfo">
     <div class="entLinha1"><b>${esc(e.modelo)} · ${esc(e.cor||'')}</b><span class="entChip ${e.etapa}">${etapaNome(e)}</span></div>
     <div>Chassi <b>${esc(e.chassi)}</b>${e.pedido?` · Pedido <b>${esc(e.pedido)}</b>`:''}</div>

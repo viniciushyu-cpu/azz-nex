@@ -47,7 +47,7 @@
    <div class="lvLinha">Carro na loja: ${e.na_loja?'<b class="sim">SIM</b>':'<b class="nao">NÃO</b>'}</div>
    ${linhaAcess(e)}
    <div class="lvLinha">Preparação (Alex): ${e.prep_ok?'<b class="sim">✓</b>':'<b class="nao">⏳</b>'}${(e.acessorios||[]).length?' · Acessórios (conferência): '+(e.acess_ok?'<b class="sim">✓</b>':'<b class="nao">⏳</b>'):''}${e.etapa==='pronto'?' · <b class="sim">LIBERADO</b>':''}</div>
-   ${acoes?`<div class="lvBotoes"><button data-a="acess" data-id="${e.id}">🧩 Acessórios</button><button data-a="mover" data-id="${e.id}">🕐 Mudar dia/hora</button><button class="azul" data-a="entregar" data-id="${e.id}">Entregar →</button></div>`:''}
+   ${acoes?`<div class="lvBotoes"><button data-a="prepCarro" data-id="${e.id}">🧽 Preparação</button><button data-a="acess" data-id="${e.id}">🧩 Acessórios</button><button data-a="mover" data-id="${e.id}">🕐 Mudar dia/hora</button><button class="azul" data-a="entregar" data-id="${e.id}">Entregar →</button></div>`:''}
   </div>`;
  }
  function linhaAcess(e){
@@ -71,6 +71,7 @@
   const n=D.agenda.length, hojeN=D.agenda.filter(e=>e.dia===hoje()).length;
   return `<div class="lvHead"><div><small>ENTREGA TÉCNICA</small><h1>Olá, Levy</h1></div><button data-a="recarregar" title="Atualizar">↻</button></div>
    <div class="lvMenu"><button class="verde" data-a="buscar">🎉<b>Fazer entrega</b><small>Digite o chassi e entregue o carro</small></button>
+   <button class="azul" data-a="prep">🧽<b>Preparação</b><small>Acompanhar e ajudar o Alex (limpeza, CLIP, bateria, fotos)</small></button>
    <button class="azul" data-a="agenda">📅<b>Agendamentos</b><small>${carregando&&!n?'Carregando…':n?n+' carro'+(n>1?'s':'')+' agendado'+(n>1?'s':'')+(hojeN?' · '+hojeN+' hoje':''):'Nenhum carro agendado'}</small></button></div>`;
  }
  function telaAgenda(){
@@ -161,6 +162,8 @@
   if(a==='voltar'){tela={nome:['mover','encaixe','acess'].includes(tela.nome)||(tela.nome==='entrega'&&tela.de==='agenda')?'agenda':'lista'};return desenhar();}
   if(a==='buscar'){tela={nome:'buscar',q:'',foco:'q'};return desenhar();}
   if(a==='agenda'){tela={nome:'agenda'};return desenhar();}
+  if(a==='prep'){if(window.AzzEntregas)AzzEntregas.abrir();return;}
+  if(a==='prepCarro'){if(window.AzzEntregas)AzzEntregas.abrirCarro(b.dataset.id);return;}
   if(a==='encaixe'){tela={nome:'encaixe',q:'',de:'agenda'};return desenhar();}
   if(a==='mover'){tela={nome:'mover',id:b.dataset.id};return desenhar();}
   if(a==='dia'){tela.dia=b.dataset.d;return desenhar();}
@@ -260,4 +263,5 @@
  }
  window.AzzLevy={carregar};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',iniciar):iniciar();
+ document.addEventListener('azz-entregas-fechou',()=>{if(document.getElementById('levyApp'))carregar();});
 })();

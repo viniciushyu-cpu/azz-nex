@@ -1,3 +1,4 @@
+(()=>{const st=document.createElement('style');st.textContent='.acInst{display:grid;gap:8px;margin:6px 0}.acInst button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff!important;color:#16324f!important;border:1.5px solid #c9d3e0!important;border-radius:12px;padding:12px;font-size:16px;font-weight:700;cursor:pointer}.acInst button .bx{width:26px;height:26px;border:2px solid #9aa9bd;border-radius:7px;display:grid;place-items:center;flex:none;color:#fff;font-weight:900}.acInst button .nm{flex:1}.acInst button .nm small{color:#6b7a90;font-weight:600}.acInst button .st{font-size:13px;color:#b45309}.acInst button.on{border-color:#16a34a!important;background:#effaf3!important}.acInst button.on .bx{background:#16a34a;border-color:#16a34a}.acInst button.on .st{color:#15803d}';document.head.appendChild(st);})();
 /* AZZ NEX · Tela de Acessórios (login "Acessórios": Cíntia e quem a substituir) */
 (()=>{
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -46,6 +47,9 @@
    <div class="lvChips">${ACESS.map(n=>`<button data-a="toggle" data-n="${esc(n)}" class="${sel.includes(n)?'on':''}">${sel.includes(n)?'✓ ':''}${esc(n)}</button>`).join('')}</div>
    <div class="lvLinhaIn"><input class="lvInput" data-campo="outro" placeholder="Outro acessório (vendido por você)" value="${esc(tela.outro||'')}"><button data-a="addOutro">+ Incluir</button></div>
    ${sel.filter(n=>!ACESS.includes(n)).map(n=>`<span class="lvTagAcc">${esc(n)} <button data-a="toggle" data-n="${esc(n)}">✕</button></span>`).join('')}
+   ${temAcc(e)?`<h3 class="lvSub">Instalação · toque em cada item quando estiver instalado</h3>
+   <div class="acInst">${(e.acessorios||[]).map((x,i)=>`<button data-a="inst" data-i="${i}" class="${x.instalado_em?'on':''}"><span class="bx">${x.instalado_em?'✓':''}</span><span class="nm">${esc(x.nome)}${x.os?` <small>OS ${esc(x.os)}</small>`:''}</span><span class="st">${x.instalado_em?'Instalado':'Falta instalar'}</span></button>`).join('')}</div>
+   <p class="lvMuted">${(e.acessorios||[]).filter(x=>x.instalado_em).length} de ${(e.acessorios||[]).length} instalados</p>`:''}
    ${temAcc(e)?(e.acess_ok?`<button class="lvEntregue" disabled>✓ Acessórios instalados e conferidos</button><button class="lvExcluir" data-a="desfazer">Desfazer conferência</button>`
      :`<button class="lvEntregue" data-a="ok">✅ Acessórios instalados · conferido</button>`):'<p class="lvMuted">Lance os acessórios do carro para poder conferir.</p>'}
    <p class="lvMuted">Quando a sua parte e a preparação do Alex estiverem ok, o carro fica liberado para entrega.</p>`;
@@ -63,7 +67,10 @@
   if(a==='toggle')return mexer(b.dataset.n);
   if(a==='addOutro'){const n=(tela.outro||'').trim();if(!n)return;tela.outro='';return mexer(n,true);}
   const e=achar(tela.id);if(!e)return;
-  if(a==='ok'||a==='desfazer'){if(a==='ok'&&!confirm('Confirmar que TODOS os acessórios de '+(e.cliente||'este carro')+' estão instalados e conferidos?'))return;
+  if(a==='inst'){const i=+b.dataset.i,x=(e.acessorios||[])[i];if(!x)return;b.disabled=true;
+   try{const r=await rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:x.instalado_em?'desfazer':'instalar',p_indice:i,p_nome:null,p_os:null});Object.assign(e,{acessorios:r.acessorios,versao:r.versao,etapa:r.etapa,acess_ok:!!r.acess_ok_em});desenhar();}catch(err){avisar(err.message);}return;}
+  if(a==='ok'||a==='desfazer'){const falta=(e.acessorios||[]).filter(x=>!x.instalado_em).map(x=>x.nome);
+   if(a==='ok'&&!confirm((falta.length?'Ainda não marcados como instalados: '+falta.join(', ')+'.\n\n':'')+'Confirmar que TODOS os acessórios de '+(e.cliente||'este carro')+' estão instalados e conferidos?'))return;
    try{const r=await rpc('azz_ent_acess_ok',{p_id:e.id,p_versao:e.versao,p_ok:a==='ok'});Object.assign(e,{acessorios:r.acessorios,versao:r.versao,etapa:r.etapa,acess_ok:!!r.acess_ok_em});avisar(a==='ok'?(r.etapa==='pronto'?'Conferido ✓ Carro liberado para entrega':'Conferido ✓ Falta a preparação do Alex'):'Conferência desfeita');}catch(err){avisar(err.message);}}
  });
  document.addEventListener('input',ev=>{if(ev.target.closest?.('#acessApp')&&ev.target.dataset.campo==='outro')tela.outro=ev.target.value;});
