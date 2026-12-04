@@ -139,6 +139,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     valor → soma na planilha do gerente e na do vendedor (hoje vendedor não sabe quanto vendeu).
   - **Premiação Net Azzurra (dia 1 ao 30)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
     marca se vendeu; opcional) e outros itens → relatório pronto para exportar/imprimir no fim do mês (hoje só chega dia 10).
+    EGVN = extensão de garantia (vendedor ganha R$ 150 por venda). Emplacamento: nº do pedido + placa + valor (varia
+    conforme o valor cobrado — gerente vai mandar as tabelas de premiação). **Somatório da premiação do mês** visível todo
+    dia para o vendedor (incentivo). Depois de validar: robô preenche o Net Azzurra sozinho (mais para frente).
+  - **Painel de resultados do vendedor** (como o do gerente): carros vendidos no mês e nos **últimos 3 meses**,
+    acessórios vendidos (valor), emplacamentos, EGVN e premiação acumulada.
 - Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
 - Link de avaliação do Google na mensagem de agradecimento.
 - Após ~1 semana de teste: base dos vendedores (tabela de preços atualizada, comparativos com concorrentes,
