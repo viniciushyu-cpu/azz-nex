@@ -55,7 +55,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Acessórios: OS obrigatória **só para tapete**. Lista rápida: Tapete, Insulfilm, Protetor de cárter, Calha, Multimídia
   (+ outro, ex. vendido pela Cíntia). Levy marca no encaixe e em 🧩 Acessórios; aviso ⚠ quando o pedido do Dealernet
   tem serviço "ACESSORIO"/"CORTESIA ACESSORIO" e nada foi marcado.
-- Futuro: robô anexar a OS de acessórios (aberta pela Cíntia) na entrega, para o Alex compartilhar no WhatsApp.
+- **OS de acessórios (Cíntia)**: robô lê no Dealernet (Oficina → Ordem de Serviço → Veículo/lupa → chassi) as OS tipo
+  **AS/AC**, pega as Solicitações e o PDF (Imprimir → Normal) e envia pela `vendas.html` (campo `#roboOS`, arquivo
+  `OS-<n>-<chassi>.pdf` + `#roboOSTexto` JSON `{"<n>":["obs AS","obs AC"]}`) → bucket `azz-nex-os` (`<entrega>/OS-<n>.pdf`)
+  → `azz_ent_os_registrar` (itens com nº da OS, `azz_entregas.os_docs`). Alex e Acessórios veem 📄 Abrir / 📤 WhatsApp (`os.js`).
 - **Liberação em duas partes, independentes e em qualquer ordem** (`azz_ent_ver_pronto`): Alex marca **Minha parte
   pronta** (limpeza, clip, bateria, fotos → `prep_ok_em`, `azz_ent_pronto`); Acessórios marca **Acessórios instalados**
   (`acess_ok_em`, `azz_ent_acess_ok`, tela `acessorios.js`). Etapa vira `pronto` (= liberado) quando as duas estão ok
