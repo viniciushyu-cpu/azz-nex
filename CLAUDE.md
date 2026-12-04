@@ -90,7 +90,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Impressão A4 retrato, ~2 páginas. Vendedores podem ver e imprimir.
 
 ## Robô (tarefas agendadas, usam o PC e o Chrome da loja)
-- **Robô Dealernet**: dias úteis, 9 h, 11 h, 13 h, 15 h e 17 h. **Conferência geral**: dias úteis, 18 h (também grava a foto do dia).
+- **Robô Dealernet**: dias úteis, 9 h, 11 h, 13 h, 15 h e 17 h. **Conferência geral**: dias úteis, 18h30 — fecha o dia (vendas lançadas, notas, foto do dia).
 - Só trabalha com pedidos que estão na planilha, competência a partir de 2026-11.
 - **Dealernet é só leitura.** Nunca digita senha: se pedir login, para e avisa.
 - Liga nota à venda só com correspondência única (chassi + cliente). Nunca chuta.
