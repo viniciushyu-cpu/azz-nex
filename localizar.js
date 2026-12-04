@@ -17,7 +17,7 @@
  }
  const quando=t=>{if(!t)return'';const d=new Date(t);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
  function cartao(c){
-  const cor=c.saiu?'saiu':/PEDIDO|aguardando/i.test(c.onde)?'pedido':/agendada/i.test(c.onde)?'agenda':'loja';
+  const cor=c.excluido?'excl':c.saiu?'saiu':/PEDIDO|aguardando/i.test(c.onde)?'pedido':/agendada/i.test(c.onde)?'agenda':'loja';
   const id=[c.final&&('Chassi '+c.final),c.placa&&('Placa '+c.placa)].filter(Boolean).join(' · ');
   const quem=[c.cliente&&('Cliente: '+c.cliente),c.vendedor&&('Vendedor: '+c.vendedor)].filter(Boolean).join(' · ');
   const venda=[c.pedido&&('Pedido '+c.pedido),c.nf&&('NF '+c.nf),c.situacao].filter(Boolean).join(' · ');
@@ -61,7 +61,7 @@
   if(topo&&!document.getElementById('locHome')){
    const alvo=topo.querySelector('[data-ent-topo]')?.parentElement||topo.querySelector('.compactNew')?.parentElement;
    if(alvo){const m=document.createElement('div');m.id='locHome';m.className='locMini';
-    m.innerHTML='<input type="search" class="locInput" placeholder="📍 Onde está? chassi, placa ou nome" autocomplete="off" autocapitalize="characters" spellcheck="false" title="Digite o chassi (ou só o final), a placa ou o nome do cliente"><div class="locRes"></div>';
+    m.innerHTML='<input type="search" class="locInput" placeholder="📍 Onde está? chassi, placa ou nome (inclui baixados e excluídos)" autocomplete="off" autocapitalize="characters" spellcheck="false" title="Digite o chassi (ou só o final), a placa ou o nome do cliente"><div class="locRes"></div>';
     ligar(m.querySelector('input'),m.querySelector('.locRes'));alvo.prepend(m);}
   }
   // Barra lateral › Saída
@@ -77,7 +77,7 @@
  .locInput{width:100%;box-sizing:border-box;font-size:1.1rem;padding:12px 14px;border:1px solid #b9c6e4;border-radius:10px;text-transform:uppercase}
  .locRes{display:grid;gap:10px;margin-top:10px}
  .locCard{border-radius:12px;padding:12px 14px;border:1px solid #dfe5f2;border-left:6px solid #27a35a;background:#f6fbf8;color:#16233d}
- .locCard.saiu{border-left-color:#7a8599;background:#f4f5f7}.locCard.pedido{border-left-color:#2f5fd0;background:#f3f6fd}.locCard.agenda{border-left-color:#e2aa34;background:#fffaf0}
+ .locCard.saiu{border-left-color:#7a8599;background:#f4f5f7}.locCard.excl{border-left-color:#b91c1c;background:#fdecec}.locCard.pedido{border-left-color:#2f5fd0;background:#f3f6fd}.locCard.agenda{border-left-color:#e2aa34;background:#fffaf0}
  .locOnde{font-weight:800;font-size:1.05rem}.locDet{color:#4a5670;font-size:.9rem;margin-top:2px}
  .locCarro{margin-top:8px}.locCarro small{color:#4a5670}.locLinha{font-size:.92rem;margin-top:4px}.locAv{color:#b4541a}
  .locUlt{margin-top:8px;padding-top:8px;border-top:1px dashed #cfd7e6;font-size:.92rem}.locUlt span{color:#6b7489;white-space:nowrap}

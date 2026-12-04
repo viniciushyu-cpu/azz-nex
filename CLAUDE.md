@@ -83,6 +83,16 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Entrega: manual, chave, explicação, fotos (checklist, momento especial, documento), nome de quem recebe,
   mensagem de agradecimento no WhatsApp (com link de avaliação do Google — pendente) → "Carro entregue" dá baixa.
 
+## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
+- Os cartões de estoque ficam num **botão só** ("🚗 N carros no estoque", com resumo); os cartões detalhados aparecem
+  ao tocar (`window.__azzTilesAberto`).
+- Botões grandes no topo: 🚗 Entregas · 📅 Agendar · 🧽 Preparação · Vendas · + Pedir carro. **Alerta** (selo vermelho
+  pulsando): Preparação = pronto_até vencido, acessório atrasado, conferir limpeza ou pendência; Agendar = entrega
+  hoje/amanhã ainda não liberada (`alertasTopo`).
+- Entregas → **✅ Entregues · foto e avaliação**: últimos 35 dias, foto enviada (`foto_enviada_em`) e avaliação
+  (`agradecimento_em`), filtro "Só pendentes".
+- **Onde está?** também acha carros **baixados e excluídos** (chassi, final ou placa — placa por parte com 4+ letras).
+
 ## Vendas (`vendas.html`, tabela `vendas`)
 - **Quem lança a venda na planilha é o gerente.** O robô nunca cria venda.
 - O mês da venda é a **competência** (não a data da venda). Ranking, metas e totais usam a competência.
@@ -111,7 +121,6 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 ## Próximos passos combinados
 - ⚠ **NÃO ESQUECER (gerente, 04/12)**: ligar o **seminovo da troca à venda** — a placa que o robô põe na planilha
   (`vendas.vu_troca` / `dealernet_pedidos.vu_placa`) puxa o seminovo; o vendedor confirma/informa na hora do agendamento.
-- Arrumar o painel do gerente (pedido em 04/12 — definir o que incomoda).
 - Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
 - Link de avaliação do Google na mensagem de agradecimento.
 - Após ~1 semana de teste: base dos vendedores (tabela de preços atualizada, comparativos com concorrentes,

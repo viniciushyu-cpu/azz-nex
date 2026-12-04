@@ -89,7 +89,8 @@
   if(t==='lista')corpo=telaLista();
   else if(t==='carro')corpo=telaCarro();
   else if(t==='agendar')corpo=telaAgendar();
-  box.innerHTML=`<div class="entTopo">${t==='lista'?`<button data-a="fechar" class="entVoltar">‹ Início</button>`:`<button data-a="lista" class="entVoltar">‹ Voltar</button>`}<b>${t==='agendar'?(tela.reagendar?'Reagendar':'Agendar entrega'):ehAlex()?'Preparação':'Entregas'}</b><button data-a="recarregar" class="entIcone" title="Atualizar">↻</button></div><div class="entCorpo">${carregando&&t==='lista'?'<p class="entMuted">Carregando…</p>':corpo}</div>`;
+  else if(t==='entregues')corpo=telaEntregues();
+  box.innerHTML=`<div class="entTopo">${t==='lista'?`<button data-a="fechar" class="entVoltar">‹ Início</button>`:`<button data-a="lista" class="entVoltar">‹ Voltar</button>`}<b>${t==='agendar'?(tela.reagendar?'Reagendar':'Agendar entrega'):t==='entregues'?'Entregues':ehAlex()?'Preparação':'Entregas'}</b><button data-a="recarregar" class="entIcone" title="Atualizar">↻</button></div><div class="entCorpo">${carregando&&t==='lista'?'<p class="entMuted">Carregando…</p>':corpo}</div>`;
   if(t==='carro')carregarFotos();
  }
  function cartao(e){
@@ -130,7 +131,7 @@
     ${prontos.length?`<h3 class="entSub">Prontos (${prontos.length})</h3>${prontos.map(cartao).join('')}`:''}`;
   }
   const porDia={};lista.forEach(e=>(porDia[e.dia]=porDia[e.dia]||[]).push(e));
-  return `${podeAgendar()?`<button class="entGrande azul" data-a="agendar">＋ Agendar entrega</button>`:''}${podeEncaixe()?`<button class="entGrande" data-a="bloquear" style="background:#fff!important;color:#b91c1c!important;border:2px solid #b91c1c!important">🔒 Bloquear horários</button>`:''}
+  return `${podeAgendar()?`<button class="entGrande azul" data-a="agendar">＋ Agendar entrega</button>`:''}${!ehAlex()?`<button class="entGrande" data-a="entregues" style="background:#effaf3!important;color:#166534!important;border:2px solid #16a34a!important">✅ Entregues · foto e avaliação</button>`:''}${podeEncaixe()?`<button class="entGrande" data-a="bloquear" style="background:#fff!important;color:#b91c1c!important;border:2px solid #b91c1c!important">🔒 Bloquear horários</button>`:''}
    ${alertas()}
    <h2 class="entTit">Quadro de entregas <span>${lista.length}</span></h2>
    ${Object.keys(porDia).sort().map(d=>`<div class="entQuadro"><div class="entQDia">${dataCurta(d)}${d===proxUtil(hojeISO())?' · amanhã':''}<small>${porDia[d].length} entrega${porDia[d].length>1?'s':''}</small></div>
@@ -138,6 +139,28 @@
      ${porDia[d].map(linhaQuadro).join('')}</div>`).join('')||'<p class="entVazio">Nenhuma entrega agendada.</p>'}
    ${ehGerente()?`<div class="entConfig"><button data-a="configZap">💬 Mensagem de agradecimento${cfg.google_link?'':' (falta o link do Google)'}</button></div>`:''}
    ${ehGerente()?`<div class="entConfig">Espaço entre entregas: <button data-a="espaco" data-v="60">1h</button><button data-a="espaco" data-v="90">1h30</button></div>`:''}`;
+ }
+ let entregues=null;
+ async function carregarEntregues(){
+  const desde=new Date(Date.now()-35*864e5).toISOString();
+  try{entregues=await chamar('/rest/v1/azz_entregas?select=id,cliente,modelo,cor,chassi,vendedor,telefone,dia,entregue_em,foto_momento,foto_enviada_em,agradecimento_em&etapa=eq.entregue&entregue_em=gte.'+encodeURIComponent(desde)+'&order=entregue_em.desc')||[];}
+  catch(e){entregues=[];aviso(e.message,'erro');}
+  if(tela.nome==='entregues')desenhar();
+ }
+ function telaEntregues(){
+  if(!entregues)return '<p class="entMuted">Carregando…</p>';
+  const ok=e=>!!e.foto_enviada_em, av=e=>!!e.agradecimento_em;
+  const pend=entregues.filter(e=>!ok(e)||!av(e));
+  const lst=tela.filtro==='pend'?pend:entregues;
+  const quando=x=>x?new Date(x).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  return `<p class="entMuted">Últimos 35 dias · ${entregues.length} entregue(s) · <b style="color:${pend.length?'#b91c1c':'#166534'}">${pend.length} com envio pendente</b></p>
+   <div style="display:flex;gap:8px;margin:6px 0 12px"><button class="entMini ${tela.filtro!=='pend'?'on':''}" data-a="entFiltro" data-f="todos">Todos</button><button class="entMini ${tela.filtro==='pend'?'on':''}" data-a="entFiltro" data-f="pend">Só pendentes</button></div>
+   ${lst.map(e=>`<div class="entCard ${ok(e)&&av(e)?'ok':'vermelho'}" style="cursor:default">
+     <div class="entLinha1"><b>${esc(e.cliente||'—')}</b><span class="entChip ${ok(e)&&av(e)?'pronto':'pendencia'}">${ok(e)&&av(e)?'✅ Tudo enviado':'⚠ Falta enviar'}</span></div>
+     <div class="entLinha2">${esc(e.modelo||'')} ${esc(e.cor||'')} · chassi <b>${esc(fim7(e.chassi))}</b> · ${esc(e.vendedor||'')}</div>
+     <div class="entLinha2">Entregue em <b>${quando(e.entregue_em)}</b></div>
+     <div class="entLinha3"><span>${e.foto_momento?(ok(e)?'📸 Foto enviada ✓ <small>'+quando(e.foto_enviada_em)+'</small>':'📸 <b style="color:#b91c1c">Foto NÃO enviada</b>'):'📸 <b style="color:#b91c1c">Sem foto</b>'}</span><span>${av(e)?'⭐ Avaliação enviada ✓ <small>'+quando(e.agradecimento_em)+'</small>':'⭐ <b style="color:#b91c1c">Avaliação NÃO enviada</b>'}</span></div>
+    </div>`).join('')||'<p class="entMuted">Nada aqui.</p>'}`;
  }
  function telaCarro(){
   const e=achar(tela.id);if(!e)return '<p class="entVazio">Entrega não encontrada.</p>';
@@ -295,6 +318,8 @@
   if(a==='fechar')return fechar();
   if(a==='lista'){tela={nome:'lista'};ag=null;return desenhar();}
   if(a==='recarregar')return carregar();
+  if(a==='entregues'){tela={nome:'entregues',filtro:'todos'};entregues=null;desenhar();carregarEntregues();return;}
+  if(a==='entFiltro'){tela.filtro=b.dataset.f;return desenhar();}
   if(a==='bloquear'){if(window.azzBloqueios)azzBloqueios.abrir();return;}
   if(a==='carro'){tela={nome:'carro',id:b.dataset.id};return desenhar();}
   if(a==='agendar'){novoAg();tela={nome:'agendar'};return desenhar();}
@@ -409,7 +434,7 @@
  let contagem=null,contagemEm=0,resumo=[];
  async function atualizarContagem(){
   if(Date.now()-contagemEm<60000&&contagem!==null)return;contagemEm=Date.now();
-  try{const r=await chamar('/rest/v1/azz_entregas?select=id,dia,hora,cliente,modelo,chassi,etapa,pronto_ate,emplacamento,acessorios,pendencia&etapa=in.(agendada,pendencia,pronto)&order=dia.asc,hora.asc');resumo=r||[];contagem=resumo.length;cardAgenda();painelInicio();}catch{}
+  try{const r=await chamar('/rest/v1/azz_entregas?select=id,dia,hora,cliente,modelo,chassi,etapa,pronto_ate,emplacamento,acessorios,pendencia,prep_ok_em,acess_ok_em,limpeza_rever&etapa=in.(agendada,pendencia,pronto)&order=dia.asc,hora.asc');resumo=r||[];contagem=resumo.length;cardAgenda();painelInicio();alertasTopo();}catch{}
  }
  function cardAgenda(){
   const c=document.querySelector('[data-dashboard-filter="agenda"]');if(!c)return;
@@ -441,7 +466,22 @@
   b.style.cssText='display:inline-flex;align-items:center;gap:8px;background:#0f9d6b';
   b.textContent=ehAlex()?'🧽 Preparação':'🚗 Entregas';b.onclick=()=>abrir();
   if(ehAlex()||papelTela()==='entregador'){b.style.cssText+=';width:100%;justify-content:center;font-size:18px;min-height:56px';topo.after(b);}
-  else alvo.prepend(b);
+  else{
+   alvo.prepend(b);
+   const mk=(id,txt,cor,fn)=>{const x=document.createElement('button');x.type='button';x.className='compactNew';x.dataset.entTopo=id;x.style.cssText='display:inline-flex;align-items:center;gap:8px;background:'+cor;x.innerHTML=txt;x.onclick=fn;return x;};
+   if(podeAgendar())b.after(mk('agenda','📅 Agendar','#7c3aed',()=>{abrir();novoAg();tela={nome:'agendar'};desenhar();}));
+   (topo.querySelector('[data-ent-topo="agenda"]')||b).after(mk('prep','🧽 Preparação','#0e7490',()=>abrir()));
+  }
+  alertasTopo();
+ }
+ function alertasTopo(){
+  const h=hojeISO(),am=new Date(Date.now()-3*3600e3+864e5).toISOString().slice(0,10);
+  const atrasoAcc=e=>(e.acessorios||[]).length&&!e.acess_ok_em&&window.azzAcessAtrasado&&azzAcessAtrasado(e.dia);
+  const prep=resumo.filter(e=>e.etapa!=='pronto'&&((e.pronto_ate&&e.pronto_ate<=h)||e.limpeza_rever||atrasoAcc(e)||e.etapa==='pendencia')).length;
+  const ag=resumo.filter(e=>e.etapa!=='pronto'&&(e.dia===h||e.dia===am)).length;
+  const marca=(sel,n,tit)=>{const x=document.querySelector('[data-ent-topo="'+sel+'"]');if(!x)return;x.querySelector('.azzBadge')?.remove();x.classList.toggle('alerta',n>0);x.title=n?tit:'';if(n){const s=document.createElement('span');s.className='azzBadge';s.textContent=n;x.appendChild(s);}};
+  marca('prep',prep,prep+' carro(s) com preparação/acessório atrasado ou pendência');
+  marca('agenda',ag,ag+' entrega(s) hoje/amanhã ainda não liberada(s)');
  }
  const sairAntes=window.logout;
  window.logout=async function(){fechar();lista=[];return sairAntes.apply(this,arguments);};
