@@ -133,6 +133,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **WhatsApp automático (segunda, 07/12)** — gerente escolheu a opção 2: chip novo + API oficial (Cloud API) com conta
   Meta Business criada pelo próprio gerente (sem CNPJ/verificação no começo; limite 250/dia basta). Levy marca Entregue →
   foto + mensagem + link da avaliação saem sozinhos. Gerente digita senha/código; depois pode migrar p/ conta do Grupo.
+- **Tela do vendedor (semana de 07/12, testar em dezembro)** — desenho aprovado: artifact "AZZ NEX · Tela do Vendedor
+  (rascunho)" (principal, comparativo, campanha, tabela, nota). Cada vendedor vê só as vendas dele. Pedidos do gerente (04/12):
+  - **Acessórios vendidos pela Cíntia**: no painel dela, "Acessório vendido" → nº do pedido + itens (clicar ou digitar) +
+    valor → soma na planilha do gerente e na do vendedor (hoje vendedor não sabe quanto vendeu).
+  - **Premiação Net Azzurra (dia 1 ao 30)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
+    marca se vendeu; opcional) e outros itens → relatório pronto para exportar/imprimir no fim do mês (hoje só chega dia 10).
 - Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
 - Link de avaliação do Google na mensagem de agradecimento.
 - Após ~1 semana de teste: base dos vendedores (tabela de preços atualizada, comparativos com concorrentes,
