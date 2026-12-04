@@ -98,6 +98,7 @@
    <div class="lvPasso ${telOk?'feito':''}"><h3>1. WhatsApp do cliente</h3>
     <div class="lvLinhaIn"><input class="lvInput" type="tel" inputmode="tel" data-campo="tel" placeholder="(21) 9 9999-9999" value="${esc(tela.tel??e.telefone??'')}"><button data-a="salvarTel">Salvar</button></div></div>
    <div class="lvPasso ${e.foto_momento?'feito':''}"><h3>2. Foto do cliente com o carro</h3>
+    <p class="lvDica">📸 Depois de entregar o manual e os documentos e tirar a capa: carro à mostra, <b>cliente na lateral</b> e o <b>laço no capô</b>.</p>
     ${tela.fotoUrl?`<img class="lvFoto" src="${esc(tela.fotoUrl)}" alt="Foto da entrega">`:''}
     <label class="lvFotoBt">📷 ${e.foto_momento?'Trocar a foto':'Tirar / anexar foto'}<input type="file" accept="image/*" capture="environment" data-campo="foto" hidden></label></div>
    <div class="lvPasso ${e.agradecimento_em?'feito':''}"><h3>3. Conferir a mensagem e enviar</h3>
@@ -234,6 +235,7 @@
  .lvEntregue{display:block;width:100%;min-height:58px;border:0;border-radius:14px;background:#0f9d6b;color:#fff;font-size:18px;font-weight:800;margin-top:14px}.lvEntregue.azulBt{background:#2f5fd0}.lvEntregue:disabled{opacity:.45}
  .lvSub{font-size:15px;margin:12px 0 6px}.lvChips{display:flex;flex-wrap:wrap;gap:6px}.lvChips button{border:1px solid #cfd7e6;background:#fff!important;color:#16233d!important;border-radius:10px;padding:10px 12px;font-weight:700;font-size:15px;min-width:64px}.lvChips button.on{background:#2f5fd0!important;color:#fff!important;border-color:#2f5fd0}
  .lvAlerta{color:#9a5b00;background:#fff5d6;border-radius:8px;padding:6px 8px;font-weight:700}.lvTagAcc{display:inline-flex;gap:4px;align-items:center;background:#e8eefc;border-radius:8px;padding:4px 8px;margin:4px 4px 0 0;font-weight:700}.lvTagAcc button{border:0;background:none;color:#c0392b;font-weight:800}
+ .lvDica{font-size:14px;color:#3b4a66;background:#fff;border-radius:8px;padding:6px 8px;margin:0 0 8px}
  .lvMuted{color:#6b7c93;font-size:14px}.lvAviso{position:sticky;top:6px;z-index:5;background:#16233d;color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-weight:700}`;
  function vigiar(){
   const box=document.getElementById('levyApp');
