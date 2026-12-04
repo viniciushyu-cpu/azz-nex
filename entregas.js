@@ -130,6 +130,8 @@
     ${fila.map(cartao).join('')||'<p class="entVazio">Nenhum carro para preparar agora. 👍</p>'}
     ${prontos.length?`<h3 class="entSub">Prontos (${prontos.length})</h3>${prontos.map(cartao).join('')}`:''}`;
   }
+  if(tela.filtro){const fl=lista.filter(e=>situacaoEnt(e)===tela.filtro);const nome={pronto:'✅ Prontos para entrega',aguardando:'⏳ Aguardando preparação/acessórios',atrasado:'⚠ Atrasados'}[tela.filtro];
+   return `<button class="entMini largo" data-a="semFiltro">‹ Ver todas as entregas</button><h2 class="entTit">${nome} <span>${fl.length}</span></h2>${fl.map(cartao).join('')||'<p class="entVazio">Nenhum carro aqui agora. 👍</p>'}`;}
   const porDia={};lista.forEach(e=>(porDia[e.dia]=porDia[e.dia]||[]).push(e));
   return `${podeAgendar()?`<button class="entGrande azul" data-a="agendar">＋ Agendar entrega</button>`:''}${!ehAlex()?`<button class="entGrande" data-a="entregues" style="background:#effaf3!important;color:#166534!important;border:2px solid #16a34a!important">✅ Entregues · foto e avaliação</button>`:''}${podeEncaixe()?`<button class="entGrande" data-a="bloquear" style="background:#fff!important;color:#b91c1c!important;border:2px solid #b91c1c!important">🔒 Bloquear horários</button>`:''}
    ${alertas()}
@@ -318,6 +320,7 @@
   if(a==='fechar')return fechar();
   if(a==='lista'){tela={nome:'lista'};ag=null;return desenhar();}
   if(a==='recarregar')return carregar();
+  if(a==='semFiltro'){tela={nome:'lista'};return desenhar();}
   if(a==='entregues'){tela={nome:'entregues',filtro:'todos'};entregues=null;desenhar();carregarEntregues();return;}
   if(a==='verFoto'){const x=(entregues||[]).find(y=>y.id===b.dataset.id);if(!x)return;
    let ov=document.getElementById('entFotoVer');if(!ov){ov=document.createElement('div');ov.id='entFotoVer';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px;overflow:auto';document.body.appendChild(ov);}
@@ -525,6 +528,21 @@
   ['1','agenda','prep','acess'].forEach(k=>{const x=barra.querySelector('[data-ent-topo="'+k+'"]');if(x)dir.appendChild(x);});
   const v=esq.querySelector('[data-vendas-topo]');if(v)esq.prepend(v);
  }
+ function situacaoEnt(e){
+  if(e.etapa==='pronto')return 'pronto';
+  const h=hojeISO();const accAtr=(e.acessorios||[]).length&&!e.acess_ok_em&&window.azzAcessAtrasado&&azzAcessAtrasado(e.dia);
+  if((e.pronto_ate&&e.pronto_ate<=h)||accAtr||e.etapa==='pendencia')return 'atrasado';
+  return 'aguardando';
+ }
+ function chipsEntrega(){
+  const n={pronto:0,aguardando:0,atrasado:0};resumo.forEach(e=>n[situacaoEnt(e)]++);
+  const box=document.querySelector('.estResumo');if(!box)return;
+  const def=[['pronto','Prontos p/ entrega','#dcfce7','#166534'],['aguardando','Aguardando preparação','#fff4d6','#8a5a00'],['atrasado','Atrasados','#fdecec','#b91c1c']];
+  def.forEach(([k,txt,bg,cor])=>{let c=box.querySelector('[data-chip-ent="'+k+'"]');
+   if(!c){c=document.createElement('span');c.className='estChip';c.dataset.chipEnt=k;c.setAttribute('role','button');c.tabIndex=0;c.title='Ver quais carros';c.style.cssText='cursor:pointer;background:'+bg+';color:'+cor+';font-weight:700';
+    const abrirF=ev=>{ev.stopPropagation();ev.preventDefault();abrir();tela={nome:'lista',filtro:k};desenhar();};c.addEventListener('click',abrirF);c.addEventListener('keydown',ev=>{if(ev.key==='Enter')abrirF(ev);});box.appendChild(c);}
+   c.innerHTML='<b style="color:'+cor+'">'+n[k]+'</b> '+txt;c.hidden=(k==='atrasado'&&!n[k]);});
+ }
  function alertasTopo(){
   const h=hojeISO(),am=new Date(Date.now()-3*3600e3+864e5).toISOString().slice(0,10);
   const atrasoAcc=e=>(e.acessorios||[]).length&&!e.acess_ok_em&&window.azzAcessAtrasado&&azzAcessAtrasado(e.dia);
@@ -532,6 +550,7 @@
   const ag=resumo.filter(e=>e.etapa!=='pronto'&&(e.dia===h||e.dia===am)).length;
   const marca=(sel,n,tit)=>{const x=document.querySelector('[data-ent-topo="'+sel+'"]');if(!x)return;x.querySelector('.azzBadge')?.remove();x.classList.toggle('alerta',n>0);x.title=n?tit:'';if(n){const s=document.createElement('span');s.className='azzBadge';s.textContent=n;x.appendChild(s);}};
   marca('prep',prep,prep+' carro(s) com preparação/acessório atrasado ou pendência');
+  chipsEntrega();
   marca('agenda',ag,ag+' entrega(s) hoje/amanhã ainda não liberada(s)');
   const ac=resumo.filter(e=>atrasoAcc(e)).length;marca('acess',ac,ac+' carro(s) com acessório atrasado');
  }
