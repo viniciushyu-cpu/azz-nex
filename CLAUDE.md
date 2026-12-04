@@ -88,3 +88,6 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Após ~1 semana de teste: base dos vendedores (tabela de preços atualizada, comparativos com concorrentes,
   argumentos de ADAS e acessórios).
 - Fluxo do seminovo da troca (rastreador, laudo, NF de transferência, saída para galpão/Campo Grande).
+- Ideias anotadas (gerente): **QR Code do cartão "Bem-vindo"** → página "Seu Renault" com vídeos do modelo,
+  como agendar revisão, contatos; **caixa "Momento Especial"** da chave (planificada, abre em cruz/quadro,
+  agradecimento do Grupo Azzurra) — briefing para gráfica feito em 03/12.
