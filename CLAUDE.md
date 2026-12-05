@@ -181,8 +181,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   via postMessage `azz-troca-receber`), 📅 Entregas agendadas (dia/hora + etapas 1-4), 🚗 Na loja · agendar, 🚚 Vindo do
   galpão, ⏳ Aguardando faturar (RPC `azz_vendedor_painel`). `vendedor.js` só abre o Vendas (`AzzVendas.abrir`).
   **Topo do vendedor (05/12)**: "Olá, <nome>" + resumo do mês escolhido (vendidos, faturados, posição no ranking) + atalhos
-  (Tabela de preços, Site da loja; Campanha, Comparativo, Lançar pelo pedido marcados "em breve"; 💰 Minha premiação funciona).
-  **Só no mês atual**: ⚡ Suas prioridades (leads no bolsão, troca a receber, entregas hoje/amanhã, carros na loja sem
+  (Tabela de preços, 💰 Minha premiação, 💡 Oportunidades — abrem só ao tocar; Campanha, Comparativo, Lançar pelo pedido marcados "em breve"; 💰 Minha premiação funciona).
+  **🌐 Site da loja** fica na barra de sistemas do topo (junto de Holmes, Syonet, Dealernet…). **Só no mês atual**: ⚡ Prioridades numa linha só (leads no bolsão, troca a receber, entregas hoje/amanhã, carros na loja sem
   agenda, aguardando faturar; "leads atrasados" em breve) + 💡 Oportunidades (revisão de amanhã, passantes, insucesso —
   em breve) + botões de acompanhamento. Em outro mês: só os números daquele mês (aviso "você está vendo <mês>").
   Meta: "N faturados · Meta X · 🎉 Parabéns! Passou Y da meta" (gerente e vendedor).

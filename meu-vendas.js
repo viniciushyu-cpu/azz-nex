@@ -6,7 +6,7 @@
 (()=>{
  const MEU=()=>papel()==='vendedor';
  const sa=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
- let NOMES=new Set(),LOJA=null,ACOMP=null,aberto='',premAberto=false,FAIXAS=null;
+ let NOMES=new Set(),LOJA=null,ACOMP=null,aberto='',premAberto=false,oporAberto=false,FAIXAS=null;
  const EMPLAC={2000:350,1700:250,1400:75};
  const brl=n=>'R$ '+(+n||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
  async function faixas(){if(!FAIXAS){try{FAIXAS=(await api('vendas_premiacao_faixas?select=carros,seguros,premio&order=premio.asc'))||[];}catch{FAIXAS=[];}}return FAIXAS;}
@@ -128,6 +128,7 @@
   if(!box){box=document.createElement('section');box.id='acomp';document.querySelector('main').prepend(box);
    box.addEventListener('click',async ev=>{
     if(ev.target.closest('[data-prem]')){premAberto=!premAberto;desenharAcomp();return;}
+    if(ev.target.closest('[data-opor]')){oporAberto=!oporAberto;desenharAcomp();return;}
     const pm=ev.target.closest('[data-pm]');if(pm){const v=VENDAS.find(x=>x.id===pm.dataset.id);if(!v)return;const campo=pm.dataset.pm==='seguro'?'seguro_em':'egvn_em';pm.disabled=true;
      try{const r=await api('rpc/azz_vendas_premiacao_marcar',{method:'POST',body:{p_venda:v.id,p_item:pm.dataset.pm,p_marcar:!v[campo]}});v.seguro_em=r.seguro_em;v.egvn_em=r.egvn_em;}catch(e){aviso('Não salvou: '+e.message,true);}desenharAcomp();return;}
     const t=ev.target.closest('[data-ac]');if(t){aberto=aberto===t.dataset.ac?'':t.dataset.ac;desenharAcomp();return;}
@@ -141,14 +142,14 @@
   const ola=`<div class="vhOla"><div><h2>Olá, ${esc(nome)} 👋</h2><p>${esc(labelMonth(month))}: <b>${dm.vendidos||0}</b> vendidos · <b>${dm.faturados||0}</b> faturados${pos?` · <b>${pos}º</b> no ranking da loja`:''}</p></div>
    <div class="vhFerr">
     <button class="vhF" onclick="document.getElementById('btnTabelaPrecos')?.click()">🖨 Tabela de preços</button>
-    <a class="vhF" href="https://www.azzurrarenault.com.br/azzurra-renault-caxias" target="_blank" rel="noopener">🌐 Site da loja</a>
     <span class="vhF breve" title="Combinado — em construção">📣 Campanha do mês <i>em breve</i></span>
     <span class="vhF breve" title="Combinado — em construção">⚖️ Comparativo <i>em breve</i></span>
     <span class="vhF breve" title="Combinado — em construção">📝 Lançar venda pelo pedido <i>em breve</i></span>
     <button class="vhF ${premAberto?'on':''}" data-prem="1">💰 Minha premiação</button>
+    <button class="vhF ${oporAberto?'on':''}" data-opor="1">💡 Oportunidades</button>
    </div></div>`;
   if(!noAtual){
-   box.innerHTML=ola+(premAberto?painelPremiacao():'')+`<p class="vhMes">Você está vendo <b>${esc(labelMonth(month))}</b> — os números abaixo são desse mês. Suas prioridades e o acompanhamento dos carros aparecem no mês atual (${esc(labelMonth(mesAtual))}).</p>`;
+   box.innerHTML=ola+(premAberto?painelPremiacao():'')+(oporAberto?'<div class="vhPainel"><p class="sub">Oportunidades aparecem no mês atual.</p></div>':'')+`<p class="vhMes">Você está vendo <b>${esc(labelMonth(month))}</b> — os números abaixo são desse mês. Suas prioridades e o acompanhamento dos carros aparecem no mês atual (${esc(labelMonth(mesAtual))}).</p>`;
    return;
   }
   const C=Object.fromEntries(g.map(x=>[x[0],x[3]]));
@@ -161,13 +162,12 @@
   if(entHoje.length)pri.push(['roxo',`📅 <b>${entHoje.length}</b> entrega${entHoje.length>1?'s':''} hoje/amanhã: ${entHoje.map(x=>esc(tit(x.cliente).split(' ')[0])+' '+esc(x.entrega.hora||'')).join(', ')}`,`<button class="vhBt" data-ac="agenda">Ver</button>`]);
   if((C.loja||[]).length)pri.push(['verde',`🚗 <b>${C.loja.length}</b> carro${C.loja.length>1?'s':''} na loja sem entrega marcada`,`<button class="vhBt" data-ac="loja">Agendar</button>`]);
   if((C.vnf||[]).length)pri.push(['marrom',`⏳ <b>${C.vnf.length}</b> venda${C.vnf.length>1?'s':''} aguardando faturar`,`<button class="vhBt" data-ac="vnf">Ver</button>`]);
-  const prioridades=`<div class="vhPainel"><h3>⚡ Suas prioridades</h3>${!ACOMP?'<p class="sub">Carregando…</p>':pri.length?pri.map(([c,t,b])=>`<div class="vhPri ${c}"><span>${t}</span>${b}</div>`).join(''):'<p class="vhOk">✅ Tudo em dia por aqui.</p>'}
-   <div class="vhPri breve"><span>⏰ Leads atrasados e pendentes no Syonet</span><i>em breve</i></div></div>`;
-  const oport=`<div class="vhPainel"><h3>💡 Oportunidades <small>(opcional — pega quem quiser)</small></h3>
+  const prioridades=`<div class="vhLinhaPri"><b>⚡ Prioridades:</b>${!ACOMP?' <span class="sub">carregando…</span>':pri.length?pri.map(([c,t,b])=>`<span class="vhPri ${c}"><span>${t}</span>${b}</span>`).join(''):' <span class="vhOk">✅ Tudo em dia</span>'}</div>`;
+  const oport=`<div class="vhPainel oportBox"><h3>💡 Oportunidades <small>(opcional — pega quem quiser)</small></h3>
    <div class="vhPri breve"><span>🔧 Clientes com revisão amanhã na oficina — oferecer avaliação do carro para troca</span><i>em breve</i></div>
    <div class="vhPri breve"><span>🚶 Passantes que não fecharam (registro da recepção) — contato em 24 h / 48 h</span><i>em breve</i></div>
    <div class="vhPri breve"><span>♻️ Leads em "Insucesso" para tentar recuperar</span><i>em breve</i></div></div>`;
-  box.innerHTML=ola+(premAberto?painelPremiacao():'')+`<div class="vhGrade">${prioridades}${oport}</div>`+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
+  box.innerHTML=ola+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
    ${sel?`<div class="acLista" style="--c:${sel[4]}"><h3>${sel[1]} ${sel[2]}</h3>${sel[3].length?sel[3].map(x=>item(sel[0],x)).join(''):'<p class="sub">Nada aqui agora.</p>'}</div>`:''}${ACOMP?.erro?`<p class="sub">Acompanhamento: ${esc(ACOMP.erro)}</p>`:''}`;
  }
  window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.tipo==='azz-atualizar'&&MEU())carregarAcomp();});
@@ -183,6 +183,7 @@
  .vhPri.breve{opacity:.6;border-style:dashed;border-left-style:solid}
  .vhBt{border:0;border-radius:9px;background:#16324f;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:7px 12px;cursor:pointer;text-decoration:none;white-space:nowrap}
  .vhOk{margin:4px 0;color:#166534;font-weight:700}
+ .vhLinhaPri{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.vhLinhaPri .vhPri{margin:0;padding:5px 6px 5px 10px;display:inline-flex}.vhLinhaPri .vhBt{padding:5px 10px}.oportBox{margin-bottom:12px}
  .vhF.on{background:#16324f;color:#fff}.pmPainel{margin-bottom:12px;border:2px solid #16a34a}
  .pmResumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:4px 0 8px}.pmResumo>div{background:#f8fafc;border-radius:10px;padding:8px 10px;display:grid}.pmResumo b{font-size:20px;color:#16324f}.pmResumo small{color:#5b6b82;font-weight:600}
  .pmResumo .pmTotal{background:#16a34a}.pmResumo .pmTotal b,.pmResumo .pmTotal small{color:#fff}
