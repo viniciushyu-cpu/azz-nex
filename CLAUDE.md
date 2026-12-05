@@ -192,7 +192,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   - **Vendedor lança venda só pelo nº do pedido** (pedido que o gerente já aprovou no Dealernet) → entra direto; o robô completa.
   - **Valores da premiação (gerente, 04/12)**: EGVN R$ 150 · carro na troca R$ 200 · emplacamento pelo valor cobrado:
     2.000 → R$ 350 · 1.700 → R$ 250 · 1.400 → R$ 75 · 1.100 e 850 → R$ 0 (cortesia). **Só conta venda faturada no mês
-    (data da nota, do dia 1 ao último dia do mês: 28, 30 ou 31).** Regra por quantidade de vendas e nº de seguros: gerente manda depois.
+    (data da nota, do dia 1 ao último dia do mês: 28, 30 ou 31).** **Prêmio da meta (carros + seguros, gerente 05/12)** — tabela `vendas_premiacao_faixas`:
+    6 carros + 1 seguro → R$ 800 · 8 + 2 → R$ 1.000 · 10 + 3 → R$ 1.200 · 11 + 3 → R$ 1.400 · 12 + 4 → R$ 1.500 ·
+    14 + 5 → R$ 1.600. Vale a maior faixa em que **as duas** condições batem (carros faturados no mês + seguros lançados).
   - **Acessórios vendidos pela Cíntia**: no painel dela, "Acessório vendido" → nº do pedido + itens (clicar ou digitar) +
     valor → soma na planilha do gerente e na do vendedor (hoje vendedor não sabe quanto vendeu).
   - **Premiação Net Azzurra (mês cheio, dia 1 ao último dia)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
