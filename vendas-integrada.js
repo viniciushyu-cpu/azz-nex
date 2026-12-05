@@ -3,7 +3,7 @@
 'use strict';
 (function(){
  /* Vendas abre pelo painel central (Início). */
- const VENDAS_URL=(location.protocol==='file:'?'../AZZ-NEX-Vendas-Piloto.html':'vendas.html')+'?embed=1';
+ const VENDAS_URL=(location.protocol==='file:'?'../AZZ-NEX-Vendas-Piloto.html':'vendas.html')+'?embed=1&t='+Math.floor(Date.now()/600000);   // muda a cada 10 min: o Vendas dentro do painel nunca fica preso numa versão velha
  const PODE_VER_VENDAS=['gerente'];
  let vendasAberto=false,frame=null,box=null;
 
