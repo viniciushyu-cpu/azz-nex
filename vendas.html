@@ -398,9 +398,9 @@ function renderGoal(m){
   const today=new Date(); const isCurrent=today.toISOString().slice(0,7)===month;
   const dleft=isCurrent?daysIn(month)-today.getDate():0;
   card.innerHTML=`<div><div class="label">Meta do mês</div>
-    <div class="big" style="margin-top:8px">${done}<span style="margin-left:8px;letter-spacing:0">de ${g||"—"} faturados</span></div>${m.refat?`<div style="font-size:13px;color:#ffb877;margin-top:2px">inclui ${m.refat} REFAT (faturado pela fábrica)</div>`:""}
+    <div class="big" style="margin-top:8px">${done}<span style="margin-left:8px;letter-spacing:0">faturados</span></div><div style="font-size:15px;color:#c8d3e1;margin-top:2px">Meta <b style="color:#fff">${g||"—"}</b></div>${m.refat?`<div style="font-size:13px;color:#ffb877;margin-top:2px">inclui ${m.refat} REFAT (faturado pela fábrica)</div>`:""}
     <div class="bar"><i style="width:${p}%"></i><i class="fr" style="width:${pa}%"></i></div>
-    <div style="font-size:13px;color:#c8d3e1">${g?(done>=g?"Meta batida! 🎉":`Faltam <b style="color:#fff">${g-done}</b> faturados · ${p}% da meta`+(isCurrent?` · ${dleft} dias restantes`:"")):"Defina a meta para acompanhar o progresso."}<br><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#2ecc8f;margin-right:5px"></span>Faturado <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#ffcc33;margin:0 5px 0 10px"></span>${aguard} vendidos a faturar</div></div>
+    <div style="font-size:13px;color:#c8d3e1">${g?(done>g?`🎉 <b style="color:#fff">Parabéns! Passou ${done-g} da meta</b>`:done===g?"🎉 <b style=\"color:#fff\">Meta batida!</b>":`Faltam <b style="color:#fff">${g-done}</b> faturados · ${p}% da meta`+(isCurrent?` · ${dleft} dias restantes`:"")):"Defina a meta para acompanhar o progresso."}<br><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#2ecc8f;margin-right:5px"></span>Faturado <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#ffcc33;margin:0 5px 0 10px"></span>${aguard} vendidos a faturar</div></div>
     <form class="no-print" id="goalForm"><input type="number" min="1" step="1" placeholder="Meta" value="${g||""}" aria-label="Meta do mês em carros"><button class="btn accent">Salvar meta</button></form>`;
   $("goalForm").onsubmit=async e=>{e.preventDefault(); const v=+e.target.querySelector("input").value; if(!(v>0)) return;
     try{ await api("vendas_metas?on_conflict=competencia",{method:"POST",body:{competencia:month,meta:v},prefer:"resolution=merge-duplicates,return=minimal"}); METAS[month]=v; renderGoal(m); renderPace(); aviso("Meta salva para toda a equipe."); }
@@ -1027,6 +1027,6 @@ function confirmar(titulo,texto){ return new Promise(res=>{ $("confTitulo").text
 boot();
 </script>
 <div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><input type="file" id="roboNotasVU" multiple accept="application/pdf" title="Receptor de notas de transferência do seminovo"><span id="roboNotasVUStatus"></span><input type="file" id="roboOS" multiple accept="application/pdf" title="Receptor de OS de acessórios"><textarea id="roboOSTexto" title="Solicitações das OS"></textarea><span id="roboOSStatus"></span><span id="roboNotasStatus"></span></div>
-<script src="meu-vendas.js?v=20261205-ag"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261205-a"></script><script src="premios.js?v=20261205-a"></script>
+<script src="meu-vendas.js?v=20261205-home"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261205-a"></script><script src="premios.js?v=20261205-a"></script>
 </body>
 </html>

@@ -180,6 +180,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   acompanhamento** que abrem a lista completa ao tocar: 🔁 Carro da troca (Receber → abre o recebimento rápido no AZZ NEX
   via postMessage `azz-troca-receber`), 📅 Entregas agendadas (dia/hora + etapas 1-4), 🚗 Na loja · agendar, 🚚 Vindo do
   galpão, ⏳ Aguardando faturar (RPC `azz_vendedor_painel`). `vendedor.js` só abre o Vendas (`AzzVendas.abrir`).
+  **Topo do vendedor (05/12)**: "Olá, <nome>" + resumo do mês escolhido (vendidos, faturados, posição no ranking) + atalhos
+  (Tabela de preços, Site da loja; Campanha, Comparativo, Lançar pelo pedido, Minha premiação marcados "em breve").
+  **Só no mês atual**: ⚡ Suas prioridades (leads no bolsão, troca a receber, entregas hoje/amanhã, carros na loja sem
+  agenda, aguardando faturar; "leads atrasados" em breve) + 💡 Oportunidades (revisão de amanhã, passantes, insucesso —
+  em breve) + botões de acompanhamento. Em outro mês: só os números daquele mês (aviso "você está vendo <mês>").
+  Meta: "N faturados · Meta X · 🎉 Parabéns! Passou Y da meta" (gerente e vendedor).
   Ajustar no dia a dia. Falta (do desenho):
 - **Tela do vendedor (semana de 07/12, testar em dezembro)** — desenho aprovado: artifact "AZZ NEX · Tela do Vendedor
   (rascunho)" (principal, comparativo, campanha, tabela, nota). Cada vendedor vê só as vendas dele. Pedidos do gerente (04/12):
