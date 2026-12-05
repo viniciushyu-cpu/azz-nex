@@ -3,6 +3,14 @@
 Leia este arquivo antes de mexer em qualquer coisa. Ele resume as regras que o gerente (Vinicius) definiu.
 **Este repositório é público: nunca coloque aqui senhas, chaves secretas, e-mails ou dados de clientes.**
 
+## ⚠️ Antes de publicar QUALQUER mudança (regra do gerente, 05/12: "toda hora volta problema já corrigido")
+1. `git pull` antes de mexer (outras sessões também mexem nos mesmos arquivos) e **mexer só no que foi pedido**.
+2. `./checar.sh` → tem que dar **TUDO OK** (confere scripts, telas rápidas, regras já combinadas e sintaxe).
+3. No banco: `select * from azz_conferir_sistema();` → **todas as linhas ok = true**. Corrigiu algo novo e importante?
+   acrescente uma linha nessa função **e** no `checar.sh`.
+4. **Nunca** testar com `begin … rollback` no MESMO `execute_sql` em que se muda uma função: o rollback desfaz a mudança
+   (foi assim que a correção da Fernanda e o bloqueio do Allan voltaram atrás). Mudar numa chamada, testar em outra.
+
 ## O que é
 Sistema operacional da loja Renault Azzurra Caxias. O **AZZ NEX — Renault Caxias** (painel piloto) é o site principal; o
 módulo **Vendas** e os próximos módulos ficam dentro dele. Prioridade: simples e prático ("se complicar, o operacional não faz")
@@ -35,6 +43,9 @@ e **nunca quebrar o que a equipe já usa**.
 Pedido ao galpão → Alex recebe (foto do chassi) → **complemento automático** → estoque → agendar entrega →
 preparação (Alex) → entrega (Levy) → baixa no estoque.
 
+- **Pedidos ao galpão rápido (05/12)** — `pedir-rapido.js` substitui o formulário longo: chassi (7) → modelo (família →
+  versão em botões) → cor (botões) → origem (botões) → 📦 Pedir (`operacional.criarPedido`); embaixo só os "a caminho".
+  A lista completa antiga (editar classificação) fica num link no fim.
 - **Receber 0 km rápido (05/12, pedido do gerente)** — `receber-rapido.js` substitui o formulário da aba Receber:
   toca no carro da fila → BRES → 📷 foto do chassi → ✅ Sem avaria / ⚠️ Tem avaria (texto + foto) → ✅ Recebido
   (mesmo caminho: `operacional.enviarFoto` + `operacional.receber`). Seminovo cadastrado à mão: link "formulário antigo".
@@ -189,6 +200,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   agenda, aguardando faturar; "leads atrasados" em breve) + 💡 Oportunidades (revisão de amanhã, passantes, insucesso —
   em breve) + botões de acompanhamento. Em outro mês: só os números daquele mês (aviso "você está vendo <mês>").
   Meta: "N faturados · Meta X · 🎉 Parabéns! Passou Y da meta" (gerente e vendedor).
+  **Numeração própria (05/12)**: na planilha do vendedor o Nº é 1, 2, 3… só dele (o Nº da loja fica no "title").
+  Abas "Minhas vendas/Meu painel" fecham Premiação/Oportunidades. Desafio "bateu 4"/"ganhou" tem botão **OK, obrigado!**
+  (guarda no aparelho por semana) e para de piscar.
   **Prioridade HOMES (05/12)**: venda VNF (competência ≥ 2026-12) sem HOMES marcado (nem aguardando nem aprovado) entra como
   "📂 N vendas para abrir processo no HOMES"; passou **48 h da data da venda** (pedido tirado) → faixa vermelha piscando
   "🚨 N há mais de 48 h sem processo no HOMES" e na lista "abra o processo HOJE". Some quando o gerente marca o HOMES.

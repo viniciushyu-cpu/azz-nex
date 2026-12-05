@@ -1,0 +1,25 @@
+#!/bin/sh
+# AZZ NEX · conferência antes de publicar (evita que coisas já corrigidas voltem).
+# Uso: ./checar.sh   → tudo "ok" = pode publicar. No banco: select * from azz_conferir_sistema();  (todas ok = true)
+falha=0
+tem(){ if grep -q -- "$2" "$1"; then echo "ok    $3"; else echo "FALHA $3  ($1 sem: $2)"; falha=1; fi; }
+tem painel.html 'receber-rapido.js'  'Receber 0 km rápido (botões)'
+tem painel.html 'pedir-rapido.js'    'Pedidos ao galpão rápido (botões)'
+tem painel.html 'leads.js'           'Faixa de leads do Syonet'
+tem painel.html 'troca.js'           'Carro da troca (recebimento rápido + rastreador)'
+tem painel.html 'localizar.js'       'Onde está? + botão 👥 Equipe e senhas'
+tem painel.html 'equipe.js'          'Equipe e senhas'
+tem vendas.html 'meu-vendas.js'      'Tela do vendedor'
+tem vendas.html 'roleta.js'          'Desafio da semana / Roleta'
+tem vendas.html 'premios.js'         'Prêmios da diretoria'
+tem vendas.html 'premiacao-net.js'   'Premiação Net Azzurra'
+tem vendas.html 'Parabéns! Passou'   'Meta "N faturados · Meta X · passou Y"'
+tem vendas.html 'class="bonuscol"'   'Bônus escondido do vendedor'
+tem vendas.html 'Site da loja'       'Botão Site da loja na barra'
+tem receber-rapido.js "seminovo_troca\"],#tabs button\[onclick\*=\"'allan'\"\]" 'Menus Seminovo troca e Allan D-1 escondidos'
+tem localizar.js 'alvo===topo'       'Busca "Onde está?" com a barra nova'
+tem vigia-syonet.js 'syonet'         'Vigia só liga na aba do Syonet'
+tem meu-vendas.js 'data-dsfok'       'Botão OK no "bateu 4 carros"'
+tem meu-vendas.js 'Nº na planilha da loja' 'Numeração 1, 2, 3 do vendedor'
+for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
+[ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }

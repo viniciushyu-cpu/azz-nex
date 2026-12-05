@@ -30,8 +30,10 @@
    const vend=(VENDEDORES||[]).find(x=>NOMES.has(sa(x.nome)))?.nome||eu;
    R.giro(sem.ini,vend).then(g=>{GIRO=g;desenharAcomp();});}
   const icones='🍺 🛢️ 🧊 🔊 🎧 🔋 💸 🥩';
-  if(GIRO)return `<div class="dsf ganhou">🎁 Você girou a roleta desta semana e ganhou: <b>${esc(GIRO.premio)}</b>! Parabéns!</div>`;
-  if(falta===0)return `<div class="dsf pisca verde">🎉 <b>BATEU ${R.META} CARROS NA SEMANA!</b> Você ganhou o direito de <b>girar a roleta</b> — chama o Vinicius! <span>${icones}</span></div>`;
+  const chave='azz-desafio-ok-'+sem.ini+'-'+(GIRO?'girou':'bateu');let visto=false;try{visto=localStorage.getItem(chave)==='1';}catch{}
+  const okBt=`<button class="dsfOk" data-dsfok="${chave}">OK, obrigado!</button>`;
+  if(GIRO)return visto?'':`<div class="dsf ganhou">🎁 Parabéns! Você girou a roleta desta semana e ganhou: <b>${esc(GIRO.premio)}</b>! ${okBt}</div>`;
+  if(falta===0)return visto?`<div class="dsf mini">🎉 Meta da semana batida (${n}/${R.META}) — roleta liberada!</div>`:`<div class="dsf pisca verde">🎉 <b>PARABÉNS, VOCÊ GANHOU!</b> Bateu a meta de ${R.META} carros na semana e pode <b>girar a roleta</b> — chama o Vinicius! ${okBt}</div>`;
   if(falta===1)return `<div class="dsf pisca">🔥 <b>FALTA 1 CARRO</b> pra você girar a roleta! Você já tem ${n}/${R.META} nesta semana (${sem.rot}). <span>${icones}</span></div>`;
   return `<div class="dsf">🎰 <b>Desafio da semana:</b> ${n}/${R.META} carros (${sem.rot}) — falta${falta>1?'m':''} <b>${falta}</b> pra girar a roleta! <span>${icones}</span></div>`;
  }
@@ -95,8 +97,10 @@
   document.documentElement.classList.add('azzVend');   // Bônus é interno do gerente: some para o vendedor
   $('planTitle').textContent='Minhas vendas · '+labelMonth(month);
   $('planBody').querySelectorAll('tr.vaga').forEach(t=>t.remove());
+  {let i=0;$('planBody').querySelectorAll('tr[data-id]').forEach(tr=>{const td=tr.querySelector('td.num');if(td){i++;td.title='Nº na planilha da loja: '+td.textContent.trim();td.textContent=i;}});}   // 1, 2, 3… só dele
   if(!$('planBody').children.length)$('planBody').innerHTML='<tr><td colspan="17" class="vazio">Nenhuma venda sua neste mês ainda. Bora vender! 🚀</td></tr>';
  };
+ document.addEventListener('click',ev=>{const t=ev.target.closest('nav.tabs button');if(!t||!MEU())return;if(premAberto||oporAberto){premAberto=false;oporAberto=false;desenharAcomp();}});
  const roboOrig=renderRobo;
  renderRobo=function(){if(MEU()){$('robo').hidden=true;return;}return roboOrig.apply(this,arguments);};
  const allOrig=renderAll;
@@ -148,6 +152,7 @@
   let box=$('acomp');
   if(!box){box=document.createElement('section');box.id='acomp';document.querySelector('main').prepend(box);
    box.addEventListener('click',async ev=>{
+    const dk=ev.target.closest('[data-dsfok]');if(dk){try{localStorage.setItem(dk.dataset.dsfok,'1');}catch{}desenharAcomp();return;}
     if(ev.target.closest('[data-prem]')){premAberto=!premAberto;desenharAcomp();return;}
     if(ev.target.closest('[data-opor]')){oporAberto=!oporAberto;desenharAcomp();return;}
     const pm=ev.target.closest('[data-pm]');if(pm){const v=VENDAS.find(x=>x.id===pm.dataset.id);if(!v)return;const campo=pm.dataset.pm==='seguro'?'seguro_em':'egvn_em';pm.disabled=true;
@@ -206,6 +211,7 @@
  .vhOk{margin:4px 0;color:#166534;font-weight:700}
  html.azzVend th.c-b,html.azzVend td.bonuscol{display:none}
  .dsf{background:linear-gradient(90deg,#16324f,#2758df);color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px}.dsf span{float:right;letter-spacing:2px}
+ .dsfOk{float:right;border:0;border-radius:9px;background:#fff;color:#166534;font:inherit;font-weight:900;padding:5px 12px;cursor:pointer;margin-left:10px}.dsf.mini{background:#dcfce7;color:#166534;padding:6px 12px;font-size:13px}
  .dsf.pisca{background:linear-gradient(90deg,#b91c1c,#f59e0b);animation:dsfP 1s infinite}.dsf.verde{background:linear-gradient(90deg,#166534,#16a34a)}.dsf.ganhou{background:linear-gradient(90deg,#b45309,#f59e0b)}
  @keyframes dsfP{50%{filter:brightness(1.25);transform:scale(1.01)}}
  .vhPri.forte{background:#dc2626!important;color:#fff;animation:hmP 1.2s infinite}.vhPri.forte .vhBt{background:#fff;color:#b91c1c}@keyframes hmP{50%{background:#b91c1c}}
