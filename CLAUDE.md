@@ -157,7 +157,13 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Tela da Recepção (Giovana)** — pedido do gerente (04/12): ela envia todo dia os **faturados e pedidos** (o sistema já
   tem os dados: gerar o relatório pronto), registra o **fluxo de passantes** e as **ligações**. **Lembrete de passante que
   não fechou**: registra nome, telefone e vendedor que atendeu → **24 h**: vendedor deve ter feito contato; **48 h**:
-  ligação perguntando se dá para fazer algo para fechar e o que achou da negociação (confirmar quem faz a de 48 h).
+  ligação perguntando se dá para fazer algo para fechar e o que achou da negociação. **Quem faz o contato é o vendedor**
+  (tem o termômetro da venda) — a Giovana só registra.
+- **Oportunidades (vitrine opcional, sem cobrança)** — ideia do gerente (04/12): clientes que já passam pela loja viram
+  chances de venda. Ex.: **agendados de revisão** do dia seguinte (chega todo dia por e-mail numa planilha) → aparecem numa
+  lista "Oportunidades" na tela dos vendedores, cada um **pega se quiser** e manda mensagem pronta (avaliação do carro
+  para troca + bônus/preços do mês); passantes que não fecharam também. Gerente vê quem pegou e quem não pega (para
+  conversar com quem está abaixo do número). Cuidado LGPD: mensagem de oferta só para quem é cliente/autorizou contato.
 - Revisar painéis do Allan e do Alex.
 - Link de avaliação do Google na mensagem de agradecimento.
 - Após ~1 semana de teste: base dos vendedores (tabela de preços atualizada, comparativos com concorrentes,
