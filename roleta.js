@@ -42,7 +42,7 @@
   const d=document.getElementById('dlgRoleta');if(!d)return;const s=semana(off);const pl=placar();
   d.innerHTML=`<div class="dlg-head"><h2>🎰 Roleta da sorte · semana ${s.rot}</h2><span><button class="mini" data-rl="ant">◀ semana</button> <button class="mini" data-rl="prox" ${off>=0?'disabled':''}>semana ▶</button> <button class="mini" data-rlx>Fechar</button></span></div>
   <div class="rlCorpo"><div class="rlEsq">
-   <p class="sub">Quem vende <b>${META} carros</b> na semana (segunda a sábado, pela data do pedido tirado) gira a roleta 1 vez.</p>
+   <p class="sub">Quem vende <b>${META} carros</b> na semana (segunda a sábado, pela data do pedido tirado) gira a roleta 1 vez. <b>Não acumula</b>: zera toda segunda.</p>
    ${pl.map(r=>{const ok=r.n>=META;return `<div class="rlVend ${ok?'ok':''} ${sel===r.nome?'sel':''}"><div><b>${esc(r.nome)}</b> <span class="rlN">${r.n}/${META}</span>${r.giro?`<br><small>🎁 Ganhou: <b>${esc(r.giro.premio)}</b></small>`:ok?'<br><small>✅ Pode girar!</small>':`<br><small>falta${META-r.n>1?'m':''} ${META-r.n}</small>`}</div>
     ${ok&&!r.giro?`<button class="btn primary" data-rl="escolher" data-v="${esc(r.nome)}">${sel===r.nome?'Selecionado':'Girar'}</button>`:r.giro?`<button class="mini" data-rl="desfazer" data-v="${esc(r.nome)}" title="Apagar o giro (ex.: teste)">desfazer</button>`:''}</div>`;}).join('')}
    <p class="sub" style="margin-top:10px">Prêmios: ${PREMIOS.map(esc).join(' · ')}. O <b>Kit churrasco</b> está em só 1 das 12 fatias.</p>
