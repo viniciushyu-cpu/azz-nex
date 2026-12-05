@@ -84,7 +84,18 @@
   girando=true;{const svg=document.querySelector('#dlgRoleta .rlRoda');if(svg)svg.style.transform=`rotate(${ang}deg)`;const bt=document.querySelector('#dlgRoleta .rlGirar');if(bt){bt.disabled=true;bt.textContent='Girando…';}}
   try{await api('azz_roleta_giros',{method:'POST',body:{semana:s.ini,vendedor:quem,premio},prefer:'return=minimal'});}
   catch(err){girando=false;aviso('Não salvou o giro: '+err.message,true);await carregar();return pintar();}
-  setTimeout(async()=>{girando=false;await carregar();const r=document.getElementById('rlRes');if(r){r.innerHTML=`🎉 <b>${esc(quem)}</b> ganhou<br><span>${esc(premio)}</span>`;r.classList.add('on');}const g=document.querySelector('#dlgRoleta .rlGirar');if(g){g.textContent='✅ Prêmio registrado';g.disabled=true;}const v=document.querySelector('#dlgRoleta .rlVoltar');if(v)v.disabled=false;},5200);
+  setTimeout(async()=>{girando=false;await carregar();const r=document.getElementById('rlRes');if(r){r.innerHTML=`🎉 <b>PARABÉNS, ${esc(quem)}!</b><br>Você ganhou<br><span>${esc(premio)}</span>`;r.classList.add('on');}confete();const g=document.querySelector('#dlgRoleta .rlGirar');if(g){g.textContent='✅ Prêmio registrado';g.disabled=true;}const v=document.querySelector('#dlgRoleta .rlVoltar');if(v)v.disabled=false;},5200);
+ }
+ function confete(){
+  const d=document.getElementById('dlgRoleta');if(!d)return;
+  const c=document.createElement('canvas');c.className='rlConfete';d.appendChild(c);
+  const W=c.width=d.clientWidth,H=c.height=d.clientHeight,x=c.getContext('2d');
+  const cores=['#f59e0b','#dc2626','#16a34a','#2758df','#7c3aed','#facc15','#ec4899','#ffffff'];
+  const ps=[];const solta=(n,ox)=>{for(let i=0;i<n;i++)ps.push({x:ox??Math.random()*W,y:ox==null?-20-Math.random()*H*0.3:H*0.55,vx:(Math.random()-0.5)*(ox==null?3:14),vy:ox==null?2+Math.random()*3:-(8+Math.random()*10),r:4+Math.random()*6,a:Math.random()*6.28,va:(Math.random()-0.5)*0.3,c:cores[i%cores.length],f:Math.random()<0.5});};
+  solta(160);solta(90,W*0.15);solta(90,W*0.85);setTimeout(()=>{solta(140);solta(80,W*0.5);},1200);
+  const fim=Date.now()+7000;
+  (function q(){x.clearRect(0,0,W,H);for(const p of ps){p.vy+=0.12;p.vx*=0.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;if(p.f)x.fillRect(-p.r,-p.r/2,p.r*2,p.r);else{x.beginPath();x.arc(0,0,p.r/1.6,0,6.28);x.fill();}x.restore();}
+   if(Date.now()<fim)requestAnimationFrame(q);else c.remove();})();
  }
  function botao(){
   const l=document.getElementById('btnLancar');if(!l)return;
@@ -108,6 +119,8 @@
  .rlTela .rlRoda{width:min(62vh,86vw)}.rlTela .rlSeta{font-size:48px;margin-bottom:-18px}
  .rlTela .rlGirar{width:min(420px,86vw);font-size:26px;padding:16px}.rlTela .rlRes{color:#16324f;font-size:22px;min-width:min(420px,86vw)}
  .rlVoltar{position:absolute;top:14px;left:14px}
+ .rlConfete{position:absolute;inset:0;pointer-events:none;z-index:5}
+ .rlTela .rlRes.on{font-size:26px;line-height:1.3}.rlTela .rlRes.on span{font-size:40px}
  @keyframes rlPop{0%{transform:scale(.6)}80%{transform:scale(1.08)}100%{transform:scale(1)}}`;
  document.head.appendChild(st);
 })();
