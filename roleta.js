@@ -1,5 +1,5 @@
 /* AZZ NEX · Vendas · 🎰 Desafio da semana + Roleta da sorte (05/12, ideia do gerente).
-   Vendeu 4 carros na semana (segunda a domingo, pela data da venda) → ganha o direito de girar a roleta na tela do gerente.
+   Vendeu 4 carros na semana (segunda a sábado, pela data do pedido tirado) → ganha o direito de girar a roleta na tela do gerente.
    Roleta: 12 fatias — Kit churrasco só em 1 fatia; os outros brindes nas demais. Resultado fica em azz_roleta_giros
    (1 giro por vendedor por semana). Vendedor vê o "faltam X carros para girar a roleta" piscando na tela dele. */
 'use strict';
@@ -12,7 +12,7 @@
  const sa=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
  function segunda(base){const d=new Date(base||Date.now());d.setHours(12,0,0,0);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d;}
- function semana(offset){const s=segunda();s.setDate(s.getDate()+7*(offset||0));const f=new Date(s);f.setDate(f.getDate()+6);return {ini:iso(s),fim:iso(f),rot:`${iso(s).slice(8,10)}/${iso(s).slice(5,7)} a ${iso(f).slice(8,10)}/${iso(f).slice(5,7)}`};}
+ function semana(offset){const s=segunda();s.setDate(s.getDate()+7*(offset||0));const f=new Date(s);f.setDate(f.getDate()+5);return {ini:iso(s),fim:iso(f),rot:`${iso(s).slice(8,10)}/${iso(s).slice(5,7)} a ${iso(f).slice(8,10)}/${iso(f).slice(5,7)}`};}
  const dataVenda=v=>String(v.data_venda||v.criado_em||'').slice(0,10);
  const daSemana=(v,s)=>!v.cancelada_em&&dataVenda(v)>=s.ini&&dataVenda(v)<=s.fim;
  window.AzzRoleta={META,PREMIOS,semana,daSemana,
@@ -42,7 +42,7 @@
   const d=document.getElementById('dlgRoleta');if(!d)return;const s=semana(off);const pl=placar();
   d.innerHTML=`<div class="dlg-head"><h2>🎰 Roleta da sorte · semana ${s.rot}</h2><span><button class="mini" data-rl="ant">◀ semana</button> <button class="mini" data-rl="prox" ${off>=0?'disabled':''}>semana ▶</button> <button class="mini" data-rlx>Fechar</button></span></div>
   <div class="rlCorpo"><div class="rlEsq">
-   <p class="sub">Quem vende <b>${META} carros</b> na semana (segunda a domingo, pela data da venda) gira a roleta 1 vez.</p>
+   <p class="sub">Quem vende <b>${META} carros</b> na semana (segunda a sábado, pela data do pedido tirado) gira a roleta 1 vez.</p>
    ${pl.map(r=>{const ok=r.n>=META;return `<div class="rlVend ${ok?'ok':''} ${sel===r.nome?'sel':''}"><div><b>${esc(r.nome)}</b> <span class="rlN">${r.n}/${META}</span>${r.giro?`<br><small>🎁 Ganhou: <b>${esc(r.giro.premio)}</b></small>`:ok?'<br><small>✅ Pode girar!</small>':`<br><small>falta${META-r.n>1?'m':''} ${META-r.n}</small>`}</div>
     ${ok&&!r.giro?`<button class="btn primary" data-rl="escolher" data-v="${esc(r.nome)}">${sel===r.nome?'Selecionado':'Girar'}</button>`:r.giro?`<button class="mini" data-rl="desfazer" data-v="${esc(r.nome)}" title="Apagar o giro (ex.: teste)">desfazer</button>`:''}</div>`;}).join('')}
    <p class="sub" style="margin-top:10px">Prêmios: ${PREMIOS.map(esc).join(' · ')}. O <b>Kit churrasco</b> está em só 1 das 12 fatias.</p>

@@ -202,8 +202,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     (`nf_emissao`; REFAT pela competência); vendedor marca **Seguro** (o corretor avisa) e **EGVN** em cada venda
     (`vendas.seguro_em/egvn_em`, RPC `azz_vendas_premiacao_marcar` — só nas vendas dele; gerente também). Mostra faixa,
     EGVN ×150, troca ×200, emplacamento, total e "falta X para a próxima faixa". VNF já pode marcar seguro.
-  - ✅ **🎰 Desafio da semana + Roleta (05/12)** — `roleta.js`: vendeu **4 carros na semana** (seg a dom, pela data da
-    venda) → gira a roleta 1 vez, **na tela do gerente** (botão 🎰 Roleta no Vendas; escolhe a semana, vendedor que bateu,
+  - ✅ **🎰 Desafio da semana + Roleta (05/12)** — `roleta.js`: vendeu **4 carros na semana** (**segunda a sábado**, pela data do
+    pedido tirado = `data_venda`) → gira a roleta 1 vez, **na tela do gerente** (botão 🎰 Roleta no Vendas; escolhe a semana, vendedor que bateu,
     GIRAR com animação). 12 fatias: Pack Heineken, Barril de chopp Heineken, Garrafa térmica, Caixinha de som, Headphone,
     Power bank, PIX R$ 100 na hora e **Kit churrasco em só 1 fatia**. Resultado em `azz_roleta_giros` (1 por vendedor por
     semana; gerente pode desfazer). Tela do vendedor: faixa "Desafio da semana N/4", **"FALTA 1 CARRO" piscando**, "BATEU 4"
