@@ -28,7 +28,7 @@
  function html(){
   const g=[...(dados.galpao||[])].sort((a,b)=>b.dias-a.dias),t=[...(dados.troca||[])].sort((a,b)=>b.dias-a.dias);
   const lg=c=>`<div class="arLinha"><div><b>${esc(c.chassi)}</b> · ${esc(c.modelo||'')}${c.cor?' · '+esc(c.cor):''}${c.cliente?`<br><small>${esc(c.cliente)}</small>`:''}</div>${selo(c.dias,'pedido ')}</div>`;
-  const lt=c=>`<div class="arLinha"><div><b>${esc(c.placa)}</b>${c.modelo&&!/^a informar$/i.test(c.modelo)?' · '+esc(c.modelo):''}<br><small>${esc(c.cliente||'')}${c.vendedor?' · <b>'+esc(c.vendedor)+'</b>':''}</small></div><div class="arDir">${selo(c.dias,'vendido ')}<button type="button" class="arBtn" data-ar-troca="${esc(c.placa)}">Receber</button></div></div>`;
+  const lt=c=>`<div class="arLinha"><div><b>${esc(c.placa)}</b><br><small>${esc(c.cliente||'')}${c.modelo&&!/^a informar$/i.test(c.modelo)?' · <b class="arMod">'+esc(c.modelo)+'</b>':''}${c.vendedor?' · <b>'+esc(c.vendedor)+'</b>':''}</small></div><div class="arDir">${selo(c.dias,'vendido ')}<button type="button" class="arBtn" data-ar-troca="${esc(c.placa)}">Receber</button></div></div>`;
   return bloco('🚚 Galpão a receber','0 km pedido ao galpão · quem recebe: Alex',g,lg,'Nenhum carro a caminho do galpão.','arG')+
          bloco('🔁 Troca a receber','Seminovo da troca · quem recebe e dá baixa: o vendedor',t,lt,'Nenhum carro da troca aguardando.','arT');
  }
@@ -44,7 +44,7 @@
   '.arTit{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:17px;font-weight:800}.arTit b{font-size:20px}.arAtras{background:#fdecec;color:#b91c1c;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px}'+
   '.arSub{display:block;color:#6b7a90;margin:2px 0 6px}.arLinha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef1f5}.arLinha small{color:#5b6b80}'+
   '.arDir{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.arSelo{border-radius:999px;padding:4px 10px;font-size:13px;font-weight:800;white-space:nowrap}'+
-  '.arBtn{border:0;background:#f59e0b;color:#fff;font-weight:800;border-radius:10px;padding:7px 12px;cursor:pointer}.arVazio{color:#6b7a90;margin:8px 0 0}';
+  '.arBtn{border:0;background:#f59e0b;color:#fff;font-weight:800;border-radius:10px;padding:7px 12px;cursor:pointer}.arMod{color:#1f3b73}.arVazio{color:#6b7a90;margin:8px 0 0}';
   document.head.appendChild(c);}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-ar-troca]');if(b){e.preventDefault();window.AzzTroca?.receber(b.dataset.arTroca);}});
  window.addEventListener('azz-troca-recebida',()=>setTimeout(buscar,800));
