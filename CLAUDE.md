@@ -181,7 +181,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   via postMessage `azz-troca-receber`), 📅 Entregas agendadas (dia/hora + etapas 1-4), 🚗 Na loja · agendar, 🚚 Vindo do
   galpão, ⏳ Aguardando faturar (RPC `azz_vendedor_painel`). `vendedor.js` só abre o Vendas (`AzzVendas.abrir`).
   **Topo do vendedor (05/12)**: "Olá, <nome>" + resumo do mês escolhido (vendidos, faturados, posição no ranking) + atalhos
-  (Tabela de preços, Site da loja; Campanha, Comparativo, Lançar pelo pedido, Minha premiação marcados "em breve").
+  (Tabela de preços, Site da loja; Campanha, Comparativo, Lançar pelo pedido marcados "em breve"; 💰 Minha premiação funciona).
   **Só no mês atual**: ⚡ Suas prioridades (leads no bolsão, troca a receber, entregas hoje/amanhã, carros na loja sem
   agenda, aguardando faturar; "leads atrasados" em breve) + 💡 Oportunidades (revisão de amanhã, passantes, insucesso —
   em breve) + botões de acompanhamento. Em outro mês: só os números daquele mês (aviso "você está vendo <mês>").
@@ -195,6 +195,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     (data da nota, do dia 1 ao último dia do mês: 28, 30 ou 31).** **Prêmio da meta (carros + seguros, gerente 05/12)** — tabela `vendas_premiacao_faixas`:
     6 carros + 1 seguro → R$ 800 · 8 + 2 → R$ 1.000 · 10 + 3 → R$ 1.200 · 11 + 3 → R$ 1.400 · 12 + 4 → R$ 1.500 ·
     14 + 5 → R$ 1.600. Vale a maior faixa em que **as duas** condições batem (carros faturados no mês + seguros lançados).
+    ✅ **💰 Minha premiação (05/12)** na tela do vendedor (`meu-vendas.js`): carros = vendas FAT/REFAT com **nota no mês**
+    (`nf_emissao`; REFAT pela competência); vendedor marca **Seguro** (o corretor avisa) e **EGVN** em cada venda
+    (`vendas.seguro_em/egvn_em`, RPC `azz_vendas_premiacao_marcar` — só nas vendas dele; gerente também). Mostra faixa,
+    EGVN ×150, troca ×200, emplacamento, total e "falta X para a próxima faixa". VNF já pode marcar seguro.
   - **Acessórios vendidos pela Cíntia**: no painel dela, "Acessório vendido" → nº do pedido + itens (clicar ou digitar) +
     valor → soma na planilha do gerente e na do vendedor (hoje vendedor não sabe quanto vendeu).
   - **Premiação Net Azzurra (mês cheio, dia 1 ao último dia)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
