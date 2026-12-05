@@ -186,6 +186,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   agenda, aguardando faturar; "leads atrasados" em breve) + 💡 Oportunidades (revisão de amanhã, passantes, insucesso —
   em breve) + botões de acompanhamento. Em outro mês: só os números daquele mês (aviso "você está vendo <mês>").
   Meta: "N faturados · Meta X · 🎉 Parabéns! Passou Y da meta" (gerente e vendedor).
+  **Prioridade HOMES (05/12)**: venda VNF (competência ≥ 2026-12) sem HOMES marcado (nem aguardando nem aprovado) entra como
+  "📂 N vendas para abrir processo no HOMES"; passou **48 h da data da venda** (pedido tirado) → faixa vermelha piscando
+  "🚨 N há mais de 48 h sem processo no HOMES" e na lista "abra o processo HOJE". Some quando o gerente marca o HOMES.
   Ajustar no dia a dia. Falta (do desenho):
 - **Tela do vendedor (semana de 07/12, testar em dezembro)** — desenho aprovado: artifact "AZZ NEX · Tela do Vendedor
   (rascunho)" (principal, comparativo, campanha, tabela, nota). Cada vendedor vê só as vendas dele. Pedidos do gerente (04/12):

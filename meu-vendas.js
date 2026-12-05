@@ -105,6 +105,11 @@
   }catch(e){ACOMP={erro:e.message,carros:[],trocas:[]};}
   desenharAcomp();
  }
+ const diasDesde=d=>d?Math.floor((Date.now()-new Date(String(d).length===10?d+'T12:00:00':d))/864e5):0;
+ function semHomes(){
+  return VENDAS.filter(v=>!v.cancelada_em&&v.situacao==='VNF'&&!v.holmes_em&&!v.holmes_ok_em&&String(v.competencia||'')>='2026-12')
+   .map(v=>({...v,_dias:diasDesde(v.data_venda||v.criado_em)})).sort((a,b)=>b._dias-a._dias);
+ }
  function grupos(){
   const c=(ACOMP?.carros||[]).filter(x=>!x.saida&&!(x.entrega&&x.entrega.entregue));
   return [
@@ -112,11 +117,13 @@
    ['agenda','📅','Entregas agendadas',c.filter(x=>x.entrega).sort((a,b)=>(a.entrega.dia+a.entrega.hora).localeCompare(b.entrega.dia+b.entrega.hora)),'#7c3aed'],
    ['loja','🚗','Na loja · agendar',c.filter(x=>x.na_loja&&!x.entrega),'#16a34a'],
    ['vindo','🚚','Vindo do galpão',c.filter(x=>!x.na_loja),'#0e7490'],
+   ['homes','📂','Abrir processo no HOMES',semHomes(),'#b91c1c'],
    ['vnf','⏳','Aguardando faturar',c.filter(x=>!['FAT','REFAT'].includes(String(x.situacao).toUpperCase())),'#92400e']
   ];
  }
  function etapas(e){const p=[['1',true],['2',!e.tem_acess||e.acess],['3',e.prep],['4',e.entregue]];return p.map(([n,ok])=>`<span style="display:inline-block;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800;background:${ok?'#16a34a':'#e2aa34'}">${n}</span>`).join(' ')+` <small style="color:#5b6b82">${e.etapa==='pronto'?'Liberado':!e.prep?'Aguardando preparação':e.tem_acess&&!e.acess?'Falta acessório':'Em andamento'}</small>`;}
  function item(k,x){
+  if(k==='homes'){const atr=x._dias>=2;return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · tirado ${x._dias===0?'hoje':x._dias===1?'ontem':'há '+x._dias+' dias'}</small></div>${atr?'<span class="hmAtr">🚨 +48 h · abra o processo HOJE</span>':'<span class="hmOk">⏳ dentro das 48 h</span>'}</div>`;}
   if(k==='troca')return `<div class="acItem"><div><b>${esc(x.placa)}</b> · ${esc(x.cliente||'')} · pedido ${esc(x.pedido||'')}</div><button class="btn primary" data-troca="${esc(x.placa)}">Receber e conferir</button></div>`;
   const e=x.entrega;
   const ag=k==='loja'&&x.veiculo_id?`<button class="btn primary" data-agendar="${esc(x.veiculo_id)}" data-ch="${esc(x.chassi||'')}" data-mod="${esc(x.modelo||'')}">📅 Agendar entrega</button>`:'';
@@ -160,13 +167,14 @@
   if((C.troca||[]).length)pri.push(['laranja',`🔁 <b>${C.troca.length}</b> carro${C.troca.length>1?'s':''} da troca para receber`,`<button class="vhBt" data-ac="troca">Ver</button>`]);
   if(entHoje.length)pri.push(['roxo',`📅 <b>${entHoje.length}</b> entrega${entHoje.length>1?'s':''} hoje/amanhã: ${entHoje.map(x=>esc(tit(x.cliente).split(' ')[0])+' '+esc(x.entrega.hora||'')).join(', ')}`,`<button class="vhBt" data-ac="agenda">Ver</button>`]);
   if((C.loja||[]).length)pri.push(['verde',`🚗 <b>${C.loja.length}</b> carro${C.loja.length>1?'s':''} na loja sem entrega marcada`,`<button class="vhBt" data-ac="loja">Agendar</button>`]);
+  {const h=C.homes||[],atr=h.filter(x=>x._dias>=2);if(h.length)pri.push([atr.length?'vermelho forte':'laranja',atr.length?`🚨 <b>${atr.length}</b> venda${atr.length>1?'s':''} há <b>mais de 48 h</b> sem processo no HOMES${h.length>atr.length?` (+${h.length-atr.length} no prazo)`:''}`:`📂 <b>${h.length}</b> venda${h.length>1?'s':''} para abrir processo no HOMES`,`<button class="vhBt" data-ac="homes">Ver</button>`]);}
   if((C.vnf||[]).length)pri.push(['marrom',`⏳ <b>${C.vnf.length}</b> venda${C.vnf.length>1?'s':''} aguardando faturar`,`<button class="vhBt" data-ac="vnf">Ver</button>`]);
   const prioridades=`<div class="vhLinhaPri"><b>⚡ Prioridades:</b>${!ACOMP?' <span class="sub">carregando…</span>':pri.length?pri.map(([c,t,b])=>`<span class="vhPri ${c}"><span>${t}</span>${b}</span>`).join(''):' <span class="vhOk">✅ Tudo em dia</span>'}</div>`;
   const oport=`<div class="vhPainel oportBox"><h3>💡 Oportunidades <small>(opcional — pega quem quiser)</small></h3>
    <div class="vhPri breve"><span>🔧 Clientes com revisão amanhã na oficina — oferecer avaliação do carro para troca</span><i>em breve</i></div>
    <div class="vhPri breve"><span>🚶 Passantes que não fecharam (registro da recepção) — contato em 24 h / 48 h</span><i>em breve</i></div>
    <div class="vhPri breve"><span>♻️ Leads em "Insucesso" para tentar recuperar</span><i>em breve</i></div></div>`;
-  box.innerHTML=ola+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
+  box.innerHTML=ola+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.filter(x=>x[0]!=='homes').map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
    ${sel?`<div class="acLista" style="--c:${sel[4]}"><h3>${sel[1]} ${sel[2]}</h3>${sel[3].length?sel[3].map(x=>item(sel[0],x)).join(''):'<p class="sub">Nada aqui agora.</p>'}</div>`:''}${ACOMP?.erro?`<p class="sub">Acompanhamento: ${esc(ACOMP.erro)}</p>`:''}`;
  }
  window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.tipo==='azz-atualizar'&&MEU())carregarAcomp();});
@@ -182,6 +190,8 @@
  .vhPri.breve{opacity:.6;border-style:dashed;border-left-style:solid}
  .vhBt{border:0;border-radius:9px;background:#16324f;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:7px 12px;cursor:pointer;text-decoration:none;white-space:nowrap}
  .vhOk{margin:4px 0;color:#166534;font-weight:700}
+ .vhPri.forte{background:#dc2626!important;color:#fff;animation:hmP 1.2s infinite}.vhPri.forte .vhBt{background:#fff;color:#b91c1c}@keyframes hmP{50%{background:#b91c1c}}
+ .hmAtr{background:#dc2626;color:#fff;border-radius:8px;padding:4px 9px;font-weight:800;font-size:12px}.hmOk{background:#fff4d6;color:#8a5a00;border-radius:8px;padding:4px 9px;font-weight:700;font-size:12px}
  .vhLinhaPri{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.vhLinhaPri .vhPri{margin:0;padding:5px 6px 5px 10px;display:inline-flex}.vhLinhaPri .vhBt{padding:5px 10px}.oportBox{margin-bottom:12px}
  .vhF.on{background:#16324f;color:#fff}.pmPainel{margin-bottom:12px;border:2px solid #16a34a}
  .pmResumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:4px 0 8px}.pmResumo>div{background:#f8fafc;border-radius:10px;padding:8px 10px;display:grid}.pmResumo b{font-size:20px;color:#16324f}.pmResumo small{color:#5b6b82;font-weight:600}
