@@ -141,12 +141,13 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   2º toque quando o Holmes **aprova** → "✅ Holmes aprovado" (verde, `vendas.holmes_ok_em`, vendedor também vê); 3º toque desmarca (pede confirmação).
   Some quando a venda fatura. Com Vendas aberto dentro do painel, o menu lateral encolhe para ícones (abre no mouse).
 
-- **🏆 Carros com prêmio** (`premios.js`, só gerente; bônus da diretoria): coluna Bônus mostra selo 🔴 A lançar → toque →
-  🟡 Solicitado (lançado no HOMES) → toque → 🟢 Pago (antigo "Lançado" aparece amarelo). Botão **🏆 Prêmios** no topo: marcar
-  carro (pedido/chassi/cliente + valor + obs), anexar **pedido** e **nota** em PDF (a NF do robô entra sozinha), ver/imprimir/salvar.
-  Campos `vendas.bonus_status/bonus_valor/bonus_obs/bonus_pedido_storage/bonus_nf_storage`; arquivos em `azz-nex-vendas-notas/premios/<id>/`.
-  **Conta a partir de 30/11/2026** (data da venda) ou quando tem valor lançado; o "bônus" antigo da planilha (A lançar/Lançado de
-  meses anteriores) fica só como texto cinza, fora dos prêmios e dos totais.
+- **🏆 Carros com prêmio** (`premios.js`, só gerente; prêmio da diretoria): campos **próprios** `vendas.premio_status`
+  (A lançar → Solicitado → Pago) / `premio_valor` / `premio_obs` / `premio_pedido_storage` / `premio_nf_storage`.
+  Selo 🏆 na coluna **Sit.** (abaixo do VNF/FAT): 🔴 A lançar → toque → 🟡 Solicitado (lançado no HOMES) → toque → 🟢 Pago;
+  📎 abre pedido e nota. Botão **🏆 Prêmios** no topo: marcar carro (pedido/chassi/cliente + valor + obs), anexar PDFs.
+  Arquivos em `azz-nex-vendas-notas/premios/<id>/`.
+- **Bônus** (coluna Bônus, `bonus_status`) é **interno do gerente** e **não tem nada a ver com prêmio**: não mexer, não
+  incluir em prêmio/premiação; **escondido dos vendedores** (coluna e card "Bônus pendentes").
 
 - **🖨 Tabela de preços** (`tabela-precos.js`, botão no topo do Vendas): o gerente envia o `.xlsx` (📤 Atualizar
   tabela) → vira `vendas_tabela_precos` (vale a última). Colunas **CUSTO e LUCRO nunca são guardadas nem impressas**.

@@ -119,7 +119,7 @@ table.plan th{position:sticky;top:0;background:#16283f;color:#fff;text-align:lef
 table.plan td{padding:5px;border-bottom:1px solid var(--grid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.plan td.wrap{white-space:normal;line-height:1.25}
 table.plan tr.fat td{background:#bce8cb;color:#124a28}table.plan tr.fat:hover td{background:#a9dfba}table.plan td.acoes{overflow:visible}.mini.mover{font-weight:700;white-space:nowrap}table.plan tbody tr[data-id]{cursor:pointer}.robo{border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.45}.robo.ok{background:#e3f7ee;border:1px solid #9edbbd;color:#0b5c3b}.robo.alerta{background:#fff4d6;border:1px solid #f1d58a;color:#5c4100}table.plan tr.vaga td{color:var(--ink-3);cursor:pointer;height:28px}table.plan tr.vaga:hover td{background:#eef5ff}
-.c-n{width:30px}.c-s{width:96px}.c-nf{width:38px}.c-a{width:70px}.c-p{width:58px}.c-v{width:72px}.c-d{width:46px}.c-ch{width:64px}.c-cor{width:58px}.c-val{width:80px}.c-em{width:74px}.c-ac{width:70px}.cort{margin-left:3px;background:#e8eefc;color:#2a4a8a;border-radius:4px;padding:0 3px;font-size:10px;font-weight:800}.c-ip{width:40px}.c-b{width:104px}.c-cli{width:16%}.c-mod{width:11%}.c-vu{width:9%}
+.c-n{width:30px}.c-s{width:96px}.c-nf{width:38px}.c-a{width:70px}.c-p{width:58px}.c-v{width:72px}.c-d{width:46px}.c-ch{width:64px}.c-cor{width:58px}.c-val{width:80px}.c-em{width:74px}.c-ac{width:70px}.cort{margin-left:3px;background:#e8eefc;color:#2a4a8a;border-radius:4px;padding:0 3px;font-size:10px;font-weight:800}.c-ip{width:40px}.c-b{width:68px}.c-cli{width:16%}.c-mod{width:12%}.c-vu{width:9%}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}.seg button{border:0;background:#fff;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:#16283f;color:#fff}
 table.plan tr:hover td{background:#f6f9fd}
 table.plan td.num{text-align:right;font-variant-numeric:tabular-nums}
@@ -374,7 +374,7 @@ function renderPainel(){
     {label:"Carros na troca",value:m.troca,share:pct(m.troca,m.vendidos)},
     {label:"Emplacamentos",value:m.emplacados,share:pct(m.emplacados,m.vendidos)},
     {label:"Acessórios vendidos",value:m.acessorio?brl(m.acessorio):"R$ 0",note:`${m.acessorioQtd||0} carros · cortesia ${brl(m.cortesia||0)} (${m.cortesiaQtd||0}) não conta`},
-    {label:"Bônus pendentes",value:m.bonusPendentes,note:"A lançar ou solicitados"},
+    ...(papel()==="vendedor"?[]:[{label:"Bônus pendentes",value:m.bonusPendentes,note:"A lançar ou solicitados"}]),
     {label:"Ticket médio",value:ticket?brl(ticket):"—",note:vals.length+" vendas com valor"}
   ];
   $("kpis").innerHTML=kp.map(k=>{
@@ -901,12 +901,12 @@ function renderPlanilha(){
     const conferir=v.extras&&v.extras._conferir?` <span class="flag" title="${esc(v.extras._conferir)}">!</span>`:"";
     return `<tr data-id="${v.id}" class="${sit==="REFAT"?"refat":fat?"fat":""}">
       <td class="num">${esc(v.numero??"")}</td>
-      <td class="sitcel"><span class="chip ${sit.toLowerCase()}">${sit}</span>${sit==="VNF"?(papel()==="gerente"?`<button class="holmes ${v.holmes_ok_em?"ok":v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_ok_em?"Aprovado no HOMES em "+fmtData(v.holmes_ok_em)+" · clique para desmarcar":v.holmes_em?"Enviado em "+fmtData(v.holmes_em)+" · clique quando o HOMES APROVAR":"Clique quando subir os documentos no HOMES"}">${v.holmes_ok_em?"✅ HOMES aprovado":v.holmes_em?"⏳ Aguard. aprovação HOMES":"HOMES"}</button>`:(v.holmes_ok_em?`<span class="holmes ok" title="Aprovado no HOMES em ${fmtData(v.holmes_ok_em)}">✅ HOMES aprovado</span>`:v.holmes_em?`<span class="holmes on" title="Documentos enviados ao HOMES em ${fmtData(v.holmes_em)}">✓ HOMES enviado</span>`:"")):""}</td>
+      <td class="sitcel"><span class="chip ${sit.toLowerCase()}">${sit}</span>${sit==="VNF"?(papel()==="gerente"?`<button class="holmes ${v.holmes_ok_em?"ok":v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_ok_em?"Aprovado no HOMES em "+fmtData(v.holmes_ok_em)+" · clique para desmarcar":v.holmes_em?"Enviado em "+fmtData(v.holmes_em)+" · clique quando o HOMES APROVAR":"Clique quando subir os documentos no HOMES"}">${v.holmes_ok_em?"✅ HOMES aprovado":v.holmes_em?"⏳ Aguard. aprovação HOMES":"HOMES"}</button>`:(v.holmes_ok_em?`<span class="holmes ok" title="Aprovado no HOMES em ${fmtData(v.holmes_ok_em)}">✅ HOMES aprovado</span>`:v.holmes_em?`<span class="holmes on" title="Documentos enviados ao HOMES em ${fmtData(v.holmes_em)}">✓ HOMES enviado</span>`:"")):""}${window.azzPremioCell?azzPremioCell(v):""}</td>
       <td>${nota}</td>
       <td>${esc(v.pedido||"")}${conferir}</td><td>${esc(v.vendedor||"")}</td><td title="${fmtData(v.data_venda)}">${fmtData(v.data_venda).slice(0,5)}</td>
       <td class="cli" title="${esc(v.cliente||"")}">${esc(v.cliente||"")}</td><td class="wrap">${esc(v.modelo||"")}</td><td>${esc(v.chassi||"")}</td><td title="${esc(v.cor||"")}">${esc(v.cor||"")}</td>
       <td class="num">${brl2(v.valor)}</td><td class="wrap">${esc(v.vu_troca||"")}</td><td class="num">${brl2(v.valor_emplacamento)}</td><td class="num" title="${v.valor_acessorio_cortesia?"Cortesia: "+brl2(v.valor_acessorio_cortesia):""}">${brl2(v.valor_acessorio)}${v.valor_acessorio_cortesia?`<small class="cort">C</small>`:""}</td>
-      <td title="${esc(v.ipva||"")}">${esc(v.ipva||"")}</td><td class="bonuscel" title="${esc(v.bonus_status||"")}">${window.azzPremioCell?azzPremioCell(v):esc(v.bonus_status||"")}</td>
+      <td title="${esc(v.ipva||"")}">${esc(v.ipva||"")}</td><td class="bonuscol" title="${esc(v.bonus_status||"")}">${esc(v.bonus_status||"")}</td>
       <td class="acoes">${pode&&!fat?`<button class="mini mover" data-acao="mover" title="Passar para ${labelMonth(nextMonth(v.competencia))}">➡️ ${labelMonth(nextMonth(v.competencia)).slice(0,3)}</button>`:""}</td></tr>`;
   }).join("")+(!q&&!filtroSit?(()=>{ const usados=new Set(tot.map(v=>v.numero)); let out=""; for(let i=1;i<=40;i++){ if(usados.has(i)) continue; out+=`<tr class="vaga" data-num="${i}"><td class="num">${i}</td><td colspan="16">${pode?`<span class="muted">+ clique para lançar</span>`:""}</td></tr>`; } return out; })():"")||`<tr><td colspan="17" class="vazio">Nenhuma venda ${q?"encontrada":"neste mês"}.</td></tr>`;
 }
@@ -942,7 +942,7 @@ const CAMPOS=[["pedido","Pedido","text"],["vendedor","Vendedor","vendedor"],["ti
   ["cliente","Nome do cliente completo","text"],["modelo","Modelo vendido","text"],["chassi","Chassi (7 últimos)","text"],["cor","Cor","text"],
   ["valor","Valor (R$)","money"],["vu_troca","VU troca / pagamento","text"],["valor_emplacamento","Emplacamento (R$)","money"],
   ["valor_acessorio","Acessório vendido (R$)","money"],["valor_acessorio_cortesia","Cortesia de acessório (R$)","money"],["carro_loja","Carro loja","text"],["ipva","IPVA","text"],["quitacao","Quitação","text"],["premiacao","Premiação","text"],
-  ["bonus_status","Status do bônus","sel:,Sem bônus,A lançar,Solicitado,Lançado,Pago"],["situacao","Situação","sel:VNF,FAT,REFAT"]];
+  ["bonus_status","Status do bônus","sel:,Sem bônus,A lançar,Solicitado,Lançado"],["situacao","Situação","sel:VNF,FAT,REFAT"]];
 let editando=null, numPreset=null;
 function abrirForm(v,numero){
   editando=v||null; numPreset=numero||null;
@@ -1027,6 +1027,6 @@ function confirmar(titulo,texto){ return new Promise(res=>{ $("confTitulo").text
 boot();
 </script>
 <div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><input type="file" id="roboNotasVU" multiple accept="application/pdf" title="Receptor de notas de transferência do seminovo"><span id="roboNotasVUStatus"></span><input type="file" id="roboOS" multiple accept="application/pdf" title="Receptor de OS de acessórios"><textarea id="roboOSTexto" title="Solicitações das OS"></textarea><span id="roboOSStatus"></span><span id="roboNotasStatus"></span></div>
-<script src="roleta.js?v=20261205-sab2"></script><script src="meu-vendas.js?v=20261205-roleta"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261205-a"></script><script src="premios.js?v=20261205-30nov"></script><script src="premiacao-net.js?v=20261205-a"></script>
+<script src="roleta.js?v=20261205-sab2"></script><script src="meu-vendas.js?v=20261205-semb"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261205-a"></script><script src="premios.js?v=20261205-campo"></script><script src="premiacao-net.js?v=20261205-a"></script>
 </body>
 </html>

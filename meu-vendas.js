@@ -92,6 +92,7 @@
  renderPlanilha=function(){
   planOrig.apply(this,arguments);
   if(!MEU())return;
+  document.documentElement.classList.add('azzVend');   // Bônus é interno do gerente: some para o vendedor
   $('planTitle').textContent='Minhas vendas · '+labelMonth(month);
   $('planBody').querySelectorAll('tr.vaga').forEach(t=>t.remove());
   if(!$('planBody').children.length)$('planBody').innerHTML='<tr><td colspan="17" class="vazio">Nenhuma venda sua neste mês ainda. Bora vender! 🚀</td></tr>';
@@ -203,6 +204,7 @@
  .vhPri.breve{opacity:.6;border-style:dashed;border-left-style:solid}
  .vhBt{border:0;border-radius:9px;background:#16324f;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:7px 12px;cursor:pointer;text-decoration:none;white-space:nowrap}
  .vhOk{margin:4px 0;color:#166534;font-weight:700}
+ html.azzVend th.c-b,html.azzVend td.bonuscol{display:none}
  .dsf{background:linear-gradient(90deg,#16324f,#2758df);color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px}.dsf span{float:right;letter-spacing:2px}
  .dsf.pisca{background:linear-gradient(90deg,#b91c1c,#f59e0b);animation:dsfP 1s infinite}.dsf.verde{background:linear-gradient(90deg,#166534,#16a34a)}.dsf.ganhou{background:linear-gradient(90deg,#b45309,#f59e0b)}
  @keyframes dsfP{50%{filter:brightness(1.25);transform:scale(1.01)}}
