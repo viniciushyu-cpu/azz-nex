@@ -89,21 +89,23 @@
  function item(k,x){
   if(k==='troca')return `<div class="acItem"><div><b>${esc(x.placa)}</b> · ${esc(x.cliente||'')} · pedido ${esc(x.pedido||'')}</div><button class="btn primary" data-troca="${esc(x.placa)}">Receber e conferir</button></div>`;
   const e=x.entrega;
-  return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}${x.chassi?' · '+esc(x.chassi):''}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · ${esc(x.situacao||'')}${x.nf_numero?' · NF '+esc(x.nf_numero):''}${!x.nf_numero?(x.holmes_ok?' · ✅ HOMES aprovado':x.holmes?' · HOMES enviado':''):''}</small>${e?`<div style="margin-top:4px">📅 <b>${esc(dia(e.dia))} · ${esc(e.hora||'')}</b> ${etapas(e)}</div>`:''}</div>${x.nf_storage?`<a class="nota" href="#" data-nf="${esc(x.nf_storage)}" data-nfnome="NF ${esc(x.nf_numero||'')} - ${esc(x.cliente||'')}" title="Abrir a nota">📄</a>`:''}</div>`;
+  const ag=k==='loja'&&x.veiculo_id?`<button class="btn primary" data-agendar="${esc(x.veiculo_id)}" data-ch="${esc(x.chassi||'')}" data-mod="${esc(x.modelo||'')}">📅 Agendar entrega</button>`:'';
+  return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}${x.chassi?' · '+esc(x.chassi):''}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · ${esc(x.situacao||'')}${x.nf_numero?' · NF '+esc(x.nf_numero):''}${!x.nf_numero?(x.holmes_ok?' · ✅ HOMES aprovado':x.holmes?' · HOMES enviado':''):''}</small>${e?`<div style="margin-top:4px">📅 <b>${esc(dia(e.dia))} · ${esc(e.hora||'')}</b> ${etapas(e)}</div>`:''}</div>${x.nf_storage?`<a class="nota" href="#" data-nf="${esc(x.nf_storage)}" data-nfnome="NF ${esc(x.nf_numero||'')} - ${esc(x.cliente||'')}" title="Abrir a nota">📄</a>`:''}${ag}</div>`;
  }
  function desenharAcomp(){
   if(!MEU())return;
   let box=$('acomp');
   if(!box){box=document.createElement('section');box.id='acomp';document.querySelector('main').prepend(box);
    box.addEventListener('click',ev=>{const t=ev.target.closest('[data-ac]');if(t){aberto=aberto===t.dataset.ac?'':t.dataset.ac;desenharAcomp();return;}
+    const ag=ev.target.closest('[data-agendar],[data-agendar-novo]');if(ag){const carro=ag.dataset.agendar?{id:ag.dataset.agendar,chassi:ag.dataset.ch,modelo:ag.dataset.mod}:null;if(EMBED)window.parent.postMessage({tipo:'azz-agendar',carro},'*');else aviso('Abra pelo AZZ NEX para agendar a entrega.',true);return;}
     const tr=ev.target.closest('[data-troca]');if(tr){if(EMBED)window.parent.postMessage({tipo:'azz-troca-receber',placa:tr.dataset.troca},'*');else aviso('Abra pelo AZZ NEX para receber o carro da troca.',true);}});}
   const g=grupos();const sel=g.find(x=>x[0]===aberto);
-  box.innerHTML=`<div class="acBts">${g.map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
+  box.innerHTML=`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
    ${sel?`<div class="acLista" style="--c:${sel[4]}"><h3>${sel[1]} ${sel[2]}</h3>${sel[3].length?sel[3].map(x=>item(sel[0],x)).join(''):'<p class="sub">Nada aqui agora.</p>'}</div>`:''}${ACOMP?.erro?`<p class="sub">Acompanhamento: ${esc(ACOMP.erro)}</p>`:''}`;
  }
  window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.tipo==='azz-atualizar'&&MEU())carregarAcomp();});
  setInterval(()=>{if(MEU()&&!document.hidden)carregarAcomp();},180000);
- const st=document.createElement('style');st.textContent=`#acomp{margin:0 0 14px}.acBts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+ const st=document.createElement('style');st.textContent=`#acomp{margin:0 0 14px}.acTopo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}.acTopo small{color:#5b6b82;font-weight:600}.acAgendar{border:0;border-radius:12px;background:#7c3aed;color:#fff;font:inherit;font-weight:800;font-size:16px;padding:11px 18px;cursor:pointer}.acBts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
  .acBt{border:2px solid var(--c);background:#fff;border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;color:#16243a}
  .acBt span{font-size:20px;grid-row:span 2}.acBt b{font-size:24px;line-height:1;color:var(--c)}.acBt small{font-size:12px;font-weight:700;color:#475569}
  .acBt.on{background:var(--c)}.acBt.on b,.acBt.on small{color:#fff}.acBt[data-zero]{opacity:.55}

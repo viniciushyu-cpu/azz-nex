@@ -67,7 +67,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Agendar com **48 h** de antecedência; espaço entre entregas configurável (1 h / 1 h 30). Agenda aberta **segunda a
   sexta, 09h às 17h** (loja não entrega no fim de semana) (`azz_ent_horarios`: 1 h → 09–17 de hora em hora; 1 h 30 → 09:00, 10:30, 12:00, 13:30, 15:00, 16:30);
   vaga ocupada considera o espaço (não marca colado em outra entrega).
-- **🔒 Bloquear horários** (`bloqueios.js`, gerente e Levy): escolhe dia, horários ou dia inteiro e **motivo obrigatório**
+- **Vendedor agenda os carros dele (05/12)**: botão **📅 Agendar entrega** no topo da tela do vendedor e em cada carro de
+  "Na loja · agendar" (`meu-vendas.js` → postMessage `azz-agendar` → `AzzEntregas.agendar`). Mesma agenda (48 h, seg–sex,
+  bloqueios). Lista de carros = `azz_ent_carros_vendedor()`; `azz_ent_agendar`/`azz_ent_reagendar` aceitam `vendedor` só se
+  `azz_ent_do_vendedor(veiculo)` (venda dele pelo chassi da planilha ou do pedido). Vendedor não faz encaixe, não edita
+  nem cancela (só Reagendar). Nomes do vendedor: `azz_vendedor_meus_nomes()`.
+- **🔒 Bloquear horários** (`bloqueios.js`, gerente, **Allan** e Levy): escolhe dia, horários ou dia inteiro e **motivo obrigatório**
   → `azz_ent_bloqueios` (`azz_ent_bloquear` / `azz_ent_desbloquear` / `azz_ent_dia_vagas`). Bloqueado some da agenda
   e também barra o encaixe (desbloquear antes). Não bloqueia horário que já tem entrega.
 - **⚡ Encaixe**: só gerente e Levy (entregador) — qualquer dia a partir de hoje e qualquer horário, sem a regra das 48 h.

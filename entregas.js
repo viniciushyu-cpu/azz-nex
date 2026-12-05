@@ -9,7 +9,10 @@
  const papelTela=()=>document.getElementById('role')?.value||'';          // gerente | allan | alex | secretaria
  const ehGerente=()=>papelTela()==='gerente';
  const ehAlex=()=>papelTela()==='alex';
- const podeAgendar=()=>['gerente','allan','secretaria','entregador'].includes(papelTela());
+ const podeAgendar=()=>['gerente','allan','secretaria','entregador','vendedor'].includes(papelTela());
+ const ehVend=()=>papelTela()==='vendedor';                                 // vendedor: só agenda/reagenda os carros das vendas dele
+ const podeEditarEnt=()=>podeAgendar()&&!ehVend();
+ const podeBloquear=()=>['gerente','allan','entregador'].includes(papelTela());
  const podeEncaixe=()=>['gerente','entregador'].includes(papelTela());
  const podeEntregar=()=>['gerente','levy'].includes(papelTela());
  let cfg={};
@@ -75,7 +78,8 @@
  function abrir(nome='lista'){montar();aberto=true;tela={nome};box.hidden=false;posicionar();document.documentElement.style.overflow='hidden';carregar();}
  function fechar(){aberto=false;setTimeout(()=>document.dispatchEvent(new Event('azz-entregas-fechou')),0);if(box)box.hidden=true;document.documentElement.style.overflow='';if(signedIn&&box){resumo=lista.slice();contagem=lista.length;cardAgenda();painelInicio();}}
  function abrirCarro(id){abrir();tela={nome:'carro',id};}
- window.AzzEntregas={abrir,fechar,abrirCarro};
+ function agendar(carro){abrir();novoAg();if(carro&&carro.id){ag.carro=carro;ag.passo=2;}tela={nome:'agendar'};desenhar();}
+ window.AzzEntregas={abrir,fechar,abrirCarro,agendar};
  function aviso(t,tipo='ok'){let el=document.getElementById('entToast');if(!el){el=document.createElement('div');el.id='entToast';document.body.appendChild(el);}el.textContent=t;el.className=tipo;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,tipo==='erro'?7000:3500);}
  async function agir(fn,okMsg){try{const r=await fn();if(okMsg)aviso(okMsg);return r;}catch(e){aviso(e.message,'erro');throw e;}}
  const achar=id=>lista.find(e=>e.id===id);
@@ -133,7 +137,7 @@
   if(tela.filtro){const fl=lista.filter(e=>situacaoEnt(e)===tela.filtro);const nome={pronto:'✅ Prontos para entrega',aguardando:'⏳ Aguardando preparação/acessórios',atrasado:'⚠ Atrasados'}[tela.filtro];
    return `<button class="entMini largo" data-a="semFiltro">‹ Ver todas as entregas</button><h2 class="entTit">${nome} <span>${fl.length}</span></h2>${fl.map(cartao).join('')||'<p class="entVazio">Nenhum carro aqui agora. 👍</p>'}`;}
   const porDia={};lista.forEach(e=>(porDia[e.dia]=porDia[e.dia]||[]).push(e));
-  return `${podeAgendar()?`<button class="entGrande azul" data-a="agendar">＋ Agendar entrega</button>`:''}${!ehAlex()?`<button class="entGrande" data-a="entregues" style="background:#effaf3!important;color:#166534!important;border:2px solid #16a34a!important">✅ Entregues · foto e avaliação</button>`:''}${podeEncaixe()?`<button class="entGrande" data-a="bloquear" style="background:#fff!important;color:#b91c1c!important;border:2px solid #b91c1c!important">🔒 Bloquear horários</button>`:''}
+  return `${podeAgendar()?`<button class="entGrande azul" data-a="agendar">＋ Agendar entrega</button>`:''}${!ehAlex()?`<button class="entGrande" data-a="entregues" style="background:#effaf3!important;color:#166534!important;border:2px solid #16a34a!important">✅ Entregues · foto e avaliação</button>`:''}${podeBloquear()?`<button class="entGrande" data-a="bloquear" style="background:#fff!important;color:#b91c1c!important;border:2px solid #b91c1c!important">🔒 Bloquear horários</button>`:''}
    ${alertas()}
    <h2 class="entTit">Quadro de entregas <span>${lista.length}</span></h2>
    ${Object.keys(porDia).sort().map(d=>`<div class="entQuadro"><div class="entQDia">${dataCurta(d)}${d===proxUtil(hojeISO())?' · amanhã':''}<small>${porDia[d].length} entrega${porDia[d].length>1?'s':''}</small></div>
@@ -190,17 +194,17 @@
       <div><b>${esc(a.nome)}</b><br><small>${a.os?'OS '+esc(a.os):ehTapete(a)?'<span class="entSemOS">sem OS — o tapete só sai do setor de peças com a OS</span>':'OS opcional'}</small></div>
       ${!a.os&&!ehAlex()?`<button class="entMini" data-a="os" data-i="${i}">${ehTapete(a)?'Informar OS':'OS'}</button>`:''}
       ${a.instalado_em?'<span class="entMini on">✓ conferido</span>':''}
-      ${podeAgendar()&&!a.instalado_em?`<button class="entMini x" data-a="remAcc" data-i="${i}" title="Tirar acessório">✕</button>`:''}
+      ${podeEditarEnt()&&!a.instalado_em?`<button class="entMini x" data-a="remAcc" data-i="${i}" title="Tirar acessório">✕</button>`:''}
     </div>`).join('')}
    ${acc.length?`<p class="entMuted">${e.acess_ok_em?'✅ Acessórios conferidos pela equipe de Acessórios':'⏳ Acessórios: a conferência é da equipe de Acessórios'}</p>`:''}
    ${window.azzOSHtml?azzOSHtml(e):''}
-   ${podeAgendar()?`<button class="entMini largo" data-a="addacc">＋ Acessório</button>`:''}
+   ${podeEditarEnt()?`<button class="entMini largo" data-a="addacc">＋ Acessório</button>`:''}
    ${podePrep&&e.limpeza_rever?`<div class="entPend" style="background:#fff7e6;border-color:#f5c26b;color:#92400e">🧽 Os acessórios foram instalados depois da sua preparação. Confira a limpeza do carro.</div><button class="entGrande verde" data-a="limpezaOk">✅ Conferi a limpeza · liberar</button>`:''}
    ${podePrep?`<button class="entGrande verde" data-a="pronto" ${okItens&&!e.prep_ok_em?'':'disabled'}>${e.prep_ok_em?'✓ Minha parte pronta':'Minha parte pronta (preparação)'}</button>
      ${!okItens&&e.etapa!=='pronto'?`<p class="entMuted centro entFalta">Falta: ${faltas(e).join(', ')}</p>`:''}
      <button class="entGrande vermelho contorno" data-a="pendencia">${e.etapa==='pendencia'?'Pendência resolvida':'Tem pendência'}</button>`:''}
    ${e.etapa==='pronto'&&podeEntregar()?telaEntrega(e):''}
-   ${podeAgendar()?`<div class="entAcoes"><button data-a="reagendar">Reagendar</button><button data-a="editar">Editar</button><button data-a="cancelar" class="perigo">Cancelar</button></div>`:''}`;
+   ${podeAgendar()?`<div class="entAcoes"><button data-a="reagendar">Reagendar</button>${ehVend()?'':'<button data-a="editar">Editar</button><button data-a="cancelar" class="perigo">Cancelar</button>'}</div>`:''}`;
  }
  const ENT_ITENS=[['manual','Manual explicado e entregue'],['chave','Chave reserva entregue'],['explicado','Carro explicado por inteiro']];
  function telaEntrega(e){
@@ -254,6 +258,7 @@
  async function carregarCarros(){
   try{
    const usados=new Set(lista.map(e=>e.veiculo_id));
+   if(ehVend()){ag.carros=(await rpc('azz_ent_carros_vendedor',{}))||[];desenhar();return;}
    const [vs,saidas]=await Promise.all([chamar('/rest/v1/azz_teste_v1_veiculos?select=id,chassi,modelo,cor,status,classificacao,nome_cliente,vendedor&excluido_em=is.null&order=modelo.asc'),chamar('/rest/v1/azz_teste_v2_movimentacoes?select=veiculo_id&veiculo_id=not.is.null')]);
    const fora=new Set((saidas||[]).map(m=>m.veiculo_id));
    ag.carros=(vs||[]).filter(v=>!usados.has(v.id)&&!fora.has(v.id));

@@ -74,6 +74,9 @@
  // vendedor: carro da troca é recebido na janela do AZZ NEX (o Vendas avisa qual placa)
  window.addEventListener('message',e=>{if(e.source!==frame?.contentWindow||e.data?.tipo!=='azz-troca-receber')return;window.AzzTroca?.receber(e.data.placa);});
  window.addEventListener('azz-troca-recebida',()=>{try{frame?.contentWindow?.postMessage({tipo:'azz-atualizar'},'*');}catch{}});
+ // vendedor: agendar a entrega dos carros dele abre o agendamento do AZZ NEX (mesma agenda do gerente/Allan/Levy, com bloqueios)
+ window.addEventListener('message',e=>{if(e.source!==frame?.contentWindow||e.data?.tipo!=='azz-agendar')return;window.AzzEntregas?.agendar(e.data.carro||null);});
+ document.addEventListener('azz-entregas-fechou',()=>{try{frame?.contentWindow?.postMessage({tipo:'azz-atualizar'},'*');}catch{}});
  window.AzzVendas={abrir:()=>abrirVendas(),aberto:()=>vendasAberto};
 
  const drawAnterior=draw;
