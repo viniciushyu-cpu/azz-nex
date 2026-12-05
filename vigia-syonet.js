@@ -61,6 +61,5 @@
  pinta('#0f2a4d','Ligando…');
  window.__azzVigia={mostrar:()=>{ if(!janela||janela.closed) janela=window.__azzVigiaWin; rodada(); }};
  rodada(); timer=setInterval(rodada,INTERVALO);
- // Mantém a sessão do Syonet viva: a cada 4 min uma leitura simples (só GET, igual a abrir a tela)
- setInterval(()=>{ if(!ligado)return; fetch('/api/usuario?timeZoneId=America%2FSao_Paulo',{credentials:'include',cache:'no-store'}).catch(()=>{}); },4*60000);
+ // (sem leitura extra: a chamada direta à API fazia o Chrome abrir a janela "Fazer login". O "Atualizar Leads" a cada 1 min já mantém a sessão.)
 })();
