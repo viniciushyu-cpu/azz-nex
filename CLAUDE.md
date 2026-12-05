@@ -127,6 +127,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 
 - **Holmes** (`vendas.holmes_em`): na coluna Sit., abaixo do VNF, botão pequeno que **só o gerente** marca/desmarca quando
   sobe os documentos no Holmes → para ele aparece "⏳ Aguard. aprovação Holmes"; para os vendedores "✓ Holmes enviado".
+  2º toque quando o Holmes **aprova** → "✅ Holmes aprovado" (verde, `vendas.holmes_ok_em`, vendedor também vê); 3º toque desmarca (pede confirmação).
   Some quando a venda fatura. Com Vendas aberto dentro do painel, o menu lateral encolhe para ícones (abre no mouse).
 
 - **🖨 Tabela de preços** (`tabela-precos.js`, botão no topo do Vendas): o gerente envia o `.xlsx` (📤 Atualizar
