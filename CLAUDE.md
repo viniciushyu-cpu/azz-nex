@@ -204,6 +204,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     EGVN ×150, troca ×200, emplacamento, total e "falta X para a próxima faixa". VNF já pode marcar seguro.
   - **Acessórios vendidos pela Cíntia**: no painel dela, "Acessório vendido" → nº do pedido + itens (clicar ou digitar) +
     valor → soma na planilha do gerente e na do vendedor (hoje vendedor não sabe quanto vendeu).
+  - ✅ **📋 Premiação (Net Azzurra) para o gerente (05/12)** — `premiacao-net.js`, botão no topo do Vendas: tabela por
+    vendedor do mês escolhido com as **mesmas colunas do Net Azzurra**: 1-EMPLACAMENTO · 2-PRÊMIO OBJETIVO · 4-VU/TROCA ·
+    6-E-GVN · TOTAL (**SPF, Meta Loja e Lead não são usados**; prêmio é **só para vendedores**). Tocar no vendedor mostra as
+    vendas e permite marcar Seguro/E-GVN. 🖨 Imprimir (A4 deitado).
   - **Premiação Net Azzurra (mês cheio, dia 1 ao último dia)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
     marca se vendeu; opcional) e outros itens → relatório pronto para exportar/imprimir no fim do mês (hoje só chega dia 10).
     **Lançamento manual pelo vendedor: só o seguro do carro e a EGVN** (variam e ficam no banco, sem acesso do robô; a EGVN
