@@ -4,6 +4,11 @@
    vigia.html (AZZ NEX, logada como gerente), que grava no banco. Nunca toca em "Pegar Lead". Sem senhas. */
 (function(){
  if(window.__azzVigia){ window.__azzVigia.mostrar(); return; }
+ if(!/(^|\.)syonet\.com$/i.test(location.hostname)){
+  try{ if(window.__azzVigiaWin&&!window.__azzVigiaWin.closed) window.__azzVigiaWin.close(); }catch(e){}
+  alert('O favorito "Vigia AZZ NEX" só funciona na aba do SYONET (Vendas → Central de Leads).\nNesta página ('+location.hostname+') ele não faz nada.');
+  return;
+ }
  const AZZ='https://viniciushyu-cpu.github.io';
  const INTERVALO=60000;
  let janela=window.__azzVigiaWin||null, ultimo=null, ultimoOk=null, n=0, ligado=true, timer=null;
