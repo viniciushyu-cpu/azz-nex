@@ -154,7 +154,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     perguntar) ou um **vigia** no Chrome do PC da loja que lê o bolsão a cada 1–2 min e manda só a contagem/origem.
   - **Painel de resultados do vendedor** (como o do gerente): carros vendidos no mês e nos **últimos 3 meses**,
     acessórios vendidos (valor), emplacamentos, EGVN e premiação acumulada.
-- Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
+- **Tela da Recepção (Giovana)** — pedido do gerente (04/12): ela envia todo dia os **faturados e pedidos** (o sistema já
+  tem os dados: gerar o relatório pronto), registra o **fluxo de passantes** e as **ligações**. **Lembrete de passante que
+  não fechou**: registra nome, telefone e vendedor que atendeu → **24 h**: vendedor deve ter feito contato; **48 h**:
+  ligação perguntando se dá para fazer algo para fechar e o que achou da negociação (confirmar quem faz a de 48 h).
+- Revisar painéis do Allan e do Alex.
 - Link de avaliação do Google na mensagem de agradecimento.
 - Após ~1 semana de teste: base dos vendedores (tabela de preços atualizada, comparativos com concorrentes,
   argumentos de ADAS e acessórios).
