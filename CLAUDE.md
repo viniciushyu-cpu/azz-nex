@@ -35,12 +35,16 @@ e **nunca quebrar o que a equipe já usa**.
 Pedido ao galpão → Alex recebe (foto do chassi) → **complemento automático** → estoque → agendar entrega →
 preparação (Alex) → entrega (Levy) → baixa no estoque.
 
+- **Receber 0 km rápido (05/12, pedido do gerente)** — `receber-rapido.js` substitui o formulário da aba Receber:
+  toca no carro da fila → BRES → 📷 foto do chassi → ✅ Sem avaria / ⚠️ Tem avaria (texto + foto) → ✅ Recebido
+  (mesmo caminho: `operacional.enviarFoto` + `operacional.receber`). Seminovo cadastrado à mão: link "formulário antigo".
 - **Complemento automático** (trigger `azz_auto_ao_receber` / `azz_auto_ao_vender`): ao receber, se o chassi está
   na planilha de vendas → **Vendido** (com cliente e vendedor); se não → **Estoque**. Não existe mais a aba Complementar.
   Carro que ficar "Pendente" aparece em **amarelo** (quadro na tela inicial + linha do estoque) com botão Editar.
 - Classificações: Test-drive, Salão, Estoque, Vendido. **Carro do Salão vendido** (venda na planilha): continua **Salão**,
   mas recebe cliente e vendedor automaticamente (`azz_auto_classificar`) e aparece para agendar a entrega.
-  Liga a venda ao carro pelo chassi da planilha **ou** pelo chassi do pedido no Dealernet (`dealernet_pedidos`, trigger
+  Liga a venda ao carro pelo chassi da planilha **ou** pelo chassi do pedido no Dealernet (o da planilha tem preferência; o do
+  pedido não vale se outra venda tem aquele chassi na planilha — caso Fernanda/Alexandre, pedido 245363 trocou de carro) (`dealernet_pedidos`, trigger
   `azz_auto_ao_pedido_dn`) — assim um chassi digitado errado na planilha não impede o carro de ir para Vendido.
 - **Saída** (`azz_teste_v2_movimentacoes`): entregue ao cliente ou transferido (Campo Grande, Galpão Pirangi…).
   Saída errada: **↩ Voltar para o estoque** (só gerente e Allan, pede motivo, fica no histórico — `azz_desfazer_saida`).
