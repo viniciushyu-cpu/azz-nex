@@ -16,6 +16,7 @@
  const dataVenda=v=>String(v.data_venda||v.criado_em||'').slice(0,10);
  const daSemana=(v,s)=>!v.cancelada_em&&dataVenda(v)>=s.ini&&dataVenda(v)<=s.fim;
  window.AzzRoleta={META,PREMIOS,semana,daSemana,
+  async pendentes(vendas,vend){const out=[];let gs=[];try{gs=(await api(`azz_roleta_giros?select=semana&vendedor=eq.${encodeURIComponent(vend)}&semana=gte.${semana(-6).ini}`))||[];}catch{}for(let o=-1;o>=-6;o--){const s=semana(o);const n=vendas.filter(v=>daSemana(v,s)).length;if(n>=META&&!gs.some(g=>g.semana===s.ini))out.push(s);}return out;},
   async giro(sem,vend){try{const r=await api(`azz_roleta_giros?select=premio,girado_em&semana=eq.${sem}&vendedor=eq.${encodeURIComponent(vend)}`);return r?.[0]||null;}catch{return null;}}};
 
  /* ---------------- tela do gerente: 🎰 Roleta ---------------- */
@@ -23,6 +24,13 @@
  function dono(v){const n=sa(v.vendedor),p=n.split(/\s+/)[0],j=n.replace(/\s+/g,'');return (VENDEDORES||[]).find(x=>{const al=[sa(x.nome),...(x.apelidos||[]).map(sa)];return al.includes(n)||al.includes(p)||al.includes(j);});}
  let off=0,giros=[],girando=false,ang=0,sel=null;
  async function carregar(){const s=semana(off);try{giros=(await api(`azz_roleta_giros?select=vendedor,premio,girado_em&semana=eq.${s.ini}`))||[];}catch{giros=[];}}
+ let pend=[];
+ async function carregarPendentes(){
+  pend=[];const ini=semana(-6).ini;let gs=[];try{gs=(await api(`azz_roleta_giros?select=semana,vendedor&semana=gte.${ini}`))||[];}catch{}
+  for(let o=-1;o>=-6;o--){const s=semana(o);const m=new Map();
+   for(const v of VENDAS){if(!daSemana(v,s))continue;const d=dono(v);if(d)m.set(d.nome,(m.get(d.nome)||0)+1);}
+   for(const [nome,n] of m)if(n>=META&&!gs.some(g=>g.semana===s.ini&&g.vendedor===nome))pend.push({nome,n,off:o,rot:s.rot});}
+ }
  function placar(){
   const s=semana(off);const m=new Map((VENDEDORES||[]).map(x=>[x.nome,0]));
   for(const v of VENDAS){if(!daSemana(v,s))continue;const d=dono(v);if(d)m.set(d.nome,(m.get(d.nome)||0)+1);}
@@ -48,7 +56,8 @@
    <div id="rlRes" class="rlRes"></div></div>`;return;}
   d.innerHTML=`<div class="dlg-head"><h2>🎰 Roleta da sorte · semana ${s.rot}</h2><span><button class="mini" data-rl="ant">◀ semana</button> <button class="mini" data-rl="prox" ${off>=0?'disabled':''}>semana ▶</button> <button class="mini" data-rlx>Fechar</button></span></div>
   <div class="rlCorpo"><div class="rlEsq">
-   <p class="sub">Quem vende <b>${META} carros</b> na semana (segunda a sábado, pela data do pedido tirado) gira a roleta 1 vez. <b>Não acumula</b>: zera toda segunda.</p>
+   ${pend.length?`<div class="rlPend"><b>⏳ Bateram 4 e ainda não giraram</b>${pend.map(p=>`<div class="rlVend ok"><div><b>${esc(p.nome)}</b> <span class="rlN">${p.n}/${META}</span><br><small>semana ${p.rot}</small></div><button class="btn primary" data-rl="pendGirar" data-v="${esc(p.nome)}" data-off="${p.off}">Girar</button></div>`).join('')}</div>`:''}
+   <p class="sub">Quem vende <b>${META} carros</b> na semana (segunda a sábado, pela data do pedido tirado) gira a roleta 1 vez. <b>Não acumula</b>: zera toda segunda. Venda cancelada sai da conta (se cair abaixo de 4, perde).</p>
    ${pl.map(r=>{const ok=r.n>=META;return `<div class="rlVend ${ok?'ok':''} ${sel===r.nome?'sel':''}"><div><b>${esc(r.nome)}</b> <span class="rlN">${r.n}/${META}</span>${r.giro?`<br><small>🎁 Ganhou: <b>${esc(r.giro.premio)}</b></small>`:ok?'<br><small>✅ Pode girar!</small>':`<br><small>falta${META-r.n>1?'m':''} ${META-r.n}</small>`}</div>
     ${ok&&!r.giro?`<button class="btn primary" data-rl="escolher" data-v="${esc(r.nome)}">${sel===r.nome?'Selecionado':'Girar'}</button>`:r.giro?`<button class="mini" data-rl="desfazer" data-v="${esc(r.nome)}" title="Apagar o giro (ex.: teste)">desfazer</button>`:''}</div>`;}).join('')}
    <p class="sub" style="margin-top:10px">Prêmios: ${PREMIOS.map(esc).join(' · ')}. O <b>Kit churrasco</b> está em só 1 das 12 fatias.</p>
@@ -67,11 +76,12 @@
     const b=e.target.closest('[data-rl]');if(!b)return;const a=b.dataset.rl;
     if(a==='ant'||a==='prox'){off+=a==='ant'?-1:1;sel=null;await carregar();return pintar();}
     if(a==='escolher'){sel=b.dataset.v;return pintar();}
+    if(a==='pendGirar'){off=+b.dataset.off;await carregar();sel=b.dataset.v;return pintar();}
     if(a==='voltar'){sel=null;return pintar();}
     if(a==='desfazer'){if(!confirm('Apagar o giro de '+b.dataset.v+' nesta semana?'))return;try{await api(`azz_roleta_giros?semana=eq.${semana(off).ini}&vendedor=eq.${encodeURIComponent(b.dataset.v)}`,{method:'DELETE',prefer:'return=minimal'});}catch(err){aviso(err.message,true);}await carregar();return pintar();}
     if(a==='girar')girar();
    });}
-  off=0;sel=null;await carregar();pintar();if(!d.open)d.showModal();
+  off=0;sel=null;await Promise.all([carregar(),carregarPendentes()]);pintar();if(!d.open)d.showModal();
  }
  async function girar(){
   if(!sel||girando)return;const quem=sel,s=semana(off);
@@ -84,7 +94,7 @@
   girando=true;{const svg=document.querySelector('#dlgRoleta .rlRoda');if(svg)svg.style.transform=`rotate(${ang}deg)`;const bt=document.querySelector('#dlgRoleta .rlGirar');if(bt){bt.disabled=true;bt.textContent='Girando…';}}
   try{await api('azz_roleta_giros',{method:'POST',body:{semana:s.ini,vendedor:quem,premio},prefer:'return=minimal'});}
   catch(err){girando=false;aviso('Não salvou o giro: '+err.message,true);await carregar();return pintar();}
-  setTimeout(async()=>{girando=false;await carregar();const r=document.getElementById('rlRes');if(r){r.innerHTML=`🎉 <b>PARABÉNS, ${esc(quem)}!</b><br>Você ganhou<br><span>${esc(premio)}</span>`;r.classList.add('on');}confete();const g=document.querySelector('#dlgRoleta .rlGirar');if(g){g.textContent='✅ Prêmio registrado';g.disabled=true;}const v=document.querySelector('#dlgRoleta .rlVoltar');if(v)v.disabled=false;},5200);
+  setTimeout(async()=>{girando=false;await carregar();await carregarPendentes();const r=document.getElementById('rlRes');if(r){r.innerHTML=`🎉 <b>PARABÉNS, ${esc(quem)}!</b><br>Você ganhou<br><span>${esc(premio)}</span>`;r.classList.add('on');}confete();const g=document.querySelector('#dlgRoleta .rlGirar');if(g){g.textContent='✅ Prêmio registrado';g.disabled=true;}const v=document.querySelector('#dlgRoleta .rlVoltar');if(v)v.disabled=false;},5200);
  }
  function confete(){
   const d=document.getElementById('dlgRoleta');if(!d)return;
@@ -121,6 +131,7 @@
  .rlVoltar{position:absolute;top:14px;left:14px}
  .rlConfete{position:absolute;inset:0;pointer-events:none;z-index:5}
  .rlTela .rlRes.on{font-size:26px;line-height:1.3}.rlTela .rlRes.on span{font-size:40px}
+ .rlPend{background:#fff7d6;border:2px solid #f59e0b;border-radius:12px;padding:8px 10px;margin-bottom:10px}
  @keyframes rlPop{0%{transform:scale(.6)}80%{transform:scale(1.08)}100%{transform:scale(1)}}`;
  document.head.appendChild(st);
 })();

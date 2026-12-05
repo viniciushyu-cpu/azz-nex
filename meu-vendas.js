@@ -22,13 +22,17 @@
   const total=(fx?+fx.premio:0)+egvn*150+troca*200+emp;
   return {fat,pend,carros,seguros,fx,prox,egvn,troca,emp,total};
  }
- let GIRO=undefined,GIRO_SEM='';
- function desafio(){
+ let GIRO=undefined,GIRO_SEM='',PEND_ROL=[];
+ function desafio(){const r0=desafio0();return (window.__pendTxt||'')+r0;}
+ function desafio0(){
   const R=window.AzzRoleta;if(!R)return '';
   const sem=R.semana(0),n=VENDAS.filter(v=>R.daSemana(v,sem)).length,falta=Math.max(0,R.META-n);
   if(GIRO_SEM!==sem.ini){GIRO_SEM=sem.ini;GIRO=undefined;const eu=[...NOMES][0]||'';
    const vend=(VENDEDORES||[]).find(x=>NOMES.has(sa(x.nome)))?.nome||eu;
-   R.giro(sem.ini,vend).then(g=>{GIRO=g;desenharAcomp();});}
+   R.giro(sem.ini,vend).then(g=>{GIRO=g;desenharAcomp();});
+   R.pendentes&&R.pendentes(VENDAS,vend).then(p=>{PEND_ROL=p;desenharAcomp();});}
+  const pendTxt=(PEND_ROL||[]).length?`<div class="dsf verde">🎰 Você bateu ${R.META} carros na semana ${PEND_ROL.map(x=>x.rot).join(' e ')} — <b>roleta garantida</b>, aguarde a apuração do Vinicius! (se alguma venda cair, perde)</div>`:'';
+  window.__pendTxt=pendTxt;
   const icones='🍺 🛢️ 🧊 🔊 🎧 🔋 💸 🥩';
   const chave='azz-desafio-ok-'+sem.ini+'-'+(GIRO?'girou':'bateu');let visto=false;try{visto=localStorage.getItem(chave)==='1';}catch{}
   const okBt=`<button class="dsfOk" data-dsfok="${chave}">OK, obrigado!</button>`;

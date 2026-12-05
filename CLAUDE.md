@@ -226,7 +226,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     GIRAR com animação). 12 fatias: Pack Heineken, Barril de chopp Heineken, Garrafa térmica, Caixinha de som, Headphone,
     Power bank, PIX R$ 100 na hora e **Kit churrasco em só 1 fatia**. Resultado em `azz_roleta_giros` (1 por vendedor por
     semana; gerente pode desfazer). **Não acumula** (gerente 05/12): zera toda segunda; 8 carros na semana = 1 giro só;
-    carros não passam para a semana seguinte. Tela do vendedor: faixa "Desafio da semana N/4", **"FALTA 1 CARRO" piscando**, "BATEU 4"
+    carros não passam para a semana seguinte. **O direito de girar NÃO vence na virada da semana** (gerente faz a apuração
+    depois dos faturamentos): na roleta aparece "⏳ Bateram 4 e ainda não giraram" (até 6 semanas atrás) com Girar; o vendedor vê
+    "roleta garantida, aguarde a apuração". **Venda cancelada sai da conta** — se cair abaixo de 4, perde. Tela do vendedor: faixa "Desafio da semana N/4", **"FALTA 1 CARRO" piscando**, "BATEU 4"
     verde e "você ganhou X" depois do giro.
   - **Premiação: troca conta junto com o 0 km faturado** (gerente 05/12: "faturou, conta").
   - **Acessórios vendidos pela Cíntia**: no painel dela, "Acessório vendido" → nº do pedido + itens (clicar ou digitar) +
