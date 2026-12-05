@@ -150,11 +150,14 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **WhatsApp automático (segunda, 07/12)** — gerente escolheu a opção 2: chip novo + API oficial (Cloud API) com conta
   Meta Business criada pelo próprio gerente (sem CNPJ/verificação no começo; limite 250/dia basta). Levy marca Entregue →
   foto + mensagem + link da avaliação saem sozinhos. Gerente digita senha/código; depois pode migrar p/ conta do Grupo.
-- ✅ **Tela do vendedor v1 no ar (05/12)** — `vendedor.js` (home do login `vendedor`, `#vendApp`) + RPC `azz_vendedor_painel`
-  (só os dados do próprio vendedor; liga o login ao nome da planilha por `vendas_vendedores.nome/apelidos`; gerente pode ver
-  prévia com `AzzVendedor.previa('Fabio')`). Mostra: vendidos/faturados no mês, loja faturados/meta, faturados 3 meses,
-  meus carros (situação, NF PDF, na loja/vindo, entrega + etapas 1-4), tabela de preços (selo NOVA), preço no site, carro
-  da troca (troca.js). Ajustar no dia a dia. Falta (do desenho):
+- ✅ **Tela do vendedor v2 (05/12, pedido do gerente: "igual à minha parte de vendas")** — a home do vendedor abre o
+  **Vendas** (`vendas.html`) em **modo vendedor** (`meu-vendas.js`): planilha "Minhas vendas" (só as dele, sem lançar/cancelar),
+  "Meu painel" (KPIs dele, barras por mês do ano com o ano anterior, modelos, acessórios, troca/emplacamento), **ranking da
+  loja** com ele em destaque, meta da loja. Abas Placar Parcial/Ranking Caxias/FDS escondidas. No topo, **botões de
+  acompanhamento** que abrem a lista completa ao tocar: 🔁 Carro da troca (Receber → abre o recebimento rápido no AZZ NEX
+  via postMessage `azz-troca-receber`), 📅 Entregas agendadas (dia/hora + etapas 1-4), 🚗 Na loja · agendar, 🚚 Vindo do
+  galpão, ⏳ Aguardando faturar (RPC `azz_vendedor_painel`). `vendedor.js` só abre o Vendas (`AzzVendas.abrir`).
+  Ajustar no dia a dia. Falta (do desenho):
 - **Tela do vendedor (semana de 07/12, testar em dezembro)** — desenho aprovado: artifact "AZZ NEX · Tela do Vendedor
   (rascunho)" (principal, comparativo, campanha, tabela, nota). Cada vendedor vê só as vendas dele. Pedidos do gerente (04/12):
   - **Vendedor lança venda só pelo nº do pedido** (pedido que o gerente já aprovou no Dealernet) → entra direto; o robô completa.

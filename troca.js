@@ -96,7 +96,7 @@
    await operacional.receberTroca({id:atual.remoteId,version:atual.remoteVersion,dados:resp,fotos:lista});
    document.getElementById('trDlg').close();
    msg('✅ '+atual.plate+' recebido. Agora junte manual, chave reserva e laudo para a Tailane.');
-   atual=null;await refreshOperational({force:true});colocar();
+   atual=null;window.dispatchEvent(new Event('azz-troca-recebida'));await refreshOperational({force:true});colocar();
   }catch(e){enviando=false;desenhar();erro('Não salvou: '+e.message);}
  }
 

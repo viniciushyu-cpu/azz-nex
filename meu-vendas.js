@@ -1,0 +1,113 @@
+/* AZZ NEX · Vendas no modo VENDEDOR (05/12/2026)
+   Mesma tela do gerente (planilha, painel com barras por mês e ano anterior, ranking, modelos, acessórios),
+   mas a planilha e os números são SÓ do vendedor logado. O ranking continua com a loja toda.
+   No topo: botões de acompanhamento (troca, entregas, na loja, vindo do galpão) — tocar abre a lista completa. */
+'use strict';
+(()=>{
+ const MEU=()=>papel()==='vendedor';
+ const sa=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
+ let NOMES=new Set(),LOJA=null,ACOMP=null,aberto='';
+ function meusNomes(){
+  const eu=sa(PERFIL?.nome).split(/\s+/)[0];if(!eu)return new Set();
+  const v=VENDEDORES.find(x=>sa(x.nome)===eu||(x.apelidos||[]).some(a=>sa(a)===eu));
+  return new Set(v?[sa(v.nome),...(v.apelidos||[]).map(sa)]:[eu]);
+ }
+ const ehMeu=v=>NOMES.has(sa(v.vendedor))||NOMES.has(sa(v.vendedor).split(/\s+/)[0]);
+
+ /* ---------- dados: planilha e números só meus; ranking da loja ---------- */
+ const loadOrig=loadAll;
+ loadAll=async function(){
+  await loadOrig.apply(this,arguments);
+  if(!MEU())return;
+  NOMES=meusNomes();
+  LOJA=DATA;                                   // loja toda (ranking e meta)
+  VENDAS=VENDAS.filter(ehMeu);
+  buildData();
+  for(const k of Object.keys(DATA.meses)){const l=LOJA.meses[k];if(!l)continue;DATA.meses[k].ranking=l.ranking;DATA.meses[k].lojaVendidos=l.vendidos;DATA.meses[k].lojaFaturados=l.faturados;DATA.meses[k].lojaRefat=l.refat;}
+  // meses sem venda minha continuam aparecendo no seletor
+  for(const k of Object.keys(LOJA.meses))if(LOJA.meses[k].vendidos&&DATA.meses[k]&&!DATA.meses[k].vendidos)DATA.meses[k].vendidos=0;
+  carregarAcomp();
+ };
+ const rankOrig=renderRanking;
+ renderRanking=function(m){
+  rankOrig.apply(this,arguments);
+  if(!MEU())return;
+  $('rankSub').textContent=`${m.lojaVendidos||0} vendas da loja no mês · você em destaque`;
+  $('rankList').querySelectorAll('.rank-row').forEach(r=>{const n=r.querySelector('.rank-name');if(n&&NOMES.has(sa(n.textContent))){r.style.background='#fff7d6';r.style.borderRadius='10px';n.innerHTML+=' <b style="color:#b45309">· você</b>';}});
+ };
+ const goalOrig=renderGoal;
+ renderGoal=function(m){
+  if(!MEU())return goalOrig.apply(this,arguments);
+  goalOrig.call(this,{...m,faturados:m.lojaFaturados||0,vendidos:m.lojaVendidos||0,refat:m.lojaRefat||0});
+  const c=$('goalCard');c.querySelector('#goalForm')?.remove();
+  const lab=c.querySelector('.label');if(lab)lab.textContent='Meta da loja';
+  c.insertAdjacentHTML('beforeend',`<div style="margin-top:10px;font-size:14px;color:#fff">Você: <b>${m.faturados}</b> faturados · <b>${m.vendidos}</b> vendidos</div>`);
+ };
+ const painelOrig=renderPainel;
+ renderPainel=function(){painelOrig.apply(this,arguments);if(MEU()){$('painelTitle').textContent='Meu painel · '+labelMonth(month);$('painelSub').textContent='Seus números (barras por mês, com o ano passado embaixo). Ranking e meta são da loja.';const pc=$('cPace')?.closest('.card');if(pc)pc.hidden=true;const sb=$('cMonthly')?.parentElement?.querySelector('.sub');if(sb)sb.innerHTML='Suas vendas por mês. Número de cima = este ano; número cinza embaixo = mesmo mês do ano passado. Toque na barra para ver o mês.';}};
+ const planOrig=renderPlanilha;
+ renderPlanilha=function(){
+  planOrig.apply(this,arguments);
+  if(!MEU())return;
+  $('planTitle').textContent='Minhas vendas · '+labelMonth(month);
+  $('planBody').querySelectorAll('tr.vaga').forEach(t=>t.remove());
+  if(!$('planBody').children.length)$('planBody').innerHTML='<tr><td colspan="17" class="vazio">Nenhuma venda sua neste mês ainda. Bora vender! 🚀</td></tr>';
+ };
+ const roboOrig=renderRobo;
+ renderRobo=function(){if(MEU()){$('robo').hidden=true;return;}return roboOrig.apply(this,arguments);};
+ const allOrig=renderAll;
+ renderAll=function(){
+  if(MEU()){for(const v of ['parcial','caxias','fds'])document.querySelector(`nav.tabs button[data-view="${v}"]`)?.setAttribute('hidden','');
+   const p=document.querySelector('nav.tabs button[data-view="painel"]');if(p)p.textContent='Meu painel';
+   const pl=document.querySelector('nav.tabs button[data-view="planilha"]');if(pl)pl.textContent='Minhas vendas';
+   try{$('busca').placeholder='Pedido, cliente, chassi…';}catch{}}
+  return allOrig.apply(this,arguments);
+ };
+
+ /* ---------- acompanhamento: botões que abrem a informação completa ---------- */
+ const DS=['dom','seg','ter','qua','qui','sex','sáb'];
+ const dia=iso=>{if(!iso)return'';const [a,m,d]=iso.split('-').map(Number);return DS[new Date(Date.UTC(a,m-1,d)).getUTCDay()]+' '+String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0');};
+ const tit=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+ async function carregarAcomp(){
+  try{
+   const [p,vus]=await Promise.all([api('rpc/azz_vendedor_painel',{method:'POST',body:{}}),api('azz_teste_v2_vus?select=placa,modelo,cliente,pedido,vendedor,status&status=eq.Pedido&pedido=not.is.null&excluido_em=is.null')]);
+   ACOMP={carros:p?.carros||[],trocas:(vus||[]).filter(ehMeu)};
+  }catch(e){ACOMP={erro:e.message,carros:[],trocas:[]};}
+  desenharAcomp();
+ }
+ function grupos(){
+  const c=(ACOMP?.carros||[]).filter(x=>!x.saida&&!(x.entrega&&x.entrega.entregue));
+  return [
+   ['troca','🔁','Carro da troca',ACOMP.trocas,'#b45309'],
+   ['agenda','📅','Entregas agendadas',c.filter(x=>x.entrega).sort((a,b)=>(a.entrega.dia+a.entrega.hora).localeCompare(b.entrega.dia+b.entrega.hora)),'#7c3aed'],
+   ['loja','🚗','Na loja · agendar',c.filter(x=>x.na_loja&&!x.entrega),'#16a34a'],
+   ['vindo','🚚','Vindo do galpão',c.filter(x=>!x.na_loja),'#0e7490'],
+   ['vnf','⏳','Aguardando faturar',c.filter(x=>!['FAT','REFAT'].includes(String(x.situacao).toUpperCase())),'#92400e']
+  ];
+ }
+ function etapas(e){const p=[['1',true],['2',!e.tem_acess||e.acess],['3',e.prep],['4',e.entregue]];return p.map(([n,ok])=>`<span style="display:inline-block;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800;background:${ok?'#16a34a':'#e2aa34'}">${n}</span>`).join(' ')+` <small style="color:#5b6b82">${e.etapa==='pronto'?'Liberado':!e.prep?'Aguardando preparação':e.tem_acess&&!e.acess?'Falta acessório':'Em andamento'}</small>`;}
+ function item(k,x){
+  if(k==='troca')return `<div class="acItem"><div><b>${esc(x.placa)}</b> · ${esc(x.cliente||'')} · pedido ${esc(x.pedido||'')}</div><button class="btn primary" data-troca="${esc(x.placa)}">Receber e conferir</button></div>`;
+  const e=x.entrega;
+  return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}${x.chassi?' · '+esc(x.chassi):''}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · ${esc(x.situacao||'')}${x.nf_numero?' · NF '+esc(x.nf_numero):''}${x.holmes&&!x.nf_numero?' · Holmes enviado':''}</small>${e?`<div style="margin-top:4px">📅 <b>${esc(dia(e.dia))} · ${esc(e.hora||'')}</b> ${etapas(e)}</div>`:''}</div>${x.nf_storage?`<a class="nota" href="#" data-nf="${esc(x.nf_storage)}" data-nfnome="NF ${esc(x.nf_numero||'')} - ${esc(x.cliente||'')}" title="Abrir a nota">📄</a>`:''}</div>`;
+ }
+ function desenharAcomp(){
+  if(!MEU())return;
+  let box=$('acomp');
+  if(!box){box=document.createElement('section');box.id='acomp';document.querySelector('main').prepend(box);
+   box.addEventListener('click',ev=>{const t=ev.target.closest('[data-ac]');if(t){aberto=aberto===t.dataset.ac?'':t.dataset.ac;desenharAcomp();return;}
+    const tr=ev.target.closest('[data-troca]');if(tr){if(EMBED)window.parent.postMessage({tipo:'azz-troca-receber',placa:tr.dataset.troca},'*');else aviso('Abra pelo AZZ NEX para receber o carro da troca.',true);}});}
+  const g=grupos();const sel=g.find(x=>x[0]===aberto);
+  box.innerHTML=`<div class="acBts">${g.map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
+   ${sel?`<div class="acLista" style="--c:${sel[4]}"><h3>${sel[1]} ${sel[2]}</h3>${sel[3].length?sel[3].map(x=>item(sel[0],x)).join(''):'<p class="sub">Nada aqui agora.</p>'}</div>`:''}${ACOMP?.erro?`<p class="sub">Acompanhamento: ${esc(ACOMP.erro)}</p>`:''}`;
+ }
+ window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.tipo==='azz-atualizar'&&MEU())carregarAcomp();});
+ setInterval(()=>{if(MEU()&&!document.hidden)carregarAcomp();},180000);
+ const st=document.createElement('style');st.textContent=`#acomp{margin:0 0 14px}.acBts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+ .acBt{border:2px solid var(--c);background:#fff;border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;color:#16243a}
+ .acBt span{font-size:20px;grid-row:span 2}.acBt b{font-size:24px;line-height:1;color:var(--c)}.acBt small{font-size:12px;font-weight:700;color:#475569}
+ .acBt.on{background:var(--c)}.acBt.on b,.acBt.on small{color:#fff}.acBt[data-zero]{opacity:.55}
+ .acLista{background:#fff;border:2px solid var(--c);border-radius:14px;padding:10px 14px;margin-top:10px}.acLista h3{margin:2px 0 6px;font-size:16px}
+ .acItem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef1f5;flex-wrap:wrap}.acItem:first-of-type{border-top:0}`;
+ document.head.appendChild(st);
+})();

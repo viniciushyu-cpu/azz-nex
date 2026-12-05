@@ -45,7 +45,7 @@
   document.documentElement.classList.toggle('azzMenuFino',!!vendasAberto);
   if(fino!==!!vendasAberto&&vendasAberto){setTimeout(posicionar,30);setTimeout(posicionar,250);}
   if(app)app.hidden=vendasAberto;
-  const pode=signedIn&&PODE_VER_VENDAS.includes(document.getElementById('role')?.value);
+  const pode=signedIn&&(PODE_VER_VENDAS.includes(document.getElementById('role')?.value)||window.AzzVendedor?.ehVendedor?.());
   if(!pode&&vendasAberto){vendasAberto=false;if(box)box.hidden=true;if(app)app.hidden=false;}
   // marca no menu lateral: nenhum botão aceso enquanto Vendas está aberto
   document.querySelectorAll('#tabs button').forEach(b=>{if(vendasAberto)b.classList.remove('on');});
@@ -71,6 +71,10 @@
   try{const atual=JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null');if(!atual||(e.data.sessao?.expires_at||0)>(atual.expires_at||0))localStorage.setItem('azz-nex-sessao-unica',JSON.stringify(e.data.sessao));}catch{}
  });
  window.addEventListener('azz-sessao',enviarSessao);
+ // vendedor: carro da troca é recebido na janela do AZZ NEX (o Vendas avisa qual placa)
+ window.addEventListener('message',e=>{if(e.source!==frame?.contentWindow||e.data?.tipo!=='azz-troca-receber')return;window.AzzTroca?.receber(e.data.placa);});
+ window.addEventListener('azz-troca-recebida',()=>{try{frame?.contentWindow?.postMessage({tipo:'azz-atualizar'},'*');}catch{}});
+ window.AzzVendas={abrir:()=>abrirVendas(),aberto:()=>vendasAberto};
 
  const drawAnterior=draw;
  draw=function(){const r=drawAnterior.apply(this,arguments);aplicar();return r;};
