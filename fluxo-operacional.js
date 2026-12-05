@@ -59,7 +59,7 @@
  home=()=>homeMarkup(source());
  function decorate(){
   if(!signedIn)return;
-  const s=source(),pending=receiptOrders(s).length,missing=complements(s).length;
+  const s=source(),pending=receiptOrders(s).filter(o=>o.type==='novo').length,missing=complements(s).length;
   const count=role()==='alex'?pending:missing;
   document.title=(count?'('+count+') ':'')+'AZZ NEX • Operação';
   const n=document.getElementById('flowNotice');n.hidden=count===0;

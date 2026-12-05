@@ -128,6 +128,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   mensagem de agradecimento no WhatsApp (com link de avaliação do Google — pendente) → "Carro entregue" dá baixa.
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
+- **A receber separado (05/12, pedido do gerente)** — `a-receber.js` + RPC `azz_a_receber_painel`: dois quadros lado a lado
+  na tela inicial (gerente, Allan, Alex): **🚚 Galpão a receber** (0 km, quem recebe é o Alex; dias desde o pedido) e
+  **🔁 Troca a receber** (seminovo, quem recebe e dá baixa é o vendedor; dias desde a data da venda, com vendedor e cliente,
+  botão Receber). Selo verde até 2 dias, amarelo 3–6, vermelho 🚨 com 7+. O número "A receber" e o selo do menu Receber
+  contam **só o galpão** (antes somava as trocas: 9 = 4 + 5).
 - Os cartões de estoque ficam num **botão só** ("🚗 N carros no estoque", com resumo); os cartões detalhados aparecem
   ao tocar (`window.__azzTilesAberto`).
   No resumo também: **Prontos p/ entrega · Aguardando preparação · Atrasados** (`chipsEntrega`/`situacaoEnt` em
