@@ -589,7 +589,7 @@ function fmtDate(d){ return d?d.split("-").reverse().join("/"):"—"; }
 ["rkStart","rkEnd","rkTheme","rkMsg"].forEach(id=>$(id).addEventListener("input",drawBanner));
 
 /* ---------- PLACAR FDS ---------- */
-const MODELS=[["KWID",["Evolution","Techno","Outsider 1.0"]],["KARDIAN",["Evolution MT 1.0T","Evolution AT 1.0T","Techno AT 1.0T","Iconic AT 1.0T","Vibe"]],["DUSTER",["Intense Plus 1.6 MT","Intense Plus 1.6 CVT","Iconic Plus 1.6 CVT","Zen"]],["OROCH",["Intense","Iconic"]],["BOREAL",["Evolution 1.3 TCe","Techno 1.3 TCe","Iconic 1.3 TCe"]],["NIAGARA",["Evo MT","Evo AT","Iconic"]],["KOLEOS",["Full Hybrid E-Tech Esprit Alpine"]]];
+const MODELS=[["KWID",["Evolution","Techno","Outsider 1.0","Intense"]],["KARDIAN",["Evolution MT 1.0T","Evolution AT 1.0T","Techno AT 1.0T","Iconic AT 1.0T","Vibe"]],["DUSTER",["Intense Plus 1.6 MT","Intense Plus 1.6 CVT","Iconic Plus 1.6 CVT","Zen"]],["OROCH",["Intense","Iconic"]],["BOREAL",["Evolution 1.3 TCe","Techno 1.3 TCe","Iconic 1.3 TCe"]],["NIAGARA",["Evo MT","Evo AT","Iconic"]],["KOLEOS",["Full Hybrid E-Tech Esprit Alpine"]]];
 function lastFriday(){ const d=new Date(); const back=(d.getDay()+2)%7; d.setDate(d.getDate()-back); return d.toISOString().slice(0,10); }
 function addDays(iso,n){ const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
 const fdsIn=$("fdsDate"); fdsIn.value=lastFriday();
@@ -608,7 +608,10 @@ function drawFds(){
   const e=(store.get("fds",{}))[fdsIn.value]||{}, n=k=>+e[k]||0;
   const rows=MODELS.map(([m,vs])=>{ let s0=0,s1=0; vs.forEach((_,i)=>{s0+=n(m+":"+i+":0");s1+=n(m+":"+i+":1");}); return {m,s0,s1,f0:n(m+":f0"),f1:n(m+":f1"),vs:vs.map((v,i)=>({v,a:n(m+":"+i+":0"),b:n(m+":"+i+":1")}))}; });
   const tot=rows.reduce((a,r)=>({s:a.s+r.s0+r.s1,f:a.f+r.f0+r.f1}),{s:0,f:0});
-  const W=1080, rowH=58, top=300, H=top+rows.length*rowH+150;
+  // versões vendidas aparecem embaixo de cada modelo (pedido do gerente 05/12: "Kwid Techno 2, Kardian Vibe 1")
+  const subH=34, linhas=rows.map(r=>({r,vs:r.vs.filter(x=>x.a+x.b>0)}));
+  const corpoH=linhas.reduce((t,l)=>t+58+l.vs.length*subH,0);
+  const W=1080, rowH=58, top=300, H=top+22+corpoH+150;
   const host=$("fdsWrap"); host.innerHTML="";
   const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,xmlns:NS,id:"fdsSvg","font-family":"Segoe UI, Arial, sans-serif"},host);
   el("rect",{width:W,height:H,fill:"#ffffff"},svg);
@@ -623,14 +626,19 @@ function drawFds(){
   svgText(svg,60,top+6,"MODELO",{fill:"#8a96a6","font-size":14,"font-weight":700});
   svgText(svg,300,top+6,"VENDAS  (■ sexta  ■ sábado)",{fill:"#8a96a6","font-size":14,"font-weight":700});
   svgText(svg,1020,top+6,"FLUXO",{fill:"#8a96a6","font-size":14,"font-weight":700,"text-anchor":"end"});
-  rows.forEach((r,i)=>{ const y=top+22+i*rowH; svgText(svg,60,y+28,r.m,{fill:"#14202e","font-size":24,"font-weight":800});
+  let y=top+22;
+  linhas.forEach(({r,vs})=>{ svgText(svg,60,y+28,r.m,{fill:"#14202e","font-size":24,"font-weight":800});
     const bw=560, w0=bw*r.s0/maxS, w1=bw*r.s1/maxS;
     el("rect",{x:300,y:y+8,width:bw,height:28,rx:6,fill:"#eef1f5"},svg);
     if(w0) el("rect",{x:300,y:y+8,width:w0,height:28,rx:6,fill:"#257de0"},svg);
     if(w1) el("rect",{x:300+w0+(w0?2:0),y:y+8,width:w1,height:28,rx:6,fill:"#9dc8f7"},svg);
     svgText(svg,300+bw+14,y+30,String(r.s0+r.s1),{fill:"#14202e","font-size":22,"font-weight":900});
-    svgText(svg,1020,y+30,String(r.f0+r.f1),{fill:"#5b6878","font-size":22,"font-weight":700,"text-anchor":"end"}); });
-  const fy=top+22+rows.length*rowH+30;
+    svgText(svg,1020,y+30,String(r.f0+r.f1),{fill:"#5b6878","font-size":22,"font-weight":700,"text-anchor":"end"});
+    y+=rowH;
+    vs.forEach(x=>{ svgText(svg,84,y+18,"• "+r.m+" "+x.v,{fill:"#33475e","font-size":19,"font-weight":600});
+      svgText(svg,874,y+18,String(x.a+x.b),{fill:"#257de0","font-size":20,"font-weight":900}); y+=subH; });
+  });
+  const fy=y+30;
   el("rect",{x:60,y:fy,width:960,height:64,rx:14,fill:"#0f1f33"},svg);
   svgText(svg,84,fy+41,"TOTAL DO FIM DE SEMANA",{fill:"#fff","font-size":22,"font-weight":800});
   svgText(svg,996,fy+42,`${tot.s} vendas · ${tot.f} no fluxo`,{fill:"#ffcc33","font-size":24,"font-weight":900,"text-anchor":"end"});
