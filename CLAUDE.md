@@ -50,8 +50,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **competência a partir de 2026-12** e placa de troca (Dealernet `vu_placa`, senão `vendas.vu_troca`) cria sozinho o seminovo
   "a receber" (`azz_teste_v2_vus.pedido/cliente/vendedor`, `troca_auto`, modelo/cor "A informar"). Se a placa já existe
   (tolerando erro na 5ª posição — `azz_placa_chave`), só liga à venda. Não cria se o 0 km já saiu.
-  Em 90% dos casos chega no dia da entrega: **quem recebe de praxe é o vendedor** (card "🔁 Carro da troca para receber" na
-  tela inicial dele, só os dele); gerente, Allan, Alex e Levy também recebem (veem todos). Recebe pela tela Seminovo troca:
+  Em 90% dos casos chega no dia da entrega: **quem recebe de praxe é o vendedor** (só os dele); gerente, Allan, Alex e Levy
+  também recebem (veem todos). **Compacto (05/12)**: não ocupa a tela — no gerente é um número no resumo do estoque
+  ("N Troca a receber", `#azzTrocaChip`); nos outros, uma linha fina; tocar abre a lista com "Receber e conferir". Recebe pela tela Seminovo troca:
   completa marca/ano/modelo/cor (`azz_vu_troca_completar`), checklist e fotos → estoque como **Recebido, NF pendente**.
   **Recebimento rápido do carro da troca (05/12, pedido do gerente)** — `troca.js` → `azz_vu_troca_receber`: só chave reserva
   (Testada/Não tem), manual (Tem/Não tem), kit num botão (Tudo ok/Falta algo), avaria (Sim → texto obrigatório + foto),

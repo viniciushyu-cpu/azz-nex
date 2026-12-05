@@ -23,24 +23,36 @@
    <small>${o.client?esc(o.client)+' · ':''}pedido ${esc(o.pedido)}${!vendedor&&o.seller?' · '+esc(o.seller):''}</small></div>
    <button type="button" class="primary" style="padding:10px 16px;font-weight:700" onclick="AzzTroca.receber('${esc(o.plate)}')">Receber e conferir</button></div>`).join('');
  }
- function html(itens){
-  return `<section class="card" id="azzTrocaCard" style="border-left:5px solid #f59e0b;margin-bottom:12px">
-   <h3 style="margin:0 0 4px">🔁 ${itens.length===1?'Carro da troca para receber':itens.length+' carros da troca para receber'}</h3>
-   <small class="muted">Quando o cliente chegar com o carro: confira, marque e confirme (leva 30 segundos).</small>
-   ${linhas(itens)}</section>`;
+ /* Compacto (05/12, pedido do gerente): os carros da troca ainda vão passar pelo fechamento de documentos, então
+    não ocupam a tela — viram um número (como "Salão") e a lista só aparece ao tocar. */
+ function abrirLista(){
+  const itens=lista();let ov=document.getElementById('azzTrocaLista');ov?.remove();
+  ov=document.createElement('div');ov.id='azzTrocaLista';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,35,.5);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:18px;overflow:auto';
+  ov.innerHTML=`<section class="card" style="max-width:640px;width:100%;margin:0;border-left:5px solid #f59e0b">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0">🔁 Carros da troca a receber (${itens.length})</h3><button type="button" data-fecha style="padding:8px 12px">✕ Fechar</button></div>
+   <small class="muted">Ainda vão passar pelo fechamento de documentos. Quando o cliente chegar com o carro: Receber e conferir (30 segundos).</small>
+   ${linhas(itens)||'<p class="muted">Nenhum carro da troca a receber.</p>'}</section>`;
+  ov.addEventListener('click',ev=>{if(ev.target===ov||ev.target.closest('[data-fecha]'))ov.remove();if(ev.target.closest('button.primary'))ov.remove();});
+  document.body.appendChild(ov);
  }
  let pondo=false;
  function colocar(){
   if(pondo)return;const app=document.getElementById('app');if(!app)return;
-  const velho=document.getElementById('azzTrocaCard');
-  if(typeof tab==='undefined'||tab!=='inicio'){velho?.remove();return;}
-  const itens=lista();
-  if(!itens.length){velho?.remove();return;}
-  const novo=html(itens);
-  if(velho&&velho.dataset.sig===novo)return;
+  document.getElementById('azzTrocaCard')?.remove();
+  const itens=(typeof tab!=='undefined'&&tab==='inicio')?lista():[];
+  const resumo=app.querySelector('.estResumo');
+  let chip=document.getElementById('azzTrocaChip');
+  if(!itens.length){chip?.remove();return;}
   pondo=true;
-  try{velho?.remove();app.insertAdjacentHTML('afterbegin',novo);document.getElementById('azzTrocaCard').dataset.sig=novo;}
-  finally{pondo=false;}
+  try{
+   if(!chip){chip=document.createElement(resumo?'span':'button');chip.id='azzTrocaChip';chip.type='button';chip.tabIndex=0;chip.setAttribute('role','button');
+    chip.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();abrirLista();});
+    chip.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();abrirLista();}});}
+   if(resumo){chip.className='estChip';chip.style.cssText='cursor:pointer;background:#fff4d6;color:#8a5a00;font-weight:700';if(chip.parentNode!==resumo)resumo.appendChild(chip);}
+   else{chip.className='';chip.style.cssText='display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:10px 14px;border:1px solid #f5c26b;border-left:5px solid #f59e0b;background:#fffaf0;color:#8a5a00;border-radius:12px;font-weight:800;cursor:pointer;text-align:left';if(chip.parentNode!==app||app.firstChild!==chip)app.prepend(chip);}
+   chip.innerHTML=`<b>${itens.length}</b> ${resumo?'Troca a receber':'carro'+(itens.length>1?'s':'')+' da troca a receber · toque para ver'}`;
+  }finally{pondo=false;}
  }
 
  /* ---------- recebimento rápido ---------- */
@@ -109,7 +121,7 @@
  };
  const anterior=draw;draw=function(){anterior.apply(this,arguments);colocar();};
  const app=document.getElementById('app');
- if(app&&window.MutationObserver)new MutationObserver(()=>{if(!pondo&&!document.getElementById('azzTrocaCard'))colocar();}).observe(app,{childList:true});
+ if(app&&window.MutationObserver)new MutationObserver(()=>{if(!pondo&&!document.getElementById('azzTrocaChip')&&lista().length)colocar();}).observe(app,{childList:true});
  setInterval(colocar,4000);
  const st=document.createElement('style');st.textContent=`#trDlg{border:0;border-radius:18px;padding:16px;width:min(520px,94vw);max-height:92vh;overflow:auto;color:#16243a}#trDlg::backdrop{background:rgba(15,30,54,.55)}
  .trHead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px}.trX{border:0;background:#eef2f7;border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer}
@@ -121,5 +133,5 @@
  .trMsg{color:#b91c1c;font-weight:700;min-height:1em;margin:8px 0}.trOk{width:100%;border:0;border-radius:14px;background:#16a34a;color:#fff;font:inherit;font-weight:800;font-size:18px;padding:15px;cursor:pointer}.trOk:disabled{opacity:.6}
  .trLembra{font-size:13px;color:#5b6b82;text-align:center;margin:10px 0 0}`;
  document.head.appendChild(st);
- window.AzzTroca={receber,atualizar:colocar};
+ window.AzzTroca={receber,atualizar:colocar,lista:abrirLista};
 })();
