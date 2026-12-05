@@ -61,4 +61,6 @@
  pinta('#0f2a4d','Ligando…');
  window.__azzVigia={mostrar:()=>{ if(!janela||janela.closed) janela=window.__azzVigiaWin; rodada(); }};
  rodada(); timer=setInterval(rodada,INTERVALO);
+ // Mantém a sessão do Syonet viva: a cada 4 min uma leitura simples (só GET, igual a abrir a tela)
+ setInterval(()=>{ if(!ligado)return; fetch('/api/usuario?timeZoneId=America%2FSao_Paulo',{credentials:'include',cache:'no-store'}).catch(()=>{}); },4*60000);
 })();
