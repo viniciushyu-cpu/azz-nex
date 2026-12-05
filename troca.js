@@ -72,9 +72,11 @@
   ${resp.eletrico==='Sim'?`<div class="trLinha trSub"><span>Tem carregador?</span>${BT('carregador',['Tem','Não tem'])}</div>`:''}
   <div class="trLinha"><span>🛡️ Blindado</span>${BT('blindado',['Não','Sim'])}</div>
   ${resp.blindado==='Sim'?`<div class="trLinha trSub"><span>Tem delaminação?</span>${BT('delaminacao',['Não','Sim'])}</div>`:''}
+  <div class="trLinha"><span>📡 Rastreador</span>${BT('rastreador',['Não','Sim'])}</div>
+  ${resp.rastreador==='Sim'?`<div class="trRast"><b>Imprima o aviso e coloque no carro:</b> "NÃO ENVIAR O CARRO · AGUARDANDO RETIRAR RASTREADOR".<br><button type="button" data-trx="aviso" class="trAviso">🖨 Imprimir aviso do rastreador</button>${resp.rastreador_aviso?' <span class="trImp">✓ impresso</span>':' <small>(só depois de imprimir dá para finalizar)</small>'}</div>`:''}
   <div class="trLinha"><span>🏷️ Revenda ou Salão <small>(opcional)</small></span>${BT('classe',['Revenda','Showroom'])}</div>
   <p class="trMsg" id="trMsg"></p>
-  <button type="button" class="trOk" data-trx="salvar" ${enviando?'disabled':''}>${enviando?'Salvando…':'✅ Recebido'}</button>
+  <button type="button" class="trOk" data-trx="salvar" ${enviando||(resp.rastreador==='Sim'&&!resp.rastreador_aviso)?'disabled':''}>${enviando?'Salvando…':'✅ Recebido'}</button>
   <p class="trLembra">Depois: junte <b>manual, chave reserva e o laudo</b> e entregue para a Tailane (malote).</p>`;
  }
  function desenhar(){const d=document.getElementById('trDlg');if(d)d.innerHTML=corpo();}
@@ -88,15 +90,31 @@
  }
  function clique(ev){
   const b=ev.target.closest('button');if(!b)return;
-  if(b.dataset.tr){const c=b.dataset.tr,v=b.dataset.val;resp[c]=(c==='classe'&&resp[c]===v)?'':v;desenhar();return;}
+  if(b.dataset.tr){const c=b.dataset.tr,v=b.dataset.val;resp[c]=(c==='classe'&&resp[c]===v)?'':v;if(c==='rastreador'&&v==='Não')delete resp.rastreador_aviso;desenhar();return;}
   if(b.dataset.trx==='fechar'){if(!enviando)document.getElementById('trDlg').close();return;}
+  if(b.dataset.trx==='aviso')return imprimirAviso();
   if(b.dataset.trx==='salvar')salvar();
+ }
+ function imprimirAviso(){
+  const o=atual;if(!o)return;
+  const vend=String(o.seller||'').trim().split(/\s+/)[0].toUpperCase()||'—';
+  const hoje=new Date().toLocaleDateString('pt-BR');
+  const html=`<!doctype html><html><head><meta charset="utf-8"><title>Aviso rastreador ${esc(o.plate)}</title><style>
+@page{size:A4 landscape;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;margin:0;text-align:center;color:#000}
+.v{font-size:64px;font-weight:900;margin:6mm 0 4mm}.n{font-size:92px;font-weight:900;line-height:1.05;margin:4mm 0;border-top:6px solid #000;border-bottom:6px solid #000;padding:5mm 0}
+.a{font-size:72px;font-weight:900;line-height:1.1;margin:6mm 0}.p{font-size:26px;margin-top:6mm}</style></head><body>
+<div class="v">VEND: ${esc(vend)}</div><div class="n">NÃO ENVIAR O CARRO</div><div class="a">AGUARDANDO RETIRAR<br>RASTREADOR</div>
+<div class="p">Placa <b>${esc(o.plate)}</b>${o.client?' · '+esc(o.client):''} · ${hoje}</div></body></html>`;
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';document.body.appendChild(f);
+  const marcar=()=>{if(atual===o&&!resp.rastreador_aviso){resp.rastreador_aviso=new Date().toISOString();desenhar();}};
+  f.onload=()=>{try{f.contentWindow.onafterprint=marcar;f.contentWindow.focus();f.contentWindow.print();}catch(e){}setTimeout(marcar,1500);setTimeout(()=>f.remove(),60000);};
+  f.srcdoc=html;
  }
  function mudou(ev){const t=ev.target.dataset.foto;if(!t)return;const arq=[...(ev.target.files||[])].filter(f=>f.type.startsWith('image/'));fotos[t]=t==='avaria'?[...fotos[t],...arq].slice(0,8):arq.slice(0,1);desenhar();}
  function erro(m){const p=document.getElementById('trMsg');if(p){p.textContent=m;p.scrollIntoView({block:'center',behavior:'smooth'});}}
  async function salvar(){
   if(enviando)return;
-  const falta=!resp.chave?'Marque a chave reserva.':!resp.manual?'Marque o manual.':!resp.kit?'Marque o kit.':!resp.avaria?'Marque se tem avaria.':resp.avaria==='Sim'&&String(resp.descricao||'').trim().length<2?'Escreva qual é a avaria.':resp.eletrico==='Sim'&&!resp.carregador?'Marque se tem carregador.':resp.blindado==='Sim'&&!resp.delaminacao?'Marque se tem delaminação.':'';
+  const falta=!resp.chave?'Marque a chave reserva.':!resp.manual?'Marque o manual.':!resp.kit?'Marque o kit.':!resp.avaria?'Marque se tem avaria.':resp.avaria==='Sim'&&String(resp.descricao||'').trim().length<2?'Escreva qual é a avaria.':resp.eletrico==='Sim'&&!resp.carregador?'Marque se tem carregador.':resp.blindado==='Sim'&&!resp.delaminacao?'Marque se tem delaminação.':!resp.rastreador?'Marque se tem rastreador.':resp.rastreador==='Sim'&&!resp.rastreador_aviso?'Imprima o aviso do rastreador antes de finalizar.':'';
   if(falta)return erro(falta);
   enviando=true;desenhar();
   try{
@@ -130,7 +148,7 @@
  .trBts button.on{background:#2f5fd0;border-color:#2f5fd0;color:#fff}
  .trTxt{width:100%;box-sizing:border-box;border:1px solid #cfd8e6;border-radius:10px;padding:10px;font:inherit;margin:2px 0 8px;min-height:44px}
  .trFoto{display:inline-block;margin:0 0 8px;color:#1e40af;font-weight:700;font-size:14px;cursor:pointer;border:1px dashed #93a8d6;border-radius:10px;padding:8px 12px}
- .trMsg{color:#b91c1c;font-weight:700;min-height:1em;margin:8px 0}.trOk{width:100%;border:0;border-radius:14px;background:#16a34a;color:#fff;font:inherit;font-weight:800;font-size:18px;padding:15px;cursor:pointer}.trOk:disabled{opacity:.6}
+ .trMsg{color:#b91c1c;font-weight:700;min-height:1em;margin:8px 0}.trRast{background:#fff4d6;border:1px solid #f0b44c;border-radius:12px;padding:10px 12px;margin:6px 0 10px;font-size:14px;color:#5a3c00}.trAviso{margin-top:8px;border:0;border-radius:10px;background:#b45309;color:#fff;font:inherit;font-weight:800;font-size:15px;padding:10px 14px;cursor:pointer}.trImp{color:#166534;font-weight:900}.trOk:disabled{background:#9ca3af;cursor:not-allowed}.trOk{width:100%;border:0;border-radius:14px;background:#16a34a;color:#fff;font:inherit;font-weight:800;font-size:18px;padding:15px;cursor:pointer}.trOk:disabled{opacity:.6}
  .trLembra{font-size:13px;color:#5b6b82;text-align:center;margin:10px 0 0}`;
  document.head.appendChild(st);
  window.AzzTroca={receber,atualizar:colocar,lista:abrirLista};

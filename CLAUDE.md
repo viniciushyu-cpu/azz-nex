@@ -56,7 +56,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   completa marca/ano/modelo/cor (`azz_vu_troca_completar`), checklist e fotos → estoque como **Recebido, NF pendente**.
   **Recebimento rápido do carro da troca (05/12, pedido do gerente)** — `troca.js` → `azz_vu_troca_receber`: só chave reserva
   (Testada/Não tem), manual (Tem/Não tem), kit num botão (Tudo ok/Falta algo), avaria (Sim → texto obrigatório + foto),
-  elétrico (Sim → carregador?), blindado (Sim → delaminação?), Revenda/Salão **opcional** (classe pode ficar nula = a definir).
+  elétrico (Sim → carregador?), blindado (Sim → delaminação?), **rastreador (Sim/Não, obrigatório; Sim → 🖨 imprimir aviso "VEND: <vendedor> · NÃO ENVIAR O CARRO · AGUARDANDO RETIRAR RASTREADOR" — só finaliza depois de imprimir; `checklist.rastreador` / `rastreador_aviso_impresso_em`)**, Revenda/Salão **opcional** (classe pode ficar nula = a definir).
   **Todas as fotos opcionais** (vendedor pode usar o computador). A vistoria cautelar já olha o resto. Vendedor/Levy veem
   só essa lista; gerente/Allan/Alex mantêm a tela completa. Depois: vendedor junta manual + chave reserva + laudo → Tailane (malote).
   Receber seminovo: `azz_vu_pode_receber()` = gerente, preparador, aprendiz, vendedor, entregador.
