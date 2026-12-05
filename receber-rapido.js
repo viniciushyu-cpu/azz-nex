@@ -108,12 +108,12 @@
   }
  }
 
- // Menu "Seminovo troca" só para o gerente (exceções). O carro da troca nasce sozinho da venda e é recebido pelo
+ // Menus "Seminovo troca" e "Allan D-1" saíram do menu (gerente pediu, 05/12). O carro da troca nasce sozinho da venda e é recebido pelo
  // número "Troca a receber" / botão 🔁 Carro da troca; depois fica no estoque como "Recebido, NF pendente".
  const drawAntes=draw;
  draw=function(){const r=drawAntes.apply(this,arguments);try{document.documentElement.classList.toggle('azzGer',role()==='gerente');}catch{}return r;};
  const css=document.createElement('style');css.textContent=`
- html:not(.azzGer) #tabs button[onclick*="seminovo_troca"]{display:none!important}
+ #tabs button[onclick*="seminovo_troca"],#tabs button[onclick*="'allan'"]{display:none!important}
  .rrCard{max-width:640px}
  .rrTopo{display:flex;align-items:center;gap:10px}.rrTopo h2{margin:0}.rrN{background:#2758df;color:#fff;border-radius:999px;padding:2px 11px;font-weight:900}
  .rrSub{color:#5b6b82;margin:6px 0 12px}

@@ -38,8 +38,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Receber 0 km rápido (05/12, pedido do gerente)** — `receber-rapido.js` substitui o formulário da aba Receber:
   toca no carro da fila → BRES → 📷 foto do chassi → ✅ Sem avaria / ⚠️ Tem avaria (texto + foto) → ✅ Recebido
   (mesmo caminho: `operacional.enviarFoto` + `operacional.receber`). Seminovo cadastrado à mão: link "formulário antigo".
-  Menu **Seminovo troca** escondido para todos menos o gerente (exceções: troca sem placa na venda, venda antes de 2026-12);
-  a troca é recebida pelo número "Troca a receber" / 🔁 Carro da troca.
+  Menus **Seminovo troca** e **Allan D-1** escondidos para todos (gerente pediu, 05/12); a troca é recebida pelo número
+  "Troca a receber" / 🔁 Carro da troca.
 - **Complemento automático** (trigger `azz_auto_ao_receber` / `azz_auto_ao_vender`): ao receber, se o chassi está
   na planilha de vendas → **Vendido** (com cliente e vendedor); se não → **Estoque**. Não existe mais a aba Complementar.
   Carro que ficar "Pendente" aparece em **amarelo** (quadro na tela inicial + linha do estoque) com botão Editar.
@@ -140,6 +140,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   sobe os documentos no Holmes → para ele aparece "⏳ Aguard. aprovação Holmes"; para os vendedores "✓ Holmes enviado".
   2º toque quando o Holmes **aprova** → "✅ Holmes aprovado" (verde, `vendas.holmes_ok_em`, vendedor também vê); 3º toque desmarca (pede confirmação).
   Some quando a venda fatura. Com Vendas aberto dentro do painel, o menu lateral encolhe para ícones (abre no mouse).
+
+- **🏆 Carros com prêmio** (`premios.js`, só gerente; bônus da diretoria): coluna Bônus mostra selo 🔴 A lançar → toque →
+  🟡 Solicitado (lançado no HOMES) → toque → 🟢 Pago (antigo "Lançado" aparece amarelo). Botão **🏆 Prêmios** no topo: marcar
+  carro (pedido/chassi/cliente + valor + obs), anexar **pedido** e **nota** em PDF (a NF do robô entra sozinha), ver/imprimir/salvar.
+  Campos `vendas.bonus_status/bonus_valor/bonus_obs/bonus_pedido_storage/bonus_nf_storage`; arquivos em `azz-nex-vendas-notas/premios/<id>/`.
 
 - **🖨 Tabela de preços** (`tabela-precos.js`, botão no topo do Vendas): o gerente envia o `.xlsx` (📤 Atualizar
   tabela) → vira `vendas_tabela_precos` (vale a última). Colunas **CUSTO e LUCRO nunca são guardadas nem impressas**.
