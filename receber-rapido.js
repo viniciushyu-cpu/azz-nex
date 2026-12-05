@@ -47,7 +47,7 @@
     <p class="rrSub">Toque no carro que chegou.</p>
     ${lista.length>4?`<input class="rrBusca" data-rr="busca" placeholder="🔎 Final do chassi ou modelo" value="${e(st.busca)}" autocapitalize="characters">`:''}
     <div class="rrLista">${cs.map(o=>`<button type="button" class="rrCarro" data-rr="sel" data-ch="${e(o.chassis)}"><b>${e(o.chassis)}</b><span>${e(o.model||'')}${o.version?' · '+e(o.version):''}</span><small>${e(o.color||'')}${o.origin?' · '+e(o.origin):''}</small></button>`).join('')||'<p class="rrSub">Nenhum pedido esperando chegada.</p>'}</div>
-    <button type="button" class="rrLink" data-rr="legado">Receber seminovo cadastrado à mão (formulário antigo)</button>`;
+    ${role()==='gerente'?'<button type="button" class="rrLink" data-rr="legado">Receber seminovo cadastrado à mão (formulário antigo)</button>':''}`;
    return;
   }
   const o=pedido();
@@ -108,7 +108,12 @@
   }
  }
 
+ // Menu "Seminovo troca" só para o gerente (exceções). O carro da troca nasce sozinho da venda e é recebido pelo
+ // número "Troca a receber" / botão 🔁 Carro da troca; depois fica no estoque como "Recebido, NF pendente".
+ const drawAntes=draw;
+ draw=function(){const r=drawAntes.apply(this,arguments);try{document.documentElement.classList.toggle('azzGer',role()==='gerente');}catch{}return r;};
  const css=document.createElement('style');css.textContent=`
+ html:not(.azzGer) #tabs button[onclick*="seminovo_troca"]{display:none!important}
  .rrCard{max-width:640px}
  .rrTopo{display:flex;align-items:center;gap:10px}.rrTopo h2{margin:0}.rrN{background:#2758df;color:#fff;border-radius:999px;padding:2px 11px;font-weight:900}
  .rrSub{color:#5b6b82;margin:6px 0 12px}

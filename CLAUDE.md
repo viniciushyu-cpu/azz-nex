@@ -38,6 +38,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Receber 0 km rápido (05/12, pedido do gerente)** — `receber-rapido.js` substitui o formulário da aba Receber:
   toca no carro da fila → BRES → 📷 foto do chassi → ✅ Sem avaria / ⚠️ Tem avaria (texto + foto) → ✅ Recebido
   (mesmo caminho: `operacional.enviarFoto` + `operacional.receber`). Seminovo cadastrado à mão: link "formulário antigo".
+  Menu **Seminovo troca** escondido para todos menos o gerente (exceções: troca sem placa na venda, venda antes de 2026-12);
+  a troca é recebida pelo número "Troca a receber" / 🔁 Carro da troca.
 - **Complemento automático** (trigger `azz_auto_ao_receber` / `azz_auto_ao_vender`): ao receber, se o chassi está
   na planilha de vendas → **Vendido** (com cliente e vendedor); se não → **Estoque**. Não existe mais a aba Complementar.
   Carro que ficar "Pendente" aparece em **amarelo** (quadro na tela inicial + linha do estoque) com botão Editar.
