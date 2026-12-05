@@ -40,6 +40,12 @@
  }
  function pintar(){
   const d=document.getElementById('dlgRoleta');if(!d)return;const s=semana(off);const pl=placar();
+  d.classList.toggle('rlFull',!!sel);
+  if(sel){d.innerHTML=`<div class="rlTela"><button class="mini rlVoltar" data-rl="voltar" ${girando?'disabled':''}>← Voltar</button>
+   <h1>🎰 ${esc(sel)}</h1><p>bateu ${META} carros na semana ${s.rot} — boa sorte!</p>
+   <div class="rlSeta">▼</div>${roda()}
+   <button class="rlGirar" data-rl="girar" ${girando?'disabled':''}>${girando?'Girando…':'🎰 GIRAR!'}</button>
+   <div id="rlRes" class="rlRes"></div></div>`;return;}
   d.innerHTML=`<div class="dlg-head"><h2>🎰 Roleta da sorte · semana ${s.rot}</h2><span><button class="mini" data-rl="ant">◀ semana</button> <button class="mini" data-rl="prox" ${off>=0?'disabled':''}>semana ▶</button> <button class="mini" data-rlx>Fechar</button></span></div>
   <div class="rlCorpo"><div class="rlEsq">
    <p class="sub">Quem vende <b>${META} carros</b> na semana (segunda a sábado, pela data do pedido tirado) gira a roleta 1 vez. <b>Não acumula</b>: zera toda segunda.</p>
@@ -61,6 +67,7 @@
     const b=e.target.closest('[data-rl]');if(!b)return;const a=b.dataset.rl;
     if(a==='ant'||a==='prox'){off+=a==='ant'?-1:1;sel=null;await carregar();return pintar();}
     if(a==='escolher'){sel=b.dataset.v;return pintar();}
+    if(a==='voltar'){sel=null;return pintar();}
     if(a==='desfazer'){if(!confirm('Apagar o giro de '+b.dataset.v+' nesta semana?'))return;try{await api(`azz_roleta_giros?semana=eq.${semana(off).ini}&vendedor=eq.${encodeURIComponent(b.dataset.v)}`,{method:'DELETE',prefer:'return=minimal'});}catch(err){aviso(err.message,true);}await carregar();return pintar();}
     if(a==='girar')girar();
    });}
@@ -77,7 +84,7 @@
   girando=true;{const svg=document.querySelector('#dlgRoleta .rlRoda');if(svg)svg.style.transform=`rotate(${ang}deg)`;const bt=document.querySelector('#dlgRoleta .rlGirar');if(bt){bt.disabled=true;bt.textContent='Girando…';}}
   try{await api('azz_roleta_giros',{method:'POST',body:{semana:s.ini,vendedor:quem,premio},prefer:'return=minimal'});}
   catch(err){girando=false;aviso('Não salvou o giro: '+err.message,true);await carregar();return pintar();}
-  setTimeout(async()=>{girando=false;sel=null;await carregar();pintar();const r=document.getElementById('rlRes');if(r){r.innerHTML=`🎉 <b>${esc(quem)}</b> ganhou<br><span>${esc(premio)}</span>`;r.classList.add('on');}},5200);
+  setTimeout(async()=>{girando=false;await carregar();const r=document.getElementById('rlRes');if(r){r.innerHTML=`🎉 <b>${esc(quem)}</b> ganhou<br><span>${esc(premio)}</span>`;r.classList.add('on');}const g=document.querySelector('#dlgRoleta .rlGirar');if(g){g.textContent='✅ Prêmio registrado';g.disabled=true;}const v=document.querySelector('#dlgRoleta .rlVoltar');if(v)v.disabled=false;},5200);
  }
  function botao(){
   const l=document.getElementById('btnLancar');if(!l)return;
@@ -95,6 +102,12 @@
  .rlRoda{width:min(360px,86vw);transition:transform 5s cubic-bezier(.12,.75,.12,1);filter:drop-shadow(0 8px 20px rgba(0,0,0,.25))}
  .rlGirar{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;background:#dc2626;color:#fff;font:inherit;font-weight:900;font-size:20px;padding:14px;cursor:pointer}.rlGirar:disabled{background:#9ca3af;cursor:default}
  .rlRes{margin-top:12px;font-size:18px;min-height:1em}.rlRes.on{background:#fff7d6;border:2px solid #f59e0b;border-radius:14px;padding:12px;animation:rlPop .5s}.rlRes span{font-size:26px;font-weight:900}
+ #dlgRoleta.rlFull{width:100vw;height:100vh;max-width:100vw;max-height:100vh;margin:0;border-radius:0;background:radial-gradient(circle at center,#1e3a8a,#0b1220)}
+ .rlTela{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;text-align:center;position:relative;padding:10px}
+ .rlTela h1{margin:0;font-size:clamp(28px,4vw,48px)}.rlTela p{margin:0 0 6px;color:#c7d2fe;font-size:18px}
+ .rlTela .rlRoda{width:min(62vh,86vw)}.rlTela .rlSeta{font-size:48px;margin-bottom:-18px}
+ .rlTela .rlGirar{width:min(420px,86vw);font-size:26px;padding:16px}.rlTela .rlRes{color:#16324f;font-size:22px;min-width:min(420px,86vw)}
+ .rlVoltar{position:absolute;top:14px;left:14px}
  @keyframes rlPop{0%{transform:scale(.6)}80%{transform:scale(1.08)}100%{transform:scale(1)}}`;
  document.head.appendChild(st);
 })();
