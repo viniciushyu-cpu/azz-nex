@@ -22,5 +22,6 @@ tem localizar.js 'alvo===topo'       'Busca "Onde está?" com a barra nova'
 tem vigia-syonet.js 'syonet'         'Vigia só liga na aba do Syonet'
 tem meu-vendas.js 'data-dsfok'       'Botão OK no "bateu 4 carros"'
 tem meu-vendas.js 'Nº na planilha da loja' 'Numeração 1, 2, 3 do vendedor'
+tem vendas-integrada.js 'azzVendasBtnCss' 'Botão Vendas grande no início do gerente'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }

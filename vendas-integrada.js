@@ -50,6 +50,7 @@
   // marca no menu lateral: nenhum botão aceso enquanto Vendas está aberto
   document.querySelectorAll('#tabs button').forEach(b=>{if(vendasAberto)b.classList.remove('on');});
   if(!pode||vendasAberto||!app)return;
+  if(!document.getElementById('azzVendasBtnCss')){const c=document.createElement('style');c.id='azzVendasBtnCss';c.textContent='#app [data-vendas-topo]{min-height:62px!important;padding:0 30px!important;font-size:21px!important;font-weight:900!important;border-radius:14px!important;background:#0b3aa8!important;box-shadow:0 6px 16px rgba(11,58,168,.35)!important;gap:10px!important}#app [data-vendas-topo] svg{width:24px;height:24px}';document.head.appendChild(c);}
   // botão no painel central, ao lado de "+ Pedir carro", e nos atalhos de baixo
   const icone='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18 M7 15l4-4 3 3 6-7 M16 7h4v4"/></svg>';
   const topo=app.querySelector('.compactPageHeading .compactNew:not([data-ent-topo]), #azzBarra .compactNew:not([data-ent-topo]):not([data-vendas-topo])');
