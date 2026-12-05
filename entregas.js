@@ -336,11 +336,26 @@
      ${u?`<button data-v="foto" style="${bt};background:#25d366;color:#fff">📤 ${x.foto_enviada_em&&x.agradecimento_em?'Enviar de novo (foto + mensagem)':'Enviar foto + mensagem'}</button>`:`<button data-v="msg" style="${bt};background:#25d366;color:#fff">⭐ ${x.agradecimento_em?'Enviar mensagem de novo':'Enviar mensagem com avaliação'}</button>`}
      ${u?`<a href="${u}" target="_blank" rel="noopener" style="${bt};background:#fff;color:#16324f">Tamanho real</a>`:''}
      <button data-v="x" style="${bt};background:#475569;color:#fff">✕ Fechar</button></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+     <label style="${bt};background:#fff;color:#16324f;display:inline-flex;align-items:center;gap:6px">📷 ${u?'Trocar foto':'Colocar foto'}<input type="file" accept="image/*" data-v="nova" hidden></label>
+     ${u?`<button data-v="del" style="${bt};background:#fff;color:#b91c1c">🗑 Excluir foto</button>`:''}</div>
     ${String(x.telefone||'').replace(/\D/g,'').length<10?'<p style="color:#fde68a;font-weight:700;margin:0">⚠ Sem WhatsApp cadastrado: o WhatsApp vai abrir para você escolher o contato.</p>':''}`;
+   ov.onchange=async ev=>{
+    const inp=ev.target.closest('input[data-v="nova"]');if(!inp||!inp.files?.[0])return;
+    const lb=inp.closest('label');lb.style.opacity='.6';lb.firstChild.textContent='Enviando… ';
+    try{const blob=await reduzir(inp.files[0]);const caminho=x.id+'/momento-'+Date.now()+'.jpg';
+     await chamar('/storage/v1/object/'+BUCKET+'/'+caminho,{method:'POST',body:blob,raw:true,headers:{'Content-Type':'image/jpeg','x-upsert':'false'}});
+     await rpc('azz_ent_momento_trocar',{p_id:x.id,p_caminho:caminho});
+     fechar();aviso('Foto trocada ✓ Agora é só enviar de novo.');await carregarEntregues();}
+    catch(err){aviso(err.message||'Não consegui trocar a foto.','erro');lb.style.opacity='';lb.firstChild.textContent='📷 Trocar foto';}
+   };
    ov.onclick=async ev=>{
     if(ev.target===ov)return fechar();
+    if(ev.target.closest('label'))return;
     const k=ev.target.closest('[data-v]')?.dataset.v;if(!k)return;
     if(k==='x')return fechar();
+    if(k==='del'){if(!confirm('Excluir a foto da entrega de '+(x.cliente||'')+'? Depois você pode colocar outra.'))return;
+     try{await rpc('azz_ent_momento_trocar',{p_id:x.id,p_caminho:null});fechar();aviso('Foto excluída ✓');await carregarEntregues();}catch(err){aviso(err.message,'erro');}return;}
     const n=String(x.telefone||'').replace(/\D/g,''),num=n.length>=10?(n.length<=11?'55'+n:n):'';
     try{
      if(k==='msg'){window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(x)),'_blank');await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});}

@@ -98,6 +98,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Entregas → **✅ Entregues · foto e avaliação**: últimos 35 dias, foto enviada (`foto_enviada_em`) e avaliação
   (`agradecimento_em`), filtro "Só pendentes". Tocar no cliente → foto em tela cheia + **📸 Enviar foto** /
   **⭐ Enviar mensagem com avaliação** (de novo, se já foi) → registra em `azz_ent_agradecimento` (gerente e Levy).
+  Também **📷 Trocar foto** / **🗑 Excluir foto** de entrega já feita (`azz_ent_momento_trocar`, até 60 dias; zera "foto enviada").
 - **Onde está?** também acha carros **baixados e excluídos** (chassi, final ou placa — placa por parte com 4+ letras).
 
 ## Vendas (`vendas.html`, tabela `vendas`)
