@@ -148,6 +148,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     dia para o vendedor (incentivo). Depois de validar: robô preenche o Net Azzurra sozinho (mais para frente).
   - **Leads do Syonet**: robô (gerente vai montar) puxa os leads do **bolsão** e os **pendentes/atrasados** de cada vendedor
     → na tela do vendedor aparece o aviso com os números e o botão para abrir o Syonet e tratar o lead.
+    Lead cai no **bolsão** com a origem (Montadora, Facebook, Web…); **Montadora é o urgente** (conta para a fábrica). Fica
+    horas parado porque os vendedores não deixam a caixa de leads aberta → **faixa vermelha "Lead novo no bolsão" na tela
+    deles** (som/notificação). O robô de 2 h é lento para isso: caminho = integração/webhook do Syonet (gerente vai
+    perguntar) ou um **vigia** no Chrome do PC da loja que lê o bolsão a cada 1–2 min e manda só a contagem/origem.
   - **Painel de resultados do vendedor** (como o do gerente): carros vendidos no mês e nos **últimos 3 meses**,
     acessórios vendidos (valor), emplacamentos, EGVN e premiação acumulada.
 - Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
