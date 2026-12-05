@@ -46,7 +46,7 @@ function createOperationalClient(config,{fetchImpl=globalThis.fetch,timeout=1500
  }
  async function upload(vehicleId,file){
   validId(vehicleId);await renovar();const user=current();
-  if(!['gerente','aprendiz','preparador'].includes(user.profile.funcao))throw Error('Envio reservado ao recebimento.');
+  if(!['gerente','aprendiz','preparador','vendedor','entregador'].includes(user.profile.funcao))throw Error('Envio reservado ao recebimento.');
   const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
   if(!file||!extensions[file.type]||file.size<=0||file.size>10485760)throw Error('Use JPEG, PNG ou WebP de até 10 MiB.');
   const name=`integracao-v1/${validId(user.user.id)}/${vehicleId}/${validId(uuid())}.${extensions[file.type]}`;
@@ -144,6 +144,7 @@ function createOperationalClient(config,{fetchImpl=globalThis.fetch,timeout=1500
   receber:receipt=>rpc('azz_teste_v1_receber',{p_id:validId(receipt.id),p_versao:receipt.version,p_bres:receipt.bres,p_avaria:receipt.hasDamage,p_descricao:receipt.details||'',p_foto:receipt.photo,p_fotos_avarias:receipt.damagePhotos||[]}),
   classificar:entry=>rpc('azz_teste_v1_classificar',{p_id:validId(entry.id),p_versao:entry.version,p_classificacao:entry.saleClass,p_cliente:entry.client||'',p_vendedor:entry.seller||''}),
   urlFoto:photoURL,
+  completarTroca:o=>rpc('azz_vu_troca_completar',{p_id:validId(o.id),p_versao:o.version,p_modelo:o.model,p_cor:o.color,p_marca:o.brand||null,p_ano:o.year||null,p_fipe:o.fipe||null}),
   excluirFoto:path=>rpc('azz_foto_excluir',{p_caminho:path}),
   incluirFoto:f=>rpc('azz_foto_incluir',{p_tipo:f.type,p_id:validId(f.id),p_categoria:f.categoria,p_caminho:f.path}),
   identidade:()=>{const s=current();return {nome:s.profile.nome,funcao:s.profile.funcao};}

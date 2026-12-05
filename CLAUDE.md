@@ -46,6 +46,14 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Saída errada: **↩ Voltar para o estoque** (só gerente e Allan, pede motivo, fica no histórico — `azz_desfazer_saida`).
 - **Fotos do veículo** (ficha → Fotos do veículo): gerente e Allan **🗑 Excluir foto** (`azz_foto_excluir`, pelo caminho) e
   **➕ Incluir foto** (avaria ou outra; `azz_foto_incluir`). Fica no histórico (`FOTO_EXCLUIDA` / `FOTO_INCLUIDA`). Código em `ponte-painel.js`.
+- **Carro da troca** (`troca.js` + trigger `azz_vu_troca_venda`/`azz_vu_troca_dn` → `azz_vu_troca_gerar`): venda com
+  **competência a partir de 2026-12** e placa de troca (Dealernet `vu_placa`, senão `vendas.vu_troca`) cria sozinho o seminovo
+  "a receber" (`azz_teste_v2_vus.pedido/cliente/vendedor`, `troca_auto`, modelo/cor "A informar"). Se a placa já existe
+  (tolerando erro na 5ª posição — `azz_placa_chave`), só liga à venda. Não cria se o 0 km já saiu.
+  Em 90% dos casos chega no dia da entrega: **quem recebe de praxe é o vendedor** (card "🔁 Carro da troca para receber" na
+  tela inicial dele, só os dele); gerente, Allan, Alex e Levy também recebem (veem todos). Recebe pela tela Seminovo troca:
+  completa marca/ano/modelo/cor (`azz_vu_troca_completar`), checklist e fotos → estoque como **Recebido, NF pendente**.
+  Receber seminovo: `azz_vu_pode_receber()` = gerente, preparador, aprendiz, vendedor, entregador.
 - **Onde está o carro?** (campo ao lado do botão Entregas e no topo da Saída): chassi, final, placa ou cliente →
   onde está, se saiu, e quem mexeu por último (`azz_localizar`).
 
@@ -133,8 +141,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Fecha todas as abas que abriu (regra obrigatória; resumo diz "Abas fechadas ✓").
 
 ## Próximos passos combinados
-- ⚠ **NÃO ESQUECER (gerente, 04/12)**: ligar o **seminovo da troca à venda** — a placa que o robô põe na planilha
-  (`vendas.vu_troca` / `dealernet_pedidos.vu_placa`) puxa o seminovo; o vendedor confirma/informa na hora do agendamento.
+- ✅ Seminovo da troca ligado à venda: feito em 05/12 (ver "Carro da troca" no fluxo do 0 km). Falta: mostrar a troca no agendamento/tela do Levy.
 - **WhatsApp automático (segunda, 07/12)** — gerente escolheu a opção 2: chip novo + API oficial (Cloud API) com conta
   Meta Business criada pelo próprio gerente (sem CNPJ/verificação no começo; limite 250/dia basta). Levy marca Entregue →
   foto + mensagem + link da avaliação saem sozinhos. Gerente digita senha/código; depois pode migrar p/ conta do Grupo.
