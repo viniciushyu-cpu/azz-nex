@@ -181,6 +181,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     horas parado porque os vendedores não deixam a caixa de leads aberta → **faixa vermelha "Lead novo no bolsão" na tela
     deles** (som/notificação). O robô de 2 h é lento para isso: caminho = integração/webhook do Syonet (gerente vai
     perguntar) ou um **vigia** no Chrome do PC da loja que lê o bolsão a cada 1–2 min e manda só a contagem/origem.
+    **Como é o Syonet (gerente, 05/12)** — `azzurra.syonet.com` (só leitura, nunca digitar senha nem clicar "Pegar Lead"):
+    - **Bolsão** = Vendas → **Central de Leads** → filtro Central: **Aquecimento VN, Leads Montadora, Leads VN**
+      (**Prospecção não** — quem pega é o CRM). Lista "Leads Disponíveis": nome, origem e nº do evento.
+    - **Base do vendedor** = tela **Eventos** (filtro por usuário): Aguardando / Andamento / Sucesso (vendeu, deu baixa) /
+      Insucesso (tentou e descartou). Andamento com agenda vencida = **atrasado** (relógio vermelho no Painel de Eventos).
+    - Depois: trabalho de **recuperar os Insucesso** e **acelerar os Andamento** (há milhares de eventos antigos desde 2024).
   - **Painel de resultados do vendedor** (como o do gerente): carros vendidos no mês e nos **últimos 3 meses**,
     acessórios vendidos (valor), emplacamentos, EGVN e premiação acumulada.
 - **Tela da Recepção (Giovana)** — pedido do gerente (04/12): ela envia todo dia os **faturados e pedidos** (o sistema já
