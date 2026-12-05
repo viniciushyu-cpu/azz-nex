@@ -56,7 +56,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Carro que ficar "Pendente" aparece em **amarelo** (quadro na tela inicial + linha do estoque) com botão Editar.
 - **Cor na planilha de vendas automática (05/12)**: `azz_vendas_cor_preencher` + triggers `azz_vendas_cor` /
   `azz_vendas_cor_dn` / `azz_vendas_cor_carro` preenchem `vendas.cor` vazia com a cor do pedido no Dealernet
-  (`dealernet_pedidos.cor`, o robô lê na proposta) ou com a cor do carro recebido (chassi). Nunca sobrescreve cor digitada.
+  (`dealernet_pedidos.cor`, o robô lê na proposta) ou com a cor do carro recebido (chassi), **só o primeiro nome** (CINZA CASSIOPE → CINZA; trigger `azz_vendas_cor_curta`). Nunca sobrescreve cor digitada.
 - Classificações: Test-drive, Salão, Estoque, Vendido. **Carro do Salão vendido** (venda na planilha): continua **Salão**,
   mas recebe cliente e vendedor automaticamente (`azz_auto_classificar`) e aparece para agendar a entrega.
   Liga a venda ao carro pelo chassi da planilha **ou** pelo chassi do pedido no Dealernet (o da planilha tem preferência; o do
