@@ -125,6 +125,7 @@ table.plan tr:hover td{background:#f6f9fd}
 table.plan td.num{text-align:right;font-variant-numeric:tabular-nums}
 table.plan td.cli{white-space:normal;font-weight:600;line-height:1.25}
 .chip{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:800}
+#nfMenu{position:fixed;z-index:9999;background:#fff;border:1px solid #cfd7e6;border-radius:12px;box-shadow:0 10px 30px rgba(20,46,101,.22);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:210px}#nfMenu .nfTit{font-weight:800;font-size:12px;line-height:1.3;color:#16324f;padding:2px 4px 4px;max-width:260px}#nfMenu button{border:1px solid #dfe5ee;background:#f4f6fa;color:#16324f;border-radius:9px;padding:9px 12px;font-family:inherit;font-weight:700;font-size:14px;text-align:left;cursor:pointer}#nfMenu button:hover{background:#e8eefc}
 td.sitcel{white-space:nowrap}td.sitcel .holmes{display:block;margin-top:3px;max-width:86px;white-space:normal;line-height:1.15;border:1px dashed #b9c4d6;background:#fff;color:#5b6b82;border-radius:7px;padding:2px 5px;font:700 10px/1.15 inherit;cursor:pointer;text-align:center}
 td.sitcel .holmes.on{border:1px solid #f0b44c;background:#fff4d6;color:#8a5a00}td.sitcel span.holmes{cursor:default}td.sitcel .holmes.ok{border:1px solid #4ade80;background:#dcfce7;color:#166534}
 .chip.fat{background:#e3f6e7;color:var(--good-ink)}.chip.vnf{background:#fff4d6;color:#8a5a00}.chip.refat{background:#ffe1c2;color:#8a3d00}table.plan tr.refat td{background:#ffd3a8;color:#5c2a00}table.plan tr.refat:hover td{background:#ffc68f}
@@ -767,15 +768,34 @@ const fmtData=d=>d?d.split("-").reverse().join("/"):"";
 const brl2=n=>n==null||n===""?"":"R$ "+(+n).toLocaleString("pt-BR",{minimumFractionDigits:0,maximumFractionDigits:0});
 const nextMonth=m=>{ let [y,mm]=m.split("-").map(Number); mm++; if(mm>12){mm=1;y++;} return y+"-"+String(mm).padStart(2,"0"); };
 // Nota guardada na nuvem: abre em qualquer lugar (celular inclusive) para ver, salvar ou mandar no WhatsApp
+async function nfUrl(caminho){
+  const r=await fetch(SB.url+"/storage/v1/object/sign/azz-nex-vendas-notas/"+caminho.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600})});
+  const j=await r.json(); if(!r.ok||!j.signedURL) throw new Error(j.message||"Nota não encontrada.");
+  return SB.url+"/storage/v1"+j.signedURL;
+}
+async function nfBlob(caminho){ const r=await fetch(await nfUrl(caminho)); if(!r.ok) throw new Error("Nota não encontrada."); return new Blob([await r.blob()],{type:"application/pdf"}); }
+function nfMenuFechar(){ document.getElementById("nfMenu")?.remove(); }
 document.addEventListener("click",async ev=>{
+  const op=ev.target.closest("#nfMenu button[data-nfop]");
+  if(op){ const m=op.closest("#nfMenu"), cam=m.dataset.nf, nome=(m.dataset.nfnome||"nota").replace(/[\\/:*?"<>|]/g,"")+".pdf", qual=op.dataset.nfop;
+    let janela=null; if(qual==="abrir") janela=window.open("","_blank");   // abre já no toque (o iPhone bloqueia se abrir depois)
+    op.disabled=true; const txt=op.textContent; op.textContent="⏳ Aguarde…";
+    try{
+      if(qual==="abrir"){ const u=await nfUrl(cam); if(janela) janela.location=u; else location.href=u; }
+      else{ const b=await nfBlob(cam), u=URL.createObjectURL(b);
+        if(qual==="salvar"){ const a=document.createElement("a"); a.href=u; a.download=nome; document.body.appendChild(a); a.click(); a.remove(); }
+        else{ const f=document.createElement("iframe"); f.style.cssText="position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0"; f.src=u; document.body.appendChild(f);
+          f.onload=()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.open(u,"_blank"); } setTimeout(()=>f.remove(),60000); }; }
+        setTimeout(()=>URL.revokeObjectURL(u),120000); }
+      nfMenuFechar();
+    }catch(err){ if(janela) janela.close(); op.disabled=false; op.textContent=txt; aviso("Não consegui abrir a nota: "+err.message,true); }
+    return; }
+  if(!ev.target.closest("#nfMenu")) nfMenuFechar();
   const a=ev.target.closest("a[data-nf]"); if(!a) return; ev.preventDefault();
-  const janela=window.open("","_blank");   // abre já no toque (o iPhone bloqueia se abrir depois)
-  try{
-    const r=await fetch(SB.url+"/storage/v1/object/sign/azz-nex-vendas-notas/"+a.dataset.nf.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:JSON.stringify({expiresIn:3600})});
-    const j=await r.json(); if(!r.ok||!j.signedURL) throw new Error(j.message||"Nota não encontrada.");
-    const url=SB.url+"/storage/v1"+j.signedURL+"&download="+encodeURIComponent((a.dataset.nfnome||"nota")+".pdf");
-    if(janela) janela.location=url.replace(/&download=[^&]*$/,""); else location.href=url;
-  }catch(err){ if(janela) janela.close(); aviso("Não consegui abrir a nota: "+err.message,true); }
+  const m=document.createElement("div"); m.id="nfMenu"; m.dataset.nf=a.dataset.nf; m.dataset.nfnome=a.dataset.nfnome||"nota";
+  m.innerHTML=`<div class="nfTit">📄 ${esc(a.dataset.nfnome||"Nota fiscal")}</div><button type="button" data-nfop="abrir">👁 Ver nota</button><button type="button" data-nfop="imprimir">🖨 Imprimir</button><button type="button" data-nfop="salvar">💾 Salvar no computador</button>`;
+  document.body.appendChild(m); const r=a.getBoundingClientRect(), w=m.offsetWidth, h=m.offsetHeight;
+  m.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px"; m.style.top=(r.bottom+6+h>innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+"px";
 });
 // Receptor de notas (usado pelo robô): arquivos "NF-<numero>.pdf" vão para a nuvem com o login de quem está na página
 async function receberNotas(files){
