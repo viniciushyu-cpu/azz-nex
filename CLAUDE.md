@@ -140,11 +140,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (rascunho)" (principal, comparativo, campanha, tabela, nota). Cada vendedor vê só as vendas dele. Pedidos do gerente (04/12):
   - **Vendedor lança venda só pelo nº do pedido** (pedido que o gerente já aprovou no Dealernet) → entra direto; o robô completa.
   - **Valores da premiação (gerente, 04/12)**: EGVN R$ 150 · carro na troca R$ 200 · emplacamento pelo valor cobrado:
-    2.000 → R$ 350 · 1.700 → R$ 250 · 1.400 → R$ 75 · 1.100 e 850 → R$ 0 (cortesia). **Só conta venda faturada (data da
-    nota) entre o dia 1 e o dia 30.** Regra por quantidade de vendas e nº de seguros: gerente manda depois.
+    2.000 → R$ 350 · 1.700 → R$ 250 · 1.400 → R$ 75 · 1.100 e 850 → R$ 0 (cortesia). **Só conta venda faturada no mês
+    (data da nota, do dia 1 ao último dia do mês: 28, 30 ou 31).** Regra por quantidade de vendas e nº de seguros: gerente manda depois.
   - **Acessórios vendidos pela Cíntia**: no painel dela, "Acessório vendido" → nº do pedido + itens (clicar ou digitar) +
     valor → soma na planilha do gerente e na do vendedor (hoje vendedor não sabe quanto vendeu).
-  - **Premiação Net Azzurra (dia 1 ao 30)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
+  - **Premiação Net Azzurra (mês cheio, dia 1 ao último dia)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
     marca se vendeu; opcional) e outros itens → relatório pronto para exportar/imprimir no fim do mês (hoje só chega dia 10).
     **Lançamento manual pelo vendedor: só o seguro do carro e a EGVN** (variam e ficam no banco, sem acesso do robô; a EGVN
     talvez vá para o robô depois). O resto vem automático. EGVN = extensão de garantia (vendedor ganha R$ 150 por venda). Emplacamento: nº do pedido + placa + valor (varia
