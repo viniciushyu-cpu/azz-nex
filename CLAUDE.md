@@ -157,6 +157,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Selo 🏆 na coluna **Sit.** (abaixo do VNF/FAT): 🔴 A lançar → toque → 🟡 Solicitado (lançado no HOMES) → toque → 🟢 Pago;
   📎 abre pedido e nota. Botão **🏆 Prêmios** no topo: marcar carro (pedido/chassi/cliente + valor + obs), anexar PDFs.
   Arquivos em `azz-nex-vendas-notas/premios/<id>/`.
+- **Filtro por vendedor** (`filtro-vendedor.js`, gerente/Allan/secretaria): barra acima da planilha com "Todos" e um botão
+  por vendedor (vendidos e faturados do mês); tocar mostra só as vendas dele, numeradas 1, 2, 3….
 - **Bônus** (coluna Bônus, `bonus_status`) é **interno do gerente** e **não tem nada a ver com prêmio**: não mexer, não
   incluir em prêmio/premiação; **escondido dos vendedores** (coluna e card "Bônus pendentes").
 
