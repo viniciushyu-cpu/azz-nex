@@ -59,10 +59,10 @@
   if(document.getElementById('role')?.value==='entregador'){document.getElementById('locHome')?.remove();return;}
   const topo=document.querySelector('#app .compactPageHeading');
   if(topo&&!document.getElementById('locHome')){
-   const alvo=topo.querySelector('[data-ent-topo]')?.parentElement||topo.querySelector('.compactNew')?.parentElement;
+   const alvo=topo.querySelector('[data-ent-topo]')?.parentElement||topo.querySelector('.compactNew')?.parentElement||topo;
    if(alvo){const m=document.createElement('div');m.id='locHome';m.className='locMini';
     m.innerHTML='<input type="search" class="locInput" placeholder="📍 Onde está? chassi, placa ou nome (inclui baixados e excluídos)" autocomplete="off" autocapitalize="characters" spellcheck="false" title="Digite o chassi (ou só o final), a placa ou o nome do cliente"><div class="locRes"></div>';
-    ligar(m.querySelector('input'),m.querySelector('.locRes'));alvo.prepend(m);}
+    ligar(m.querySelector('input'),m.querySelector('.locRes'));if(alvo===topo)alvo.append(m);else alvo.prepend(m);}
   }
   // Barra lateral › Saída
   const app=document.getElementById('app');
