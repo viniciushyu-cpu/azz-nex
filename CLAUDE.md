@@ -146,6 +146,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     talvez vá para o robô depois). O resto vem automático. EGVN = extensão de garantia (vendedor ganha R$ 150 por venda). Emplacamento: nº do pedido + placa + valor (varia
     conforme o valor cobrado — gerente vai mandar as tabelas de premiação). **Somatório da premiação do mês** visível todo
     dia para o vendedor (incentivo). Depois de validar: robô preenche o Net Azzurra sozinho (mais para frente).
+  - **Leads do Syonet**: robô (gerente vai montar) puxa os leads do **bolsão** e os **pendentes/atrasados** de cada vendedor
+    → na tela do vendedor aparece o aviso com os números e o botão para abrir o Syonet e tratar o lead.
   - **Painel de resultados do vendedor** (como o do gerente): carros vendidos no mês e nos **últimos 3 meses**,
     acessórios vendidos (valor), emplacamentos, EGVN e premiação acumulada.
 - Revisar painéis do Allan e do Alex; tela da Recepção (Syonet / fluxo de passagens).
