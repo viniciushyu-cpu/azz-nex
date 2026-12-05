@@ -44,6 +44,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   `azz_auto_ao_pedido_dn`) — assim um chassi digitado errado na planilha não impede o carro de ir para Vendido.
 - **Saída** (`azz_teste_v2_movimentacoes`): entregue ao cliente ou transferido (Campo Grande, Galpão Pirangi…).
   Saída errada: **↩ Voltar para o estoque** (só gerente e Allan, pede motivo, fica no histórico — `azz_desfazer_saida`).
+- **Fotos do veículo** (ficha → Fotos do veículo): gerente e Allan **🗑 Excluir foto** (`azz_foto_excluir`, pelo caminho) e
+  **➕ Incluir foto** (avaria ou outra; `azz_foto_incluir`). Fica no histórico (`FOTO_EXCLUIDA` / `FOTO_INCLUIDA`). Código em `ponte-painel.js`.
 - **Onde está o carro?** (campo ao lado do botão Entregas e no topo da Saída): chassi, final, placa ou cliente →
   onde está, se saiu, e quem mexeu por último (`azz_localizar`).
 
