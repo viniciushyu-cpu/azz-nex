@@ -22,6 +22,19 @@
   const total=(fx?+fx.premio:0)+egvn*150+troca*200+emp;
   return {fat,pend,carros,seguros,fx,prox,egvn,troca,emp,total};
  }
+ let GIRO=undefined,GIRO_SEM='';
+ function desafio(){
+  const R=window.AzzRoleta;if(!R)return '';
+  const sem=R.semana(0),n=VENDAS.filter(v=>R.daSemana(v,sem)).length,falta=Math.max(0,R.META-n);
+  if(GIRO_SEM!==sem.ini){GIRO_SEM=sem.ini;GIRO=undefined;const eu=[...NOMES][0]||'';
+   const vend=(VENDEDORES||[]).find(x=>NOMES.has(sa(x.nome)))?.nome||eu;
+   R.giro(sem.ini,vend).then(g=>{GIRO=g;desenharAcomp();});}
+  const icones='🍺 🛢️ 🧊 🔊 🎧 🔋 💸 🥩';
+  if(GIRO)return `<div class="dsf ganhou">🎁 Você girou a roleta desta semana e ganhou: <b>${esc(GIRO.premio)}</b>! Parabéns!</div>`;
+  if(falta===0)return `<div class="dsf pisca verde">🎉 <b>BATEU ${R.META} CARROS NA SEMANA!</b> Você ganhou o direito de <b>girar a roleta</b> — chama o Vinicius! <span>${icones}</span></div>`;
+  if(falta===1)return `<div class="dsf pisca">🔥 <b>FALTA 1 CARRO</b> pra você girar a roleta! Você já tem ${n}/${R.META} nesta semana (${sem.rot}). <span>${icones}</span></div>`;
+  return `<div class="dsf">🎰 <b>Desafio da semana:</b> ${n}/${R.META} carros (${sem.rot}) — falta${falta>1?'m':''} <b>${falta}</b> pra girar a roleta! <span>${icones}</span></div>`;
+ }
  function painelPremiacao(){
   if(!FAIXAS){faixas().then(()=>desenharAcomp());return '<div class="vhPainel"><p class="sub">Carregando…</p></div>';}
   const p=premiacao(month);
@@ -155,7 +168,7 @@
     <button class="vhF ${oporAberto?'on':''}" data-opor="1">💡 Oportunidades</button>
    </div></div>`;
   if(!noAtual){
-   box.innerHTML=ola+(premAberto?painelPremiacao():'')+(oporAberto?'<div class="vhPainel"><p class="sub">Oportunidades aparecem no mês atual.</p></div>':'')+`<p class="vhMes">Você está vendo <b>${esc(labelMonth(month))}</b> — os números abaixo são desse mês. Suas prioridades e o acompanhamento dos carros aparecem no mês atual (${esc(labelMonth(mesAtual))}).</p>`;
+   box.innerHTML=ola+desafio()+(premAberto?painelPremiacao():'')+(oporAberto?'<div class="vhPainel"><p class="sub">Oportunidades aparecem no mês atual.</p></div>':'')+`<p class="vhMes">Você está vendo <b>${esc(labelMonth(month))}</b> — os números abaixo são desse mês. Suas prioridades e o acompanhamento dos carros aparecem no mês atual (${esc(labelMonth(mesAtual))}).</p>`;
    return;
   }
   const C=Object.fromEntries(g.map(x=>[x[0],x[3]]));
@@ -174,7 +187,7 @@
    <div class="vhPri breve"><span>🔧 Clientes com revisão amanhã na oficina — oferecer avaliação do carro para troca</span><i>em breve</i></div>
    <div class="vhPri breve"><span>🚶 Passantes que não fecharam (registro da recepção) — contato em 24 h / 48 h</span><i>em breve</i></div>
    <div class="vhPri breve"><span>♻️ Leads em "Insucesso" para tentar recuperar</span><i>em breve</i></div></div>`;
-  box.innerHTML=ola+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.filter(x=>x[0]!=='homes').map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
+  box.innerHTML=ola+desafio()+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.filter(x=>x[0]!=='homes').map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
    ${sel?`<div class="acLista" style="--c:${sel[4]}"><h3>${sel[1]} ${sel[2]}</h3>${sel[3].length?sel[3].map(x=>item(sel[0],x)).join(''):'<p class="sub">Nada aqui agora.</p>'}</div>`:''}${ACOMP?.erro?`<p class="sub">Acompanhamento: ${esc(ACOMP.erro)}</p>`:''}`;
  }
  window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.tipo==='azz-atualizar'&&MEU())carregarAcomp();});
@@ -190,6 +203,9 @@
  .vhPri.breve{opacity:.6;border-style:dashed;border-left-style:solid}
  .vhBt{border:0;border-radius:9px;background:#16324f;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:7px 12px;cursor:pointer;text-decoration:none;white-space:nowrap}
  .vhOk{margin:4px 0;color:#166534;font-weight:700}
+ .dsf{background:linear-gradient(90deg,#16324f,#2758df);color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px}.dsf span{float:right;letter-spacing:2px}
+ .dsf.pisca{background:linear-gradient(90deg,#b91c1c,#f59e0b);animation:dsfP 1s infinite}.dsf.verde{background:linear-gradient(90deg,#166534,#16a34a)}.dsf.ganhou{background:linear-gradient(90deg,#b45309,#f59e0b)}
+ @keyframes dsfP{50%{filter:brightness(1.25);transform:scale(1.01)}}
  .vhPri.forte{background:#dc2626!important;color:#fff;animation:hmP 1.2s infinite}.vhPri.forte .vhBt{background:#fff;color:#b91c1c}@keyframes hmP{50%{background:#b91c1c}}
  .hmAtr{background:#dc2626;color:#fff;border-radius:8px;padding:4px 9px;font-weight:800;font-size:12px}.hmOk{background:#fff4d6;color:#8a5a00;border-radius:8px;padding:4px 9px;font-weight:700;font-size:12px}
  .vhLinhaPri{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.vhLinhaPri .vhPri{margin:0;padding:5px 6px 5px 10px;display:inline-flex}.vhLinhaPri .vhBt{padding:5px 10px}.oportBox{margin-bottom:12px}
