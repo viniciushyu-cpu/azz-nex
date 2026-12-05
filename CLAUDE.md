@@ -147,6 +147,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   `azz_teste_v4_anexar_nf`, NF fica "Feita" e libera a saída. Cópia em `AZZ NEX\Notas\Seminovos\AAAA-MM\`.
 - **OS de acessórios (parte B4)**: a cada rodada lê as OS AS/AC dos carros com entrega agendada e anexa (ver Entregas);
   no resumo lista os carros agendados ainda sem OS de acessórios.
+- **Vigia do Syonet – conferir e religar**: dias úteis 9h07, 11h07, 13h07, 15h07, 17h07 — confere `azz_leads_bolsao_ver`
+  (ping < 5 min = ok); se parado, abre a Central de Leads e religa o vigia em janelas próprias (`azzVigiaSyonet` + `azzVigia`,
+  ficam abertas, fora do grupo do robô). Se o Syonet pedir login, para e avisa.
 - Fecha todas as abas que abriu (regra obrigatória; resumo diz "Abas fechadas ✓").
 
 ## Próximos passos combinados
