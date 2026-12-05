@@ -144,7 +144,6 @@
     <button class="vhF" onclick="document.getElementById('btnTabelaPrecos')?.click()">🖨 Tabela de preços</button>
     <span class="vhF breve" title="Combinado — em construção">📣 Campanha do mês <i>em breve</i></span>
     <span class="vhF breve" title="Combinado — em construção">⚖️ Comparativo <i>em breve</i></span>
-    <span class="vhF breve" title="Combinado — em construção">📝 Lançar venda pelo pedido <i>em breve</i></span>
     <button class="vhF ${premAberto?'on':''}" data-prem="1">💰 Minha premiação</button>
     <button class="vhF ${oporAberto?'on':''}" data-opor="1">💡 Oportunidades</button>
    </div></div>`;
