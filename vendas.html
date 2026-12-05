@@ -607,11 +607,11 @@ function renderFds(){
 function drawFds(){
   const e=(store.get("fds",{}))[fdsIn.value]||{}, n=k=>+e[k]||0;
   const rows=MODELS.map(([m,vs])=>{ let s0=0,s1=0; vs.forEach((_,i)=>{s0+=n(m+":"+i+":0");s1+=n(m+":"+i+":1");}); return {m,s0,s1,f0:n(m+":f0"),f1:n(m+":f1"),vs:vs.map((v,i)=>({v,a:n(m+":"+i+":0"),b:n(m+":"+i+":1")}))}; });
-  const tot=rows.reduce((a,r)=>({s:a.s+r.s0+r.s1,f:a.f+r.f0+r.f1}),{s:0,f:0});
-  // versões vendidas aparecem embaixo de cada modelo (pedido do gerente 05/12: "Kwid Techno 2, Kardian Vibe 1")
+  const tot=rows.reduce((a,r)=>({s:a.s+r.s0+r.s1,f:a.f+r.f0+r.f1,s0:a.s0+r.s0,s1:a.s1+r.s1,f0:a.f0+r.f0,f1:a.f1+r.f1}),{s:0,f:0,s0:0,s1:0,f0:0,f1:0});
+  // igual à planilha: vendas e fluxo separados em SEXTA e SÁBADO (pedido do gerente 05/12); versões vendidas embaixo do modelo
   const subH=34, linhas=rows.map(r=>({r,vs:r.vs.filter(x=>x.a+x.b>0)}));
   const corpoH=linhas.reduce((t,l)=>t+58+l.vs.length*subH,0);
-  const W=1080, rowH=58, top=300, H=top+22+corpoH+150;
+  const W=1080, rowH=58, top=330, H=top+22+corpoH+150;
   const host=$("fdsWrap"); host.innerHTML="";
   const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,xmlns:NS,id:"fdsSvg","font-family":"Segoe UI, Arial, sans-serif"},host);
   el("rect",{width:W,height:H,fill:"#ffffff"},svg);
@@ -621,27 +621,26 @@ function drawFds(){
   svgText(svg,56,124,"PLACAR DO FIM DE SEMANA",{fill:"#fff","font-size":56,"font-weight":900,"font-style":"italic"});
   svgText(svg,60,164,"Sexta "+fmtDate(fdsIn.value)+"  ·  Sábado "+fmtDate(addDays(fdsIn.value,1)),{fill:"#ffffffcc","font-size":22,"font-weight":600});
   const conv=tot.f?fmtPct(pct(tot.s,tot.f)):"—";
-  [["VENDAS",tot.s],["FLUXO NA LOJA",tot.f],["CONVERSÃO",conv]].forEach(([l,v],i)=>{ const x=60+i*330; el("rect",{x,y:210,width:300,height:70,rx:14,fill:"#f3f5f9"},svg); svgText(svg,x+20,240,l,{fill:"#5b6878","font-size":16,"font-weight":700}); svgText(svg,x+20,270,String(v),{fill:"#14202e","font-size":28,"font-weight":900}); });
-  const maxS=Math.max(1,...rows.map(r=>r.s0+r.s1));
-  svgText(svg,60,top+6,"MODELO",{fill:"#8a96a6","font-size":14,"font-weight":700});
-  svgText(svg,300,top+6,"VENDAS  (■ sexta  ■ sábado)",{fill:"#8a96a6","font-size":14,"font-weight":700});
-  svgText(svg,1020,top+6,"FLUXO",{fill:"#8a96a6","font-size":14,"font-weight":700,"text-anchor":"end"});
-  let y=top+22;
-  linhas.forEach(({r,vs})=>{ svgText(svg,60,y+28,r.m,{fill:"#14202e","font-size":24,"font-weight":800});
-    const bw=560, w0=bw*r.s0/maxS, w1=bw*r.s1/maxS;
-    el("rect",{x:300,y:y+8,width:bw,height:28,rx:6,fill:"#eef1f5"},svg);
-    if(w0) el("rect",{x:300,y:y+8,width:w0,height:28,rx:6,fill:"#257de0"},svg);
-    if(w1) el("rect",{x:300+w0+(w0?2:0),y:y+8,width:w1,height:28,rx:6,fill:"#9dc8f7"},svg);
-    svgText(svg,300+bw+14,y+30,String(r.s0+r.s1),{fill:"#14202e","font-size":22,"font-weight":900});
-    svgText(svg,1020,y+30,String(r.f0+r.f1),{fill:"#5b6878","font-size":22,"font-weight":700,"text-anchor":"end"});
+  [["VENDAS",tot.s,`sexta ${tot.s0} · sábado ${tot.s1}`],["FLUXO NA LOJA",tot.f,`sexta ${tot.f0} · sábado ${tot.f1}`],["CONVERSÃO",conv,""]].forEach(([l,v,d],i)=>{ const x=60+i*330; el("rect",{x,y:206,width:300,height:96,rx:14,fill:"#f3f5f9"},svg); svgText(svg,x+20,234,l,{fill:"#5b6878","font-size":16,"font-weight":700}); svgText(svg,x+20,266,String(v),{fill:"#14202e","font-size":28,"font-weight":900}); if(d) svgText(svg,x+20,290,d,{fill:"#257de0","font-size":16,"font-weight":800}); });
+  const C={vs:470,vb:580,vt:690,fs:850,fb:980};
+  el("rect",{x:40,y:top-22,width:1000,height:40,rx:8,fill:"#0f1f33"},svg);
+  svgText(svg,60,top+4,"MODELO",{fill:"#fff","font-size":15,"font-weight":800});
+  [["VENDAS SEX",C.vs],["VENDAS SÁB",C.vb],["TOTAL",C.vt],["FLUXO SEX",C.fs],["FLUXO SÁB",C.fb]].forEach(([t,x])=>svgText(svg,x,top+4,t,{fill:t.startsWith("FLUXO")?"#ffcc33":"#fff","font-size":15,"font-weight":800,"text-anchor":"middle"}));
+  let y=top+22, zebra=0;
+  linhas.forEach(({r,vs})=>{ const alto=rowH+vs.length*subH;
+    if(zebra++%2) el("rect",{x:40,y:y,width:1000,height:alto,fill:"#f6f8fb"},svg);
+    svgText(svg,60,y+36,r.m,{fill:"#14202e","font-size":24,"font-weight":800});
+    const num=(x,v,cor,peso)=>svgText(svg,x,y+36,String(v),{fill:v?cor:"#b6c0cc","font-size":24,"font-weight":peso,"text-anchor":"middle"});
+    num(C.vs,r.s0,"#257de0",800); num(C.vb,r.s1,"#257de0",800); num(C.vt,r.s0+r.s1,"#14202e",900); num(C.fs,r.f0,"#5b6878",700); num(C.fb,r.f1,"#5b6878",700);
     y+=rowH;
-    vs.forEach(x=>{ svgText(svg,84,y+18,"• "+r.m+" "+x.v,{fill:"#33475e","font-size":19,"font-weight":600});
-      svgText(svg,874,y+18,String(x.a+x.b),{fill:"#257de0","font-size":20,"font-weight":900}); y+=subH; });
+    vs.forEach(x=>{ svgText(svg,84,y+20,"• "+r.m+" "+x.v,{fill:"#33475e","font-size":19,"font-weight":600});
+      [[C.vs,x.a],[C.vb,x.b],[C.vt,x.a+x.b]].forEach(([cx,v])=>svgText(svg,cx,y+20,String(v),{fill:v?"#33475e":"#c3cbd5","font-size":19,"font-weight":700,"text-anchor":"middle"}));
+      y+=subH; });
   });
   const fy=y+30;
   el("rect",{x:60,y:fy,width:960,height:64,rx:14,fill:"#0f1f33"},svg);
-  svgText(svg,84,fy+41,"TOTAL DO FIM DE SEMANA",{fill:"#fff","font-size":22,"font-weight":800});
-  svgText(svg,996,fy+42,`${tot.s} vendas · ${tot.f} no fluxo`,{fill:"#ffcc33","font-size":24,"font-weight":900,"text-anchor":"end"});
+  svgText(svg,84,fy+41,"TOTAL",{fill:"#fff","font-size":22,"font-weight":800});
+  svgText(svg,996,fy+42,`${tot.s} vendas (sex ${tot.s0} · sáb ${tot.s1}) · ${tot.f} no fluxo (sex ${tot.f0} · sáb ${tot.f1})`,{fill:"#ffcc33","font-size":18,"font-weight":900,"text-anchor":"end"});
 }
 
 /* ---------- export PNG ---------- */
