@@ -388,12 +388,14 @@
   if(a==='local'){ag.local=b.dataset.v;return desenhar();}
   if(a==='confirmar'){
    b.disabled=true;
-   try{const r=await agir(()=>rpc('azz_ent_agendar',{p_veiculo:ag.carro.id,p_dia:ag.dia,p_hora:ag.hora,p_local:ag.local==='Outro'?'':ag.local,p_emplacamento:ag.emplac,p_acessorios:ag.acc,p_sem_acessorio:ag.sem,p_telefone:ag.tel,...(ag.encaixe?{p_encaixe:true}:{})}),ag.encaixe?'Encaixe agendado ✓':'Entrega agendada ✓');trocar(r);ag=null;tela={nome:'carro',id:r.id};desenhar();}catch{b.disabled=false;}
+   let mfds='';if(ag.encaixe){mfds=motivoFds(ag.dia);if(mfds===null)return;}
+   try{const r=await agir(()=>rpc('azz_ent_agendar',{p_veiculo:ag.carro.id,p_dia:ag.dia,p_hora:ag.hora,p_local:ag.local==='Outro'?'':ag.local,p_emplacamento:ag.emplac,p_acessorios:ag.acc,p_sem_acessorio:ag.sem,p_telefone:ag.tel,...(ag.encaixe?{p_encaixe:true}:{})}),ag.encaixe?'Encaixe agendado ✓':'Entrega agendada ✓');trocar(r);if(mfds)rpc('azz_ent_motivo_fds',{p_id:r.id,p_motivo:mfds}).catch(()=>{});ag=null;tela={nome:'carro',id:r.id};desenhar();}catch{b.disabled=false;}
    return;
   }
   if(a==='confirmarReag'){
    const alvo=achar(ag.reag);
-   try{const r=await agir(()=>rpc('azz_ent_reagendar',{p_id:alvo.id,p_versao:alvo.versao,p_dia:ag.dia,p_hora:ag.hora,...(ag.encaixe?{p_encaixe:true}:{})}),'Entrega reagendada ✓');trocar(r);tela={nome:'carro',id:r.id};ag=null;desenhar();}catch{}
+   let mfds2='';if(ag.encaixe){mfds2=motivoFds(ag.dia);if(mfds2===null)return;}
+   try{const r=await agir(()=>rpc('azz_ent_reagendar',{p_id:alvo.id,p_versao:alvo.versao,p_dia:ag.dia,p_hora:ag.hora,...(ag.encaixe?{p_encaixe:true}:{})}),'Entrega reagendada ✓');trocar(r);if(mfds2)rpc('azz_ent_motivo_fds',{p_id:r.id,p_motivo:mfds2}).catch(()=>{});tela={nome:'carro',id:r.id};ag=null;desenhar();}catch{}
    return;
   }
   if(!e)return;
@@ -543,6 +545,8 @@
   ['1','agenda','prep','acess'].forEach(k=>{const x=barra.querySelector('[data-ent-topo="'+k+'"]');if(x)dir.appendChild(x);});
   const v=esq.querySelector('[data-vendas-topo]');if(v)esq.prepend(v);
  }
+ const ehFds=d=>{if(!d)return false;const [a,m,dd]=String(d).split('-').map(Number);const w=new Date(a,m-1,dd).getDay();return w===0||w===6;};
+ function motivoFds(dia){if(!ehFds(dia))return '';const m=(prompt('Entrega no FIM DE SEMANA (a loja não entrega normalmente).\nEscreva o motivo para liberar:')||'').trim();if(m.length<3){aviso('Encaixe no fim de semana precisa de motivo.','erro');return null;}return m;}
  function situacaoEnt(e){
   if(e.etapa==='pronto')return 'pronto';
   const h=hojeISO();const accAtr=(e.acessorios||[]).length&&!e.acess_ok_em&&window.azzAcessAtrasado&&azzAcessAtrasado(e.dia);

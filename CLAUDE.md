@@ -54,8 +54,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **🔒 Bloquear horários** (`bloqueios.js`, gerente e Levy): escolhe dia, horários ou dia inteiro e **motivo obrigatório**
   → `azz_ent_bloqueios` (`azz_ent_bloquear` / `azz_ent_desbloquear` / `azz_ent_dia_vagas`). Bloqueado some da agenda
   e também barra o encaixe (desbloquear antes). Não bloqueia horário que já tem entrega.
-- **⚡ Encaixe**: só gerente e Levy (entregador) — qualquer dia a partir de hoje (inclusive fim de semana) e qualquer
-  horário, sem a regra das 48 h. Fica marcado (`prazo_curto=true`, log `encaixe`). RPCs com `p_encaixe`.
+- **⚡ Encaixe**: só gerente e Levy (entregador) — qualquer dia a partir de hoje e qualquer horário, sem a regra das 48 h.
+  **Fim de semana: só o gerente**, e pede o motivo (log `encaixe_fim_de_semana`, `azz_ent_motivo_fds`); o Levy recebe "peça ao Vinicius". Fica marcado (`prazo_curto=true`, log `encaixe`). RPCs com `p_encaixe`.
 - **Tela do Levy** (`levy.js`, login entregador): só Carros agendados (ordem de dia/hora; pedido, chassi, cliente,
   vendedor, carro na loja SIM/NÃO), 🕐 Mudar dia/hora, ⚡ Encaixe e 🎉 Fazer entrega (digita o chassi → WhatsApp →
   foto do cliente → confere mensagem → ✅ Entregue = sai do estoque). Entrega simples: `azz_ent_entrega_rapida`
@@ -138,6 +138,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   foto + mensagem + link da avaliação saem sozinhos. Gerente digita senha/código; depois pode migrar p/ conta do Grupo.
 - **Tela do vendedor (semana de 07/12, testar em dezembro)** — desenho aprovado: artifact "AZZ NEX · Tela do Vendedor
   (rascunho)" (principal, comparativo, campanha, tabela, nota). Cada vendedor vê só as vendas dele. Pedidos do gerente (04/12):
+  - **Vendedor lança venda só pelo nº do pedido** (pedido que o gerente já aprovou no Dealernet) → entra direto; o robô completa.
+  - **Valores da premiação (gerente, 04/12)**: EGVN R$ 150 · carro na troca R$ 200 · emplacamento pelo valor cobrado:
+    2.000 → R$ 350 · 1.700 → R$ 250 · 1.400 → R$ 75 · 1.100 e 850 → R$ 0 (cortesia). **Só conta venda faturada (data da
+    nota) entre o dia 1 e o dia 30.** Regra por quantidade de vendas e nº de seguros: gerente manda depois.
   - **Acessórios vendidos pela Cíntia**: no painel dela, "Acessório vendido" → nº do pedido + itens (clicar ou digitar) +
     valor → soma na planilha do gerente e na do vendedor (hoje vendedor não sabe quanto vendeu).
   - **Premiação Net Azzurra (dia 1 ao 30)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
