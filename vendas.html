@@ -901,7 +901,7 @@ function renderPlanilha(){
     const conferir=v.extras&&v.extras._conferir?` <span class="flag" title="${esc(v.extras._conferir)}">!</span>`:"";
     return `<tr data-id="${v.id}" class="${sit==="REFAT"?"refat":fat?"fat":""}">
       <td class="num">${esc(v.numero??"")}</td>
-      <td class="sitcel"><span class="chip ${sit.toLowerCase()}">${sit}</span>${sit==="VNF"?(papel()==="gerente"?`<button class="holmes ${v.holmes_ok_em?"ok":v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_ok_em?"Aprovado no Holmes em "+fmtData(v.holmes_ok_em)+" · clique para desmarcar":v.holmes_em?"Enviado em "+fmtData(v.holmes_em)+" · clique quando o Holmes APROVAR":"Clique quando subir os documentos no Holmes"}">${v.holmes_ok_em?"✅ Holmes aprovado":v.holmes_em?"⏳ Aguard. aprovação Holmes":"Holmes"}</button>`:(v.holmes_ok_em?`<span class="holmes ok" title="Aprovado no Holmes em ${fmtData(v.holmes_ok_em)}">✅ Holmes aprovado</span>`:v.holmes_em?`<span class="holmes on" title="Documentos enviados ao Holmes em ${fmtData(v.holmes_em)}">✓ Holmes enviado</span>`:"")):""}</td>
+      <td class="sitcel"><span class="chip ${sit.toLowerCase()}">${sit}</span>${sit==="VNF"?(papel()==="gerente"?`<button class="holmes ${v.holmes_ok_em?"ok":v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_ok_em?"Aprovado no HOMES em "+fmtData(v.holmes_ok_em)+" · clique para desmarcar":v.holmes_em?"Enviado em "+fmtData(v.holmes_em)+" · clique quando o HOMES APROVAR":"Clique quando subir os documentos no HOMES"}">${v.holmes_ok_em?"✅ HOMES aprovado":v.holmes_em?"⏳ Aguard. aprovação HOMES":"HOMES"}</button>`:(v.holmes_ok_em?`<span class="holmes ok" title="Aprovado no HOMES em ${fmtData(v.holmes_ok_em)}">✅ HOMES aprovado</span>`:v.holmes_em?`<span class="holmes on" title="Documentos enviados ao HOMES em ${fmtData(v.holmes_em)}">✓ HOMES enviado</span>`:"")):""}</td>
       <td>${nota}</td>
       <td>${esc(v.pedido||"")}${conferir}</td><td>${esc(v.vendedor||"")}</td><td title="${fmtData(v.data_venda)}">${fmtData(v.data_venda).slice(0,5)}</td>
       <td class="cli" title="${esc(v.cliente||"")}">${esc(v.cliente||"")}</td><td class="wrap">${esc(v.modelo||"")}</td><td>${esc(v.chassi||"")}</td><td title="${esc(v.cor||"")}">${esc(v.cor||"")}</td>
@@ -920,7 +920,7 @@ $("planBody").onclick=async e=>{
   if(b.dataset.acao==="holmes"){ if(papel()!=="gerente") return; const agora=new Date().toISOString(); let body;
     if(!v.holmes_em) body={holmes_em:agora,holmes_ok_em:null};
     else if(!v.holmes_ok_em) body={holmes_ok_em:agora};
-    else { if(!confirm("Desmarcar o Holmes desta venda? (volta para sem envio)")) return; body={holmes_em:null,holmes_ok_em:null}; }
+    else { if(!confirm("Desmarcar o HOMES desta venda? (volta para sem envio)")) return; body={holmes_em:null,holmes_ok_em:null}; }
     b.disabled=true;
     try{ await api(`vendas?id=eq.${v.id}`,{method:"PATCH",body,prefer:"return=minimal"}); Object.assign(v,body); }catch(err){ alert("Não salvou: "+(err.message||err)); }
     renderPlanilha(); return; }
@@ -1027,6 +1027,6 @@ function confirmar(titulo,texto){ return new Promise(res=>{ $("confTitulo").text
 boot();
 </script>
 <div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><input type="file" id="roboNotasVU" multiple accept="application/pdf" title="Receptor de notas de transferência do seminovo"><span id="roboNotasVUStatus"></span><input type="file" id="roboOS" multiple accept="application/pdf" title="Receptor de OS de acessórios"><textarea id="roboOSTexto" title="Solicitações das OS"></textarea><span id="roboOSStatus"></span><span id="roboNotasStatus"></span></div>
-<script src="meu-vendas.js?v=20261205-holmes"></script><script src="tabela-precos.js?v=20261203-c"></script>
+<script src="meu-vendas.js?v=20261205-homes"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261205-a"></script>
 </body>
 </html>

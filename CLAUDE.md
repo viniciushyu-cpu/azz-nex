@@ -125,7 +125,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Notas fiscais: PDF na pasta do PC `AZZ NEX\Notas\AAAA-MM\` **e** na nuvem (bucket `azz-nex-vendas-notas`,
   caminho `AAAA/MM/NF-<n>.pdf`, coluna `vendas.nf_storage`) para abrir no celular.
 
-- **Holmes** (`vendas.holmes_em`): na coluna Sit., abaixo do VNF, botão pequeno que **só o gerente** marca/desmarca quando
+- **HOMES** (o gerente escreve assim; coluna `vendas.holmes_em`): na coluna Sit., abaixo do VNF, botão pequeno que **só o gerente** marca/desmarca quando
   sobe os documentos no Holmes → para ele aparece "⏳ Aguard. aprovação Holmes"; para os vendedores "✓ Holmes enviado".
   2º toque quando o Holmes **aprova** → "✅ Holmes aprovado" (verde, `vendas.holmes_ok_em`, vendedor também vê); 3º toque desmarca (pede confirmação).
   Some quando a venda fatura. Com Vendas aberto dentro do painel, o menu lateral encolhe para ícones (abre no mouse).
@@ -187,6 +187,14 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
       (**Prospecção não** — quem pega é o CRM). Lista "Leads Disponíveis": nome, origem e nº do evento.
     - **Base do vendedor** = tela **Eventos** (filtro por usuário): Aguardando / Andamento / Sucesso (vendeu, deu baixa) /
       Insucesso (tentou e descartou). Andamento com agenda vencida = **atrasado** (relógio vermelho no Painel de Eventos).
+    - ✅ **Vigia do bolsão (05/12)**: favorito "👁 Vigia AZZ NEX" (instalar pela `vigia.html`) clicado na aba do Syonet em
+      Central de Leads → carrega `vigia-syonet.js` (lê a lista do iframe `centralLeads.do`, `[ng-repeat="event in $section.events"]`,
+      toca só em "Atualizar Leads" a cada 60 s) → `postMessage` para a janela `vigia.html` (login do gerente) →
+      `azz_leads_registrar` → tabela `azz_leads_bolsao` (sumiu_em = alguém pegou) + `azz_leads_vigia` (ping).
+      `leads.js` (painel e Vendas fora do painel) lê `azz_leads_bolsao_ver` a cada 30 s → faixa vermelha no topo
+      (Montadora piscando, "URGENTE"), som, aviso do computador, botão "Abrir Syonet e pegar". Gerente vê faixa cinza
+      se o vigia parar (> 5 min). Nomes no filtro "Todos Usuários" dos Eventos: Aline, Fábio, Neviton, carlos Eduardo,
+      phelype (+ um "vinicius Rabello" — confirmar quem é) → falta ligar para os atrasados de cada vendedor.
     - Depois: trabalho de **recuperar os Insucesso** e **acelerar os Andamento** (há milhares de eventos antigos desde 2024).
   - **Painel de resultados do vendedor** (como o do gerente): carros vendidos no mês e nos **últimos 3 meses**,
     acessórios vendidos (valor), emplacamentos, EGVN e premiação acumulada.

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vigia do Syonet · AZZ NEX</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f6fa;color:#16324f;margin:0;padding:16px}
+h1{font-size:18px;margin:0 0 4px}.sub{color:#5b6b82;font-size:13px;margin:0 0 14px}
+.box{background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:14px;margin-bottom:12px}
+.st{font-weight:800;font-size:15px}.ok{color:#166534}.av{color:#b45309}.er{color:#b91c1c}
+.lead{border-left:4px solid #2758df;padding:6px 10px;margin:6px 0;background:#f8faff;border-radius:6px;font-size:14px}
+.lead.mont{border-color:#dc2626;background:#fff1f1}
+a.fav{display:inline-block;background:#0f2a4d;color:#fff;text-decoration:none;font-weight:800;border-radius:10px;padding:10px 14px;margin:8px 0}
+ol{padding-left:20px;font-size:14px;line-height:1.5}small{color:#5b6b82}
+</style></head><body>
+<h1>👁 Vigia do bolsão · Syonet</h1>
+<p class="sub">Deixe esta janela aberta (pode minimizar). Ela recebe a lista do Syonet e avisa os vendedores no AZZ NEX.</p>
+<div class="box"><div id="st" class="st av">Aguardando o Syonet…</div><small id="det"></small><div id="lista"></div></div>
+<div class="box" id="instala">
+ <b>Instalar (uma vez só, no Chrome da loja)</b>
+ <ol>
+  <li>Mostre a barra de favoritos: <b>Ctrl + Shift + B</b>.</li>
+  <li><b>Arraste</b> este botão para a barra de favoritos: <br><a class="fav" id="fav" href="#">👁 Vigia AZZ NEX</a></li>
+  <li>No Syonet, abra <b>Vendas → Central de Leads</b> numa aba só para isso.</li>
+  <li>Nessa aba, clique no favorito <b>👁 Vigia AZZ NEX</b>. Esta janela abre e o quadradinho verde aparece no canto do Syonet.</li>
+ </ol>
+ <small>O vigia só lê a lista e toca em "Atualizar Leads". Nunca pega lead, nunca digita senha. Se o Syonet sair (pedir login), entre de novo e clique no favorito.</small>
+</div>
+<script>
+const SB={url:"https://zepmdwaeckmwhdpbopsj.supabase.co",key:"sb_publishable_oTcZhdU1_ue3-rS6ZR0ibQ_gFH3l_5x"};
+const SESS_KEY="azz-nex-sessao-unica", SYO="https://azzurra.syonet.com";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const BASE=location.href.replace(/vigia\.html.*$/,"");
+$("fav").href="javascript:(function(){window.__azzVigiaWin=window.open('"+BASE+"vigia.html','azzVigia','width=460,height=620');var s=document.createElement('script');s.src='"+BASE+"vigia-syonet.js?'+Date.now();document.head.appendChild(s);})()";
+$("fav").onclick=e=>{e.preventDefault();alert("Não clique aqui: ARRASTE este botão para a barra de favoritos do Chrome.");};
+function sess(){try{return JSON.parse(localStorage.getItem(SESS_KEY));}catch(e){return null;}}
+async function token(){
+ let s=sess(); if(!s) throw new Error("Entre no AZZ NEX neste Chrome (como gerente) e abra esta janela de novo.");
+ if(Date.now()>(s.expires_at||0)-120000){
+  const r=await fetch(SB.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:s.refresh_token})});
+  const j=await r.json(); if(!r.ok) throw new Error("O login do AZZ NEX venceu. Entre de novo no AZZ NEX.");
+  s=Object.assign({},s,{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000});
+  try{localStorage.setItem(SESS_KEY,JSON.stringify(s));}catch(e){}
+ }
+ return s.access_token;
+}
+setInterval(()=>token().catch(()=>{}),5*60*1000);
+async function rpc(fn,body){
+ const r=await fetch(SB.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+ const t=await r.text(),j=t?JSON.parse(t):null; if(!r.ok) throw new Error(j?.message||("Erro "+r.status)); return j;
+}
+let ultimo=0;
+const hora=d=>new Date(d).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+window.addEventListener("message",async e=>{
+ if(e.origin!==SYO||!e.data||e.data.tipo!=="azz-vigia-leads")return;
+ const d=e.data; let resp={tipo:"azz-vigia-ok"};
+ try{
+  const r=await rpc("azz_leads_registrar",{p_leads:d.leads||[],p_situacao:d.situacao||"ok",p_msg:d.msg||null});
+  ultimo=Date.now(); $("instala").style.display="none";
+  if((d.situacao||"ok")==="ok"){
+   $("st").className="st ok"; $("st").textContent="🟢 Ligado · "+(d.leads||[]).length+" lead(s) no bolsão";
+   $("lista").innerHTML=(d.leads||[]).map(l=>`<div class="lead ${/montadora/i.test(l.central)?"mont":""}"><b>${esc(l.cliente)}</b> · ${esc(l.origem)}<br><small>${esc(l.central)} · evento ${esc(l.evento)}</small></div>`).join("");
+  }else{ $("st").className="st av"; $("st").textContent="⚠ "+(d.msg||d.situacao); }
+  $("det").textContent="Último envio "+hora(ultimo)+(r.novos?" · "+r.novos+" novo(s)":"");
+ }catch(err){ resp.erro=err.message; $("st").className="st er"; $("st").textContent="⚠ "+err.message; }
+ try{e.source.postMessage(resp,SYO);}catch(_){}
+});
+setInterval(()=>{ if(ultimo&&Date.now()-ultimo>3*60*1000){ $("st").className="st er"; $("st").textContent="⚠ O Syonet parou de mandar desde "+hora(ultimo)+". Veja a aba do Syonet."; } },30000);
+(async()=>{ try{ await token(); }catch(err){ $("st").className="st er"; $("st").textContent="⚠ "+err.message; } })();
+</script>
+</body></html>
