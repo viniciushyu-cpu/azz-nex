@@ -145,6 +145,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **WhatsApp automático (segunda, 07/12)** — gerente escolheu a opção 2: chip novo + API oficial (Cloud API) com conta
   Meta Business criada pelo próprio gerente (sem CNPJ/verificação no começo; limite 250/dia basta). Levy marca Entregue →
   foto + mensagem + link da avaliação saem sozinhos. Gerente digita senha/código; depois pode migrar p/ conta do Grupo.
+- ✅ **Tela do vendedor v1 no ar (05/12)** — `vendedor.js` (home do login `vendedor`, `#vendApp`) + RPC `azz_vendedor_painel`
+  (só os dados do próprio vendedor; liga o login ao nome da planilha por `vendas_vendedores.nome/apelidos`; gerente pode ver
+  prévia com `AzzVendedor.previa('Fabio')`). Mostra: vendidos/faturados no mês, loja faturados/meta, faturados 3 meses,
+  meus carros (situação, NF PDF, na loja/vindo, entrega + etapas 1-4), tabela de preços (selo NOVA), preço no site, carro
+  da troca (troca.js). Ajustar no dia a dia. Falta (do desenho):
 - **Tela do vendedor (semana de 07/12, testar em dezembro)** — desenho aprovado: artifact "AZZ NEX · Tela do Vendedor
   (rascunho)" (principal, comparativo, campanha, tabela, nota). Cada vendedor vê só as vendas dele. Pedidos do gerente (04/12):
   - **Vendedor lança venda só pelo nº do pedido** (pedido que o gerente já aprovou no Dealernet) → entra direto; o robô completa.
