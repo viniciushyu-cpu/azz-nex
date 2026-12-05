@@ -8,14 +8,15 @@
 (function(){
  const ger=()=>typeof papel==='function'&&papel()==='gerente';
  const COR={ 'A lançar':['🔴','#fdecec','#b91c1c','#f3b4b4'], 'Solicitado':['🟡','#fff4d6','#8a5a00','#f0b44c'], 'Lançado':['🟡','#fff4d6','#8a5a00','#f0b44c'], 'Pago':['🟢','#dcfce7','#166534','#4ade80'] };
- const tem=v=>v&&COR[v.bonus_status];
+ const INICIO='2026-11-30';   // prêmios contam a partir da semana de 30/11 (gerente 05/12); antes disso fica só o texto antigo
+ const tem=v=>v&&COR[v.bonus_status]&&(+v.bonus_valor>0||String(v.data_venda||v.criado_em||'').slice(0,10)>=INICIO);
  const reais=n=>n==null||n===''?'':'R$ '+(+n).toLocaleString('pt-BR',{maximumFractionDigits:0});
  const rot=s=>s==='Lançado'?'Lançado':s;
  const PROX={'A lançar':'Solicitado','Solicitado':'Pago','Lançado':'Pago'};
 
  // célula da coluna Bônus na planilha
  window.azzPremioCell=function(v){
-  if(!tem(v))return esc(v.bonus_status&&v.bonus_status!=='Sem bônus'?v.bonus_status:'');
+  if(!tem(v))return `<span class="prmVelho">${esc(v.bonus_status&&v.bonus_status!=='Sem bônus'?v.bonus_status:'')}</span>`;
   const [ic,bg,cor,bd]=COR[v.bonus_status];
   const t=`${ic} ${reais(v.bonus_valor)||rot(v.bonus_status)}`;
   const tip=`Prêmio ${reais(v.bonus_valor)} · ${rot(v.bonus_status)}${v.bonus_obs?' · '+v.bonus_obs:''}`;
@@ -112,6 +113,7 @@
  const st=document.createElement('style');st.textContent=`
  .prmChip{border:1px solid;border-radius:999px;padding:2px 8px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
  span.prmChip{cursor:default}.prmChip.big{font-size:13px;padding:6px 12px}
+ .prmVelho{color:#94a3b8;font-size:11px}
  .prmDoc{border:0;background:none;cursor:pointer;font-size:13px;padding:0 2px}
  #dlgPremios{width:min(760px,96vw);max-height:90vh;padding:0;border:0;border-radius:16px}
  .prmCorpo{padding:14px 20px 20px;overflow:auto;max-height:calc(90vh - 70px)}

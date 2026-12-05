@@ -145,6 +145,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   🟡 Solicitado (lançado no HOMES) → toque → 🟢 Pago (antigo "Lançado" aparece amarelo). Botão **🏆 Prêmios** no topo: marcar
   carro (pedido/chassi/cliente + valor + obs), anexar **pedido** e **nota** em PDF (a NF do robô entra sozinha), ver/imprimir/salvar.
   Campos `vendas.bonus_status/bonus_valor/bonus_obs/bonus_pedido_storage/bonus_nf_storage`; arquivos em `azz-nex-vendas-notas/premios/<id>/`.
+  **Conta a partir de 30/11/2026** (data da venda) ou quando tem valor lançado; o "bônus" antigo da planilha (A lançar/Lançado de
+  meses anteriores) fica só como texto cinza, fora dos prêmios e dos totais.
 
 - **🖨 Tabela de preços** (`tabela-precos.js`, botão no topo do Vendas): o gerente envia o `.xlsx` (📤 Atualizar
   tabela) → vira `vendas_tabela_precos` (vale a última). Colunas **CUSTO e LUCRO nunca são guardadas nem impressas**.
