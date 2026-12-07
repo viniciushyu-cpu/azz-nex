@@ -62,6 +62,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Liga a venda ao carro pelo chassi da planilha **ou** pelo chassi do pedido no Dealernet (o da planilha tem preferência; o do
   pedido não vale se outra venda tem aquele chassi na planilha — caso Fernanda/Alexandre, pedido 245363 trocou de carro) (`dealernet_pedidos`, trigger
   `azz_auto_ao_pedido_dn`) — assim um chassi digitado errado na planilha não impede o carro de ir para Vendido.
+- **Editar carro do estoque (07/12, gerente)**: em toda edição, ao salvar aparece **"✅ Alteração feita com sucesso"** e a janela fecha
+  (`cadastros-gerente.js`: botão **💾 Salvar e fechar** no Editar cadastro + `azzToastOk`; `saveComplement`/`saveClassification` também fecham).
 - **Saída** (`azz_teste_v2_movimentacoes`): entregue ao cliente ou transferido (Campo Grande, Galpão Pirangi…).
   Saída errada: **↩ Voltar para o estoque** (só gerente e Allan, pede motivo, fica no histórico — `azz_desfazer_saida`).
 - **Fotos do veículo** (ficha → Fotos do veículo): gerente e Allan **🗑 Excluir foto** (`azz_foto_excluir`, pelo caminho) e
