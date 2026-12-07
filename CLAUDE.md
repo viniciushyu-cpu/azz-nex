@@ -193,7 +193,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Nota de transferência do seminovo**: natureza "REMESSA P/CONSERTO- OUTROS"; liga pela **placa** (só se bater com
   exatamente 1 seminovo sem nota), anexa via `vendas.html` campo `#roboNotasVU` (arquivo `VU-<PLACA>-NF<n>.pdf`) →
   `azz_teste_v4_anexar_nf`, NF fica "Feita" e libera a saída. Cópia em `AZZ NEX\Notas\Seminovos\AAAA-MM\`.
-- **OS de acessórios (parte B4)**: a cada rodada lê as OS AS/AC dos carros com entrega agendada e anexa (ver Entregas);
+- **OS de acessórios (parte B4)**: a cada rodada lê as OS dos carros com entrega agendada e anexa (ver Entregas) — **qualquer tipo
+  (AS, AC, E1…)** desde que seja AS/AC **ou** as solicitações falem de acessório (tapete, insulfilm, multimídia, calha, protetor
+  de cárter, engate, sensor, câmera, alarme…) — gerente 07/12: as meninas também abrem como E1;
   no resumo lista os carros agendados ainda sem OS de acessórios.
 - **Vigia do Syonet – conferir e religar**: dias úteis 9h07, 11h07, 13h07, 15h07, 17h07 — confere `azz_leads_bolsao_ver`
   (ping < 5 min = ok); se parado, abre a Central de Leads e religa o vigia em janelas próprias (`azzVigiaSyonet` + `azzVigia`,
