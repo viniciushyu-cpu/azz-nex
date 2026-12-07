@@ -220,7 +220,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Abas "Minhas vendas/Meu painel" fecham Premiação/Oportunidades. Desafio "bateu 4"/"ganhou" tem botão **OK, obrigado!**
   (guarda no aparelho por semana) e para de piscar.
   **Prioridade HOMES (05/12)**: venda VNF (competência ≥ 2026-12) sem HOMES marcado (nem aguardando nem aprovado) entra como
-  "📂 N vendas para abrir processo no HOMES"; passou **48 h da data da venda** (pedido tirado) → faixa vermelha piscando
+  "📂 N vendas para abrir processo no HOMES"; passou **48 h da data da venda contando só dias úteis — sábado e domingo não contam** (pedido tirado; `azz_dias_uteis`) → faixa vermelha piscando
   "🚨 N há mais de 48 h sem processo no HOMES" e na lista "abra o processo HOJE". Some quando o gerente marca o HOMES.
   Ajustar no dia a dia. Falta (do desenho):
 - **Tela do vendedor (semana de 07/12, testar em dezembro)** — desenho aprovado: artifact "AZZ NEX · Tela do Vendedor

@@ -128,9 +128,11 @@
   desenharAcomp();
  }
  const diasDesde=d=>d?Math.floor((Date.now()-new Date(String(d).length===10?d+'T12:00:00':d))/864e5):0;
+ // dias úteis (seg–sex) desde a data: sábado e domingo não contam para as 48 h do HOMES (gerente 07/12)
+ function diasUteis(d){if(!d)return 0;const ini=new Date(String(d).slice(0,10)+'T12:00:00'),h=new Date();h.setHours(12,0,0,0);let n=0;for(const x=new Date(ini);x<h;){x.setDate(x.getDate()+1);if(x<=h&&x.getDay()>0&&x.getDay()<6)n++;}return n;}
  function semHomes(){
   return VENDAS.filter(v=>!v.cancelada_em&&v.situacao==='VNF'&&!v.holmes_em&&!v.holmes_ok_em&&String(v.competencia||'')>='2026-12')
-   .map(v=>({...v,_dias:diasDesde(v.data_venda||v.criado_em)})).sort((a,b)=>b._dias-a._dias);
+   .map(v=>({...v,_dias:diasDesde(v.data_venda||v.criado_em),_uteis:diasUteis(v.data_venda||v.criado_em)})).sort((a,b)=>b._dias-a._dias);
  }
  function grupos(){
   const c=(ACOMP?.carros||[]).filter(x=>!x.saida&&!(x.entrega&&x.entrega.entregue));
@@ -145,7 +147,7 @@
  }
  function etapas(e){const p=[['1',true],['2',!e.tem_acess||e.acess],['3',e.prep],['4',e.entregue]];return p.map(([n,ok])=>`<span style="display:inline-block;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800;background:${ok?'#16a34a':'#e2aa34'}">${n}</span>`).join(' ')+` <small style="color:#5b6b82">${e.etapa==='pronto'?'Liberado':!e.prep?'Aguardando preparação':e.tem_acess&&!e.acess?'Falta acessório':'Em andamento'}</small>`;}
  function item(k,x){
-  if(k==='homes'){const atr=x._dias>=2;return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · tirado ${x._dias===0?'hoje':x._dias===1?'ontem':'há '+x._dias+' dias'}</small></div>${atr?'<span class="hmAtr">🚨 +48 h · abra o processo HOJE</span>':'<span class="hmOk">⏳ dentro das 48 h</span>'}</div>`;}
+  if(k==='homes'){const atr=x._uteis>=2;return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · tirado ${x._dias===0?'hoje':x._dias===1?'ontem':'há '+x._dias+' dias'}</small></div>${atr?'<span class="hmAtr">🚨 +48 h · abra o processo HOJE</span>':'<span class="hmOk">⏳ dentro das 48 h</span>'}</div>`;}
   if(k==='troca')return `<div class="acItem"><div><b>${esc(x.placa)}</b> · ${esc(x.cliente||'')} · pedido ${esc(x.pedido||'')}</div><button class="btn primary" data-troca="${esc(x.placa)}">Receber e conferir</button></div>`;
   const e=x.entrega;
   const ag=k==='loja'&&x.veiculo_id?`<button class="btn primary" data-agendar="${esc(x.veiculo_id)}" data-ch="${esc(x.chassi||'')}" data-mod="${esc(x.modelo||'')}">📅 Agendar entrega</button>`:'';
@@ -190,7 +192,7 @@
   if((C.troca||[]).length)pri.push(['laranja',`🔁 <b>${C.troca.length}</b> carro${C.troca.length>1?'s':''} da troca para receber`,`<button class="vhBt" data-ac="troca">Ver</button>`]);
   if(entHoje.length)pri.push(['roxo',`📅 <b>${entHoje.length}</b> entrega${entHoje.length>1?'s':''} hoje/amanhã: ${entHoje.map(x=>esc(tit(x.cliente).split(' ')[0])+' '+esc(x.entrega.hora||'')).join(', ')}`,`<button class="vhBt" data-ac="agenda">Ver</button>`]);
   if((C.loja||[]).length)pri.push(['verde',`🚗 <b>${C.loja.length}</b> carro${C.loja.length>1?'s':''} na loja sem entrega marcada`,`<button class="vhBt" data-ac="loja">Agendar</button>`]);
-  {const h=C.homes||[],atr=h.filter(x=>x._dias>=2);if(h.length)pri.push([atr.length?'vermelho forte':'laranja',atr.length?`🚨 <b>${atr.length}</b> venda${atr.length>1?'s':''} há <b>mais de 48 h</b> sem processo no HOMES${h.length>atr.length?` (+${h.length-atr.length} no prazo)`:''}`:`📂 <b>${h.length}</b> venda${h.length>1?'s':''} para abrir processo no HOMES`,`<button class="vhBt" data-ac="homes">Ver</button>`]);}
+  {const h=C.homes||[],atr=h.filter(x=>x._uteis>=2);if(h.length)pri.push([atr.length?'vermelho forte':'laranja',atr.length?`🚨 <b>${atr.length}</b> venda${atr.length>1?'s':''} há <b>mais de 48 h</b> sem processo no HOMES${h.length>atr.length?` (+${h.length-atr.length} no prazo)`:''}`:`📂 <b>${h.length}</b> venda${h.length>1?'s':''} para abrir processo no HOMES`,`<button class="vhBt" data-ac="homes">Ver</button>`]);}
   if((C.vnf||[]).length)pri.push(['marrom',`⏳ <b>${C.vnf.length}</b> venda${C.vnf.length>1?'s':''} aguardando faturar`,`<button class="vhBt" data-ac="vnf">Ver</button>`]);
   const prioridades=`<div class="vhLinhaPri"><b>⚡ Prioridades:</b>${!ACOMP?' <span class="sub">carregando…</span>':pri.length?pri.map(([c,t,b])=>`<span class="vhPri ${c}"><span>${t}</span>${b}</span>`).join(''):' <span class="vhOk">✅ Tudo em dia</span>'}</div>`;
   const oport=`<div class="vhPainel oportBox"><h3>💡 Oportunidades <small>(opcional — pega quem quiser)</small></h3>
