@@ -269,7 +269,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
       `azz_leads_registrar` → tabela `azz_leads_bolsao` (sumiu_em = alguém pegou) + `azz_leads_vigia` (ping).
       `leads.js` (painel e Vendas fora do painel) lê `azz_leads_bolsao_ver` a cada 30 s → faixa vermelha no topo
       (Montadora piscando, "URGENTE"), som, aviso do computador, botão "Abrir Syonet e pegar". Gerente vê faixa cinza
-      se o vigia parar (> 5 min). Nomes no filtro "Todos Usuários" dos Eventos: Aline, Fábio, Neviton, carlos Eduardo,
+      se o vigia parar (> 5 min) — só seg–sex 8h–18h30; a tela de Entregas/Preparação desce abaixo da faixa (não cobre o voltar). Nomes no filtro "Todos Usuários" dos Eventos: Aline, Fábio, Neviton, carlos Eduardo,
       phelype (+ um "vinicius Rabello" — confirmar quem é) → falta ligar para os atrasados de cada vendedor.
     - Depois: trabalho de **recuperar os Insucesso** e **acelerar os Andamento** (há milhares de eventos antigos desde 2024).
   - **Painel de resultados do vendedor** (como o do gerente): carros vendidos no mês e nos **últimos 3 meses**,
