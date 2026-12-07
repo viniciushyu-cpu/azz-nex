@@ -44,7 +44,9 @@ body.azzComLeads{padding-top:var(--azzLeadsH,46px)!important}`;
  function pinta(){
   let box=document.getElementById('azzLeads');
   const leads=dados?.leads||[]; const gerente=dados?.papel==='gerente';
-  const parado=gerente&&(!dados.vigia_em||Date.now()-new Date(dados.vigia_em)>5*60000||dados.vigia_situacao!=='ok');
+  // aviso do vigia só no horário da loja (seg–sex 8h–18h30; gerente 06/12: à noite e no fim de semana atrapalhava)
+  const agora=new Date(), hm=agora.getHours()*60+agora.getMinutes(), util=agora.getDay()>=1&&agora.getDay()<=5&&hm>=480&&hm<=1110;
+  const parado=gerente&&util&&(!dados.vigia_em||Date.now()-new Date(dados.vigia_em)>5*60000||dados.vigia_situacao!=='ok');
   if(!leads.length&&!parado){ box?.remove(); document.body.classList.remove('azzComLeads'); return; }
   if(!box){ box=document.createElement('div'); box.id='azzLeads'; document.body.appendChild(box);
    box.addEventListener('click',e=>{

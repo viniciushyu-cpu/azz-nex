@@ -68,11 +68,13 @@
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   box=document.createElement('div');box.id='entBox';box.hidden=true;document.body.appendChild(box);
   window.addEventListener('resize',posicionar);
+  setInterval(()=>{if(aberto)posicionar();},1500);
   box.addEventListener('click',clique);box.addEventListener('change',mudou);box.addEventListener('input',digitou);
  }
  function posicionar(){
   if(!box)return;const header=document.querySelector('header'),tabs=document.getElementById('tabs');
-  box.style.top=(header?Math.max(0,header.getBoundingClientRect().bottom):0)+'px';
+  const faixa=document.getElementById('azzLeads');// faixa de leads/vigia não pode cobrir o topo (botão voltar)
+  box.style.top=Math.max(header?header.getBoundingClientRect().bottom:0,faixa?faixa.getBoundingClientRect().bottom:0,0)+'px';
   box.style.left=(tabs&&getComputedStyle(tabs).position==='fixed'&&tabs.offsetWidth&&innerWidth>760?tabs.getBoundingClientRect().right:0)+'px';
  }
  function abrir(nome='lista'){montar();aberto=true;tela={nome};box.hidden=false;posicionar();document.documentElement.style.overflow='hidden';carregar();}
