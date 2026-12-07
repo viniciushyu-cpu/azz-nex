@@ -131,7 +131,7 @@
  // dias úteis (seg–sex) desde a data: sábado e domingo não contam para as 48 h do HOMES (gerente 07/12)
  function diasUteis(d){if(!d)return 0;const ini=new Date(String(d).slice(0,10)+'T12:00:00'),h=new Date();h.setHours(12,0,0,0);let n=0;for(const x=new Date(ini);x<h;){x.setDate(x.getDate()+1);if(x<=h&&x.getDay()>0&&x.getDay()<6)n++;}return n;}
  function semHomes(){
-  return VENDAS.filter(v=>!v.cancelada_em&&v.situacao==='VNF'&&!v.holmes_em&&!v.holmes_ok_em&&String(v.competencia||'')>='2026-12')
+  return VENDAS.filter(v=>!v.cancelada_em&&(v.situacao==='VNF'||v.situacao==='REFAT')&&!v.holmes_em&&!v.holmes_ok_em&&String(v.competencia||'')>='2026-12')
    .map(v=>({...v,_dias:diasDesde(v.data_venda||v.criado_em),_uteis:diasUteis(v.data_venda||v.criado_em)})).sort((a,b)=>b._dias-a._dias);
  }
  function grupos(){

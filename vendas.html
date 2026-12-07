@@ -909,7 +909,7 @@ function renderPlanilha(){
     const conferir=v.extras&&v.extras._conferir?` <span class="flag" title="${esc(v.extras._conferir)}">!</span>`:"";
     return `<tr data-id="${v.id}" class="${sit==="REFAT"?"refat":fat?"fat":""}">
       <td class="num">${esc(v.numero??"")}</td>
-      <td class="sitcel">${papel()==="gerente"&&sit!=="FAT"?`<button type="button" class="chip ${sit.toLowerCase()} sitbtn" data-acao="sit" title="${sit==="VNF"?"Tocar para marcar como REFAT":"Tocar para voltar para VNF"}">${sit} ▾</button>`:`<span class="chip ${sit.toLowerCase()}">${sit}</span>`}${sit==="VNF"?(papel()==="gerente"?`<button class="holmes ${v.holmes_ok_em?"ok":v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_ok_em?"Aprovado no HOMES em "+fmtData(v.holmes_ok_em)+" · clique para desmarcar":v.holmes_em?"Enviado em "+fmtData(v.holmes_em)+" · clique quando o HOMES APROVAR":"Clique quando subir os documentos no HOMES"}">${v.holmes_ok_em?"✅ HOMES aprovado":v.holmes_em?"⏳ Aguard. aprovação HOMES":"HOMES"}</button>`:(v.holmes_ok_em?`<span class="holmes ok" title="Aprovado no HOMES em ${fmtData(v.holmes_ok_em)}">✅ HOMES aprovado</span>`:v.holmes_em?`<span class="holmes on" title="Documentos enviados ao HOMES em ${fmtData(v.holmes_em)}">✓ HOMES enviado</span>`:"")):""}${window.azzPremioCell?azzPremioCell(v):""}</td>
+      <td class="sitcel">${papel()==="gerente"&&sit!=="FAT"?`<button type="button" class="chip ${sit.toLowerCase()} sitbtn" data-acao="sit" title="${sit==="VNF"?"Tocar para marcar como REFAT":"Tocar para voltar para VNF"}">${sit} ▾</button>`:`<span class="chip ${sit.toLowerCase()}">${sit}</span>`}${(sit==="VNF"||sit==="REFAT")?(papel()==="gerente"?`<button class="holmes ${v.holmes_ok_em?"ok":v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_ok_em?"Aprovado no HOMES em "+fmtData(v.holmes_ok_em)+" · clique para desmarcar":v.holmes_em?"Enviado em "+fmtData(v.holmes_em)+" · clique quando o HOMES APROVAR":"Clique quando subir os documentos no HOMES"}">${v.holmes_ok_em?"✅ HOMES aprovado":v.holmes_em?"⏳ Aguard. aprovação HOMES":"HOMES"}</button>`:(v.holmes_ok_em?`<span class="holmes ok" title="Aprovado no HOMES em ${fmtData(v.holmes_ok_em)}">✅ HOMES aprovado</span>`:v.holmes_em?`<span class="holmes on" title="Documentos enviados ao HOMES em ${fmtData(v.holmes_em)}">✓ HOMES enviado</span>`:"")):""}${sit==="REFAT"&&papel()==="gerente"?`<button type="button" class="holmes nfrefat" data-acao="nfrefat" title="Anexar a nota fiscal do REFAT (PDF)">${v.nf_storage?"📎 Trocar NF":"📎 Incluir NF"}</button>`:""}${window.azzPremioCell?azzPremioCell(v):""}</td>
       <td>${nota}</td>
       <td>${esc(v.pedido||"")}${conferir}</td><td>${esc(v.vendedor||"")}</td><td title="${fmtData(v.data_venda)}">${fmtData(v.data_venda).slice(0,5)}</td>
       <td class="cli" title="${esc(v.cliente||"")}">${esc(v.cliente||"")}</td><td class="wrap">${esc(v.modelo||"")}</td><td>${esc(v.chassi||"")}</td><td title="${esc(v.cor||"")}">${esc(v.cor||"")}</td>
@@ -925,6 +925,21 @@ $("planBody").onclick=async e=>{
   const b=e.target.closest("button[data-acao]");
   if(!b){ const tr=e.target.closest("tr[data-id]"); if(tr&&!e.target.closest("a")&&podeEditar()){ const v0=VENDAS.find(x=>x.id===tr.dataset.id); if(v0) abrirForm(v0); } return; }
   const v=VENDAS.find(x=>x.id===b.closest("tr").dataset.id); if(!v) return;
+  if(b.dataset.acao==="nfrefat"){ if(papel()!=="gerente") return; // REFAT: gerente anexa a NF à mão (07/12)
+    const inp=document.createElement("input"); inp.type="file"; inp.accept="application/pdf";
+    inp.onchange=async()=>{ const f=inp.files?.[0]; if(!f) return;
+      try{ const head=new Uint8Array(await f.slice(0,4).arrayBuffer()); if(String.fromCharCode(...head)!=="%PDF") throw new Error("o arquivo não é PDF");
+        const sug=v.nf_numero||((f.name.match(/\d{4,}/)||[])[0]||"");
+        const num=(prompt(`Número da nota fiscal do REFAT — ${v.cliente||""}:`,sug)||"").replace(/\D/g,""); if(!num) return;
+        b.disabled=true; b.textContent="Enviando…";
+        const caminho=(v.competencia||new Date().toISOString().slice(0,7)).replace("-","/")+"/NF-"+num+".pdf";
+        const r=await fetch(SB.url+"/storage/v1/object/azz-nex-vendas-notas/"+caminho,{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+await token(),"Content-Type":"application/pdf","x-upsert":"true"},body:f});
+        if(!r.ok) throw new Error("envio "+r.status);
+        const body={nf_numero:num,nf_storage:caminho}; await api(`vendas?id=eq.${v.id}`,{method:"PATCH",body,prefer:"return=minimal"}); Object.assign(v,body);
+        if(window.azzToastOk) azzToastOk("✅ Nota anexada com sucesso"); else alert("Nota anexada.");
+      }catch(err){ alert("Não anexou: "+(err.message||err)); }
+      renderPlanilha(); };
+    inp.click(); return; }
   if(b.dataset.acao==="sit"){ if(papel()!=="gerente") return; // VNF ⇄ REFAT pelo próprio selo (gerente 07/12)
     const atual=v.situacao==="REFAT"?"REFAT":"VNF"; const nova=atual==="VNF"?"REFAT":"VNF";
     if(!confirm(nova==="REFAT"?`Marcar a venda Nº ${v.numero??""} (${v.cliente||""}) como REFAT — refaturamento direto com a fábrica?\n\nREFAT conta como faturado.`:`Voltar a venda Nº ${v.numero??""} (${v.cliente||""}) para VNF?`)) return;
@@ -1041,6 +1056,6 @@ function confirmar(titulo,texto){ return new Promise(res=>{ $("confTitulo").text
 boot();
 </script>
 <div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><input type="file" id="roboNotasVU" multiple accept="application/pdf" title="Receptor de notas de transferência do seminovo"><span id="roboNotasVUStatus"></span><input type="file" id="roboOS" multiple accept="application/pdf" title="Receptor de OS de acessórios"><textarea id="roboOSTexto" title="Solicitações das OS"></textarea><span id="roboOSStatus"></span><span id="roboNotasStatus"></span></div>
-<script src="roleta.js?v=20261206-ini"></script><script src="meu-vendas.js?v=20261207-uteis"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261206-hora"></script><script src="premios.js?v=20261205-campo"></script><script src="premiacao-net.js?v=20261205-a"></script><script src="filtro-vendedor.js?v=20261205-a"></script>
+<script src="roleta.js?v=20261206-ini"></script><script src="meu-vendas.js?v=20261207-refat"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261206-hora"></script><script src="premios.js?v=20261205-campo"></script><script src="premiacao-net.js?v=20261205-a"></script><script src="filtro-vendedor.js?v=20261205-a"></script>
 </body>
 </html>
