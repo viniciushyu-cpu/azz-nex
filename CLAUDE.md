@@ -134,6 +134,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   modelo do carro da troca pela placa — o robô consulta o cadastro de veículos do Dealernet `sel_veiculo.aspx` → `dealernet_pedidos.vu_modelo`;
   botão Receber). Selo verde até 2 dias, amarelo 3–6, vermelho 🚨 com 7+. O número "A receber" e o selo do menu Receber
   contam **só o galpão** (antes somava as trocas: 9 = 4 + 5).
+- **📋 Minhas pendências (06/12, pedido do gerente)** — `pendencias.js` + RPC `azz_gerente_pendencias` (só gerente), no topo da
+  tela inicial: HOMES a abrir (vermelho com 48 h+), HOMES aguardando aprovação, prêmio da diretoria a lançar (carro já
+  faturado) / solicitado, roleta não girada (desafio conta **a partir da semana de 30/11** — `INICIO_DESAFIO` em roleta.js),
+  planilha incompleta (sem vendedor/chassi/cliente), carro sem classificação, cobrar galpão e troca 7+ dias, entrega
+  hoje/amanhã não liberada. Tocar no grupo mostra a lista + botão Abrir. **Bônus não entra.**
 - Os cartões de estoque ficam num **botão só** ("🚗 N carros no estoque", com resumo); os cartões detalhados aparecem
   ao tocar (`window.__azzTilesAberto`).
   No resumo também: **Prontos p/ entrega · Aguardando preparação · Atrasados** (`chipsEntrega`/`situacaoEnt` em

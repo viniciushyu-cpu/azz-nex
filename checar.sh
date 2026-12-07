@@ -24,6 +24,8 @@ tem meu-vendas.js 'data-dsfok'       'Botão OK no "bateu 4 carros"'
 tem meu-vendas.js 'Nº na planilha da loja' 'Numeração 1, 2, 3 do vendedor'
 tem vendas-integrada.js 'azzVendasBtnCss' 'Botão Vendas grande no início do gerente'
 tem painel.html 'a-receber.js' 'A receber separado: galpão e troca com dias'
+tem painel.html 'pendencias.js' 'Quadro Minhas pendências do gerente'
+tem roleta.js 'INICIO_DESAFIO' 'Roleta só conta a partir de 30/11'
 tem entregas.js 'faixa de leads/vigia não pode cobrir' 'Faixa do vigia não cobre o voltar da Preparação/Entregas'
 tem painel-compacto.js 'pendingGalpao' 'Contagem A receber só do galpão'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done

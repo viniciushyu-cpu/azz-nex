@@ -3,6 +3,7 @@
    Roleta: 12 fatias — Kit churrasco só em 1 fatia; os outros brindes nas demais. Resultado fica em azz_roleta_giros
    (1 giro por vendedor por semana). Vendedor vê o "faltam X carros para girar a roleta" piscando na tela dele. */
 'use strict';
+const INICIO_DESAFIO='2026-11-30'; // desafio começou na semana de 30/11 (gerente)
 (function(){
  const META=4;
  const PREMIOS=['🍺 Pack Heineken','🛢️ Barril de chopp Heineken','🧊 Garrafa térmica','🔊 Caixinha de som','🎧 Headphone','🔋 Power bank','💸 PIX R$ 100 na hora','🥩 Kit churrasco'];
@@ -16,7 +17,7 @@
  const dataVenda=v=>String(v.data_venda||v.criado_em||'').slice(0,10);
  const daSemana=(v,s)=>!v.cancelada_em&&dataVenda(v)>=s.ini&&dataVenda(v)<=s.fim;
  window.AzzRoleta={META,PREMIOS,semana,daSemana,
-  async pendentes(vendas,vend){const out=[];let gs=[];try{gs=(await api(`azz_roleta_giros?select=semana&vendedor=eq.${encodeURIComponent(vend)}&semana=gte.${semana(-6).ini}`))||[];}catch{}for(let o=-1;o>=-6;o--){const s=semana(o);const n=vendas.filter(v=>daSemana(v,s)).length;if(n>=META&&!gs.some(g=>g.semana===s.ini))out.push(s);}return out;},
+  async pendentes(vendas,vend){const out=[];let gs=[];try{gs=(await api(`azz_roleta_giros?select=semana&vendedor=eq.${encodeURIComponent(vend)}&semana=gte.${semana(-6).ini}`))||[];}catch{}for(let o=-1;o>=-6;o--){const s=semana(o);if(s.ini<INICIO_DESAFIO)continue;const n=vendas.filter(v=>daSemana(v,s)).length;if(n>=META&&!gs.some(g=>g.semana===s.ini))out.push(s);}return out;},
   async giro(sem,vend){try{const r=await api(`azz_roleta_giros?select=premio,girado_em&semana=eq.${sem}&vendedor=eq.${encodeURIComponent(vend)}`);return r?.[0]||null;}catch{return null;}}};
 
  /* ---------------- tela do gerente: 🎰 Roleta ---------------- */
@@ -27,7 +28,7 @@
  let pend=[];
  async function carregarPendentes(){
   pend=[];const ini=semana(-6).ini;let gs=[];try{gs=(await api(`azz_roleta_giros?select=semana,vendedor&semana=gte.${ini}`))||[];}catch{}
-  for(let o=-1;o>=-6;o--){const s=semana(o);const m=new Map();
+  for(let o=-1;o>=-6;o--){const s=semana(o);if(s.ini<INICIO_DESAFIO)continue;const m=new Map();
    for(const v of VENDAS){if(!daSemana(v,s))continue;const d=dono(v);if(d)m.set(d.nome,(m.get(d.nome)||0)+1);}
    for(const [nome,n] of m)if(n>=META&&!gs.some(g=>g.semana===s.ini&&g.vendedor===nome))pend.push({nome,n,off:o,rot:s.rot});}
  }
