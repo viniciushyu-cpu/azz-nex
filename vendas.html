@@ -152,6 +152,7 @@ html.embed header.top .logo,html.embed #btnSair{display:none!important}
 html.embed .tablewrap{max-height:none;overflow:visible}html.embed table.plan th{top:0}
 nav.sistemas a.txt{width:auto;padding:4px 12px;font-weight:800;font-size:14px;color:#0b3d91;letter-spacing:.2px;text-decoration:none;font-family:Arial,sans-serif}
 .modList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 24px;margin-top:6px}.modRow{display:grid;grid-template-columns:110px 1fr 34px;gap:10px;align-items:center;font-size:14px}.modNome{font-weight:800;letter-spacing:.3px}.modBar{position:relative;height:18px;background:#f1f4f9;border-radius:6px;overflow:hidden}.modBar i{position:absolute;left:0;top:0;bottom:0;background:var(--s1-soft);border-radius:6px}.modBar i.fat{background:var(--s1)}.modNum{text-align:right;font-size:16px}
+.sitbtn{cursor:pointer;border:0;font:inherit}.sitbtn:hover{filter:brightness(.95);outline:2px solid #0b3aa855}
 </style>
 </head>
 <body>
@@ -908,7 +909,7 @@ function renderPlanilha(){
     const conferir=v.extras&&v.extras._conferir?` <span class="flag" title="${esc(v.extras._conferir)}">!</span>`:"";
     return `<tr data-id="${v.id}" class="${sit==="REFAT"?"refat":fat?"fat":""}">
       <td class="num">${esc(v.numero??"")}</td>
-      <td class="sitcel"><span class="chip ${sit.toLowerCase()}">${sit}</span>${sit==="VNF"?(papel()==="gerente"?`<button class="holmes ${v.holmes_ok_em?"ok":v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_ok_em?"Aprovado no HOMES em "+fmtData(v.holmes_ok_em)+" · clique para desmarcar":v.holmes_em?"Enviado em "+fmtData(v.holmes_em)+" · clique quando o HOMES APROVAR":"Clique quando subir os documentos no HOMES"}">${v.holmes_ok_em?"✅ HOMES aprovado":v.holmes_em?"⏳ Aguard. aprovação HOMES":"HOMES"}</button>`:(v.holmes_ok_em?`<span class="holmes ok" title="Aprovado no HOMES em ${fmtData(v.holmes_ok_em)}">✅ HOMES aprovado</span>`:v.holmes_em?`<span class="holmes on" title="Documentos enviados ao HOMES em ${fmtData(v.holmes_em)}">✓ HOMES enviado</span>`:"")):""}${window.azzPremioCell?azzPremioCell(v):""}</td>
+      <td class="sitcel">${papel()==="gerente"&&sit!=="FAT"?`<button type="button" class="chip ${sit.toLowerCase()} sitbtn" data-acao="sit" title="${sit==="VNF"?"Tocar para marcar como REFAT":"Tocar para voltar para VNF"}">${sit} ▾</button>`:`<span class="chip ${sit.toLowerCase()}">${sit}</span>`}${sit==="VNF"?(papel()==="gerente"?`<button class="holmes ${v.holmes_ok_em?"ok":v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_ok_em?"Aprovado no HOMES em "+fmtData(v.holmes_ok_em)+" · clique para desmarcar":v.holmes_em?"Enviado em "+fmtData(v.holmes_em)+" · clique quando o HOMES APROVAR":"Clique quando subir os documentos no HOMES"}">${v.holmes_ok_em?"✅ HOMES aprovado":v.holmes_em?"⏳ Aguard. aprovação HOMES":"HOMES"}</button>`:(v.holmes_ok_em?`<span class="holmes ok" title="Aprovado no HOMES em ${fmtData(v.holmes_ok_em)}">✅ HOMES aprovado</span>`:v.holmes_em?`<span class="holmes on" title="Documentos enviados ao HOMES em ${fmtData(v.holmes_em)}">✓ HOMES enviado</span>`:"")):""}${window.azzPremioCell?azzPremioCell(v):""}</td>
       <td>${nota}</td>
       <td>${esc(v.pedido||"")}${conferir}</td><td>${esc(v.vendedor||"")}</td><td title="${fmtData(v.data_venda)}">${fmtData(v.data_venda).slice(0,5)}</td>
       <td class="cli" title="${esc(v.cliente||"")}">${esc(v.cliente||"")}</td><td class="wrap">${esc(v.modelo||"")}</td><td>${esc(v.chassi||"")}</td><td title="${esc(v.cor||"")}">${esc(v.cor||"")}</td>
@@ -924,6 +925,12 @@ $("planBody").onclick=async e=>{
   const b=e.target.closest("button[data-acao]");
   if(!b){ const tr=e.target.closest("tr[data-id]"); if(tr&&!e.target.closest("a")&&podeEditar()){ const v0=VENDAS.find(x=>x.id===tr.dataset.id); if(v0) abrirForm(v0); } return; }
   const v=VENDAS.find(x=>x.id===b.closest("tr").dataset.id); if(!v) return;
+  if(b.dataset.acao==="sit"){ if(papel()!=="gerente") return; // VNF ⇄ REFAT pelo próprio selo (gerente 07/12)
+    const atual=v.situacao==="REFAT"?"REFAT":"VNF"; const nova=atual==="VNF"?"REFAT":"VNF";
+    if(!confirm(nova==="REFAT"?`Marcar a venda Nº ${v.numero??""} (${v.cliente||""}) como REFAT — refaturamento direto com a fábrica?\n\nREFAT conta como faturado.`:`Voltar a venda Nº ${v.numero??""} (${v.cliente||""}) para VNF?`)) return;
+    b.disabled=true;
+    try{ await api(`vendas?id=eq.${v.id}`,{method:"PATCH",body:{situacao:nova},prefer:"return=minimal"}); v.situacao=nova; }catch(err){ alert("Não salvou: "+(err.message||err)); }
+    renderPlanilha(); if(typeof renderAll==="function") renderAll(); return; }
   if(b.dataset.acao==="holmes"){ if(papel()!=="gerente") return; const agora=new Date().toISOString(); let body;
     if(!v.holmes_em) body={holmes_em:agora,holmes_ok_em:null};
     else if(!v.holmes_ok_em) body={holmes_ok_em:agora};
