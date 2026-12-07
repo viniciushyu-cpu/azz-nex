@@ -89,6 +89,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Agendar com **48 h** de antecedência; espaço entre entregas configurável (1 h / 1 h 30). Agenda aberta **segunda a
   sexta, 09h às 17h** (loja não entrega no fim de semana) (`azz_ent_horarios`: 1 h → 09–17 de hora em hora; 1 h 30 → 09:00, 10:30, 12:00, 13:30, 15:00, 16:30);
   vaga ocupada considera o espaço (não marca colado em outra entrega).
+- **Só carro VENDIDO pode ser agendado (07/12, gerente)**: lista do Agendar = RPC `azz_ent_carros_agendaveis` (venda na planilha pelo
+  chassi/pedido, ou classificação Vendido, ou Salão com cliente). **Test-drive, Estoque e sem cadastro não aparecem.** Vendido que
+  **ainda não chegou** aparece com aviso amarelo "⚠ Ainda não chegou — cobre o galpão" (pode agendar).
 - **Vendedor agenda os carros dele (05/12)**: botão **📅 Agendar entrega** no topo da tela do vendedor e em cada carro de
   "Na loja · agendar" (`meu-vendas.js` → postMessage `azz-agendar` → `AzzEntregas.agendar`). Mesma agenda (48 h, seg–sex,
   bloqueios). Lista de carros = `azz_ent_carros_vendedor()`; `azz_ent_agendar`/`azz_ent_reagendar` aceitam `vendedor` só se

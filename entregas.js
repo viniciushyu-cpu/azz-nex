@@ -261,9 +261,8 @@
   try{
    const usados=new Set(lista.map(e=>e.veiculo_id));
    if(ehVend()){ag.carros=(await rpc('azz_ent_carros_vendedor',{}))||[];desenhar();return;}
-   const [vs,saidas]=await Promise.all([chamar('/rest/v1/azz_teste_v1_veiculos?select=id,chassi,modelo,cor,status,classificacao,nome_cliente,vendedor&excluido_em=is.null&order=modelo.asc'),chamar('/rest/v1/azz_teste_v2_movimentacoes?select=veiculo_id&veiculo_id=not.is.null')]);
-   const fora=new Set((saidas||[]).map(m=>m.veiculo_id));
-   ag.carros=(vs||[]).filter(v=>!usados.has(v.id)&&!fora.has(v.id));
+   // só carros VENDIDOS (gerente 07/12): test-drive, estoque e sem cadastro não aparecem; vendido que ainda não chegou aparece com aviso
+   ag.carros=((await rpc('azz_ent_carros_agendaveis',{}))||[]).filter(v=>!usados.has(v.id));
   }catch(e){aviso(e.message,'erro');ag.carros=[];}
   desenhar();
  }
@@ -276,14 +275,15 @@
   if(!ag)novoAg();
   const p=ag.passo;
   let h=`<div class="entPassos">${['Carro','Dia e hora','Detalhes'].map((n,i)=>`<span class="${p===i+1?'on':p>i+1?'feito':''}">${i+1}. ${n}</span>`).join('')}</div>`;
+  if(p>1&&ag.carro&&ag.carro.status&&ag.carro.status!=='Recebido')h+=`<div class="entAvisoChegar">⚠ <b>${esc(ag.carro.modelo||'')} · ${esc(fim7(ag.carro.chassi))}</b> ainda não está na loja. Pode agendar — cobre o galpão para chegar antes da entrega.</div>`;
   if(p===1){
    if(!ag.carros){carregarCarros();return h+'<p class="entMuted">Carregando carros…</p>';}
    const sa=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();const q=sa(ag.busca).trim();
-   const cs=ag.carros.filter(v=>(ag.chegar||v.status==='Recebido')&&(!q||sa([v.chassi,v.modelo,v.nome_cliente,v.vendedor].join(' ')).includes(q)))
+   const cs=ag.carros.filter(v=>(!q||sa([v.chassi,v.modelo,v.nome_cliente,v.vendedor].join(' ')).includes(q)))
      .sort((a,b)=>{const vd=v=>v.classificacao==='Vendido'||(v.classificacao==='Salão'&&!!v.nome_cliente);return vd(b)-vd(a);});
    h+=`<input class="entBusca" placeholder="Buscar chassi, modelo, cliente ou vendedor" value="${esc(ag.busca)}" data-campo="busca">
-    ${ehGerente()?`<label class="entTroca"><input type="checkbox" data-campo="chegar" ${ag.chegar?'checked':''}> Mostrar carros que ainda não chegaram</label>`:''}
-    ${cs.slice(0,60).map(v=>`<button class="entCard" data-a="escolher" data-id="${v.id}"><div class="entLinha1"><b>${esc(v.modelo)}</b><span class="entChip ${v.status==='Recebido'?'pronto':'agendada'}">${v.status==='Recebido'?'Na loja':'A chegar'}</span></div><div class="entLinha2">${esc(v.cor||'')} · chassi <b>${esc(fim7(v.chassi))}</b> · ${esc(v.classificacao||'')}</div><div class="entLinha2">${esc(v.nome_cliente||'')} ${v.vendedor?'· '+esc(v.vendedor):''}</div></button>`).join('')||'<p class="entVazio">Nenhum carro encontrado.</p>'}`;
+    <p class="entMuted">Só aparecem carros <b>vendidos</b>. Test-drive, estoque e carro sem cadastro não são agendados.</p>
+    ${cs.slice(0,60).map(v=>`<button class="entCard" data-a="escolher" data-id="${v.id}"><div class="entLinha1"><b>${esc(v.modelo)}</b><span class="entChip ${v.status==='Recebido'?'pronto':'agendada'}">${v.status==='Recebido'?'Na loja':'⚠ Ainda não chegou'}</span></div><div class="entLinha2">${esc(v.cor||'')} · chassi <b>${esc(fim7(v.chassi))}</b>${v.status==='Recebido'?' · '+esc(v.classificacao||''):''}</div><div class="entLinha2">${esc(v.nome_cliente||'')} ${v.vendedor?'· '+esc(v.vendedor):''}</div>${v.status!=='Recebido'?'<div class="entAvisoChegar">⚠ Carro ainda não está na loja — pode agendar, mas cobre o galpão para chegar a tempo.</div>':''}</button>`).join('')||'<p class="entVazio">Nenhum carro encontrado.</p>'}`;
   }else if(p===2){
    const btEnc=podeEncaixe()?`<button class="entEncaixe ${ag.encaixe?'on':''}" data-a="encaixe">⚡ Encaixe ${ag.encaixe?'(ligado)':'— qualquer dia e horário'}</button>`:'';
    if(ag.encaixe){
@@ -635,6 +635,7 @@
  .entAcoes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:18px}
  .entAcoes button{border:1px solid #c9d3e3;background:#fff;border-radius:12px;padding:13px 6px;font-weight:700;font-size:15px;color:#17263d}
  .entAcoes .perigo{color:#c12a2a;border-color:#f0b7b7}
+ .entAvisoChegar{margin-top:6px;background:#fff4d6;color:#8a5a00;border:1px solid #f3d58a;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700;text-align:left}
  .entMuted{color:#69778e;font-size:14px}.entMuted.centro{text-align:center}.entVazio{text-align:center;color:#69778e;padding:30px 0;font-size:16px}
  .entPassos{display:flex;gap:6px;margin-bottom:12px}.entPassos span{flex:1;text-align:center;font-size:12px;font-weight:700;color:#8b97ab;border-bottom:3px solid #dbe2ee;padding-bottom:6px}
  .entPassos span.on{color:#2e5be8;border-color:#2e5be8}.entPassos span.feito{color:#0f9d6b;border-color:#0f9d6b}
