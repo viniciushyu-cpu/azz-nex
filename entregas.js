@@ -1,6 +1,19 @@
 /* AZZ NEX · Agendamento, preparação e entrega.
+
    Feito para o celular primeiro: botões grandes, uma coisa por tela, foto direto da câmera.
    Usa o mesmo login (acesso salvo) e o mesmo banco. Regras de verdade ficam no banco (funções azz_ent_*). */
+
+/* PC (Levy/gerente no computador com o WhatsApp da loja): foto vai COPIADA + conversa abre com a mensagem pronta → Ctrl+V (gerente 08/12) */
+window.azzEhPC=()=>!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
+ const png=(async()=>{const b=await blobPromise;const img=await createImageBitmap(b);const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);return await new Promise(r=>c.toBlob(r,'image/png'));})();
+ let copiou=false;try{await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);copiou=true;}catch{}
+ window.open('https://wa.me/'+(num||'')+(texto?'?text='+encodeURIComponent(texto):''),'_blank');
+ if(copiou){(aviso||alert)('📋 Foto copiada! No WhatsApp: clique na conversa, aperte Ctrl+V e Enter. Depois Enter de novo para enviar a mensagem que já está escrita.');return true;}
+ const b=await blobPromise;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='entrega-renault.jpg';a.click();
+ (aviso||alert)('Foto baixada (não deu para copiar): no WhatsApp anexe a foto (📎). A mensagem já está escrita.');return true;
+};
+
 'use strict';
 (function(){
  const BUCKET='azz-nex-entregas';
@@ -366,6 +379,8 @@
     const n=String(x.telefone||'').replace(/\D/g,''),num=n.length>=10?(n.length<=11?'55'+n:n):'';
     try{
      if(k==='msg'){window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(x)),'_blank');await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});}
+     if(k==='foto'&&azzEhPC()){await azzZapFotoPC((async()=>(window.azzMarca||(y=>y))(await (await fetch(u)).blob()))(),num,msgZap(x),m=>aviso(m));
+      await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'foto'});await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});fechar();await carregarEntregues();return;}
      if(k==='foto'){const blob=await (window.azzMarca||(y=>y))(await (await fetch(u)).blob());const file=new File([blob],'momento-especial.jpg',{type:'image/jpeg'});
       const legenda=msgZap(x);
       if(navigator.canShare?.({files:[file],text:legenda}))await navigator.share({files:[file],text:legenda});
@@ -438,6 +453,9 @@
   if(a==='entItem'){const k=b.dataset.k;return atualizar(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:k,p_ok:!(e.entrega||{})[k],p_texto:null}));}
   if(a==='accHora'){let t='';if(b.dataset.v==='sim'){t=(prompt('Qual acessório foi instalado na hora da entrega?')||'').trim();if(!t)return;}return atualizar(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'acessorio_na_hora',p_ok:true,p_texto:t}),t?'Anotado. O gerente foi avisado.':'');}
   if(a==='zap'){const n=(e.telefone||'').replace(/\D/g,'');const num=n.length<=11?'55'+n:n;window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(e)),'_blank');try{trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'}));desenhar();}catch{}return;}
+  if(a==='zapFoto'&&azzEhPC()){const n=(e.telefone||'').replace(/\D/g,'');const num=n?(n.length<=11?'55'+n:n):'';
+   try{await azzZapFotoPC((async()=>(window.azzMarca||(x=>x))(await (await fetch(await urlFoto(e.foto_momento))).blob()))(),num,msgZap(e),m=>aviso(m));trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}));desenhar();}catch(err){aviso('Não consegui abrir a foto para enviar.','erro');}
+   return;}
   if(a==='zapFoto'){
    try{const u=await urlFoto(e.foto_momento);const blob=await (window.azzMarca||(x=>x))(await (await fetch(u)).blob());const file=new File([blob],'momento-especial.jpg',{type:'image/jpeg'});
     const nome=String(e.recebedor||e.cliente||'').trim().split(/\s+/)[0]||'';const legenda=(nome?nome.charAt(0)+nome.slice(1).toLowerCase()+', ':'')+'seu momento especial na Renault Azzurra Caxias! 🎉🚗';

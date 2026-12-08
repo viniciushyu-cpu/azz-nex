@@ -129,6 +129,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Acessórios marca item a item** (`azz_ent_acessorio` instalar/desfazer): lista "Instalação" com ✓ por acessório;
   ao conferir com itens sem ✓, aparece aviso antes de confirmar.
 - Preparação (Alex): limpeza, clip, bateria, fotos (bateria, chassi).
+- **WhatsApp da loja no PC do Levy (08/12, diretor pediu usar o número da recepção antes da API)**: número da recepção conectado
+  no PC do Levy como aparelho (WhatsApp Web/Windows, até 4 aparelhos); etiqueta "Entrega 0 km" separa esses clientes. A foto continua
+  sendo tirada no **celular** (AZZ NEX); no **PC** o botão de enviar foto **copia a foto** e abre a conversa com a mensagem pronta →
+  Ctrl+V e Enter (`azzZapFotoPC`/`azzEhPC` em entregas.js; usado em entregas.js e levy.js). No celular segue o compartilhar normal.
 - Entrega: manual, chave, explicação, fotos (checklist, momento especial, documento), nome de quem recebe,
   mensagem de agradecimento no WhatsApp (com link de avaliação do Google — pendente) → "Carro entregue" dá baixa.
 
