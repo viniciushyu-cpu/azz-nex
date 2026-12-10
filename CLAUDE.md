@@ -193,9 +193,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Impressão A4 retrato, ~2 páginas. Vendedores podem ver e imprimir.
 
 ## Robô (tarefas agendadas, usam o PC e o Chrome da loja)
-- **Robô de sábado**: 10h, 12h, 15h e 18h — só completa as vendas lançadas na planilha com os dados do pedido no
+- **Robô de sábado**: 12h (desligado no momento; 10/12 o gerente enxugou os robôs por causa do limite de uso) — só completa as vendas lançadas na planilha com os dados do pedido no
   Dealernet (inclui placa/dados do carro da troca). Não procura notas nem OS (sábado não fatura).
-- **Robô Dealernet**: dias úteis, 9 h, 11 h, 13 h, 15 h e 17 h. **Conferência geral**: dias úteis, 18h30 — fecha o dia (vendas lançadas, notas, foto do dia).
+- **Robô Dealernet**: dias úteis, **11 h e 15 h** (era 5x/dia; reduzido em 10/12 — os robôs gastam o mesmo limite de uso do gerente). **Conferência geral**: dias úteis, 18h30 — fecha o dia (vendas lançadas, notas, foto do dia).
 - Só trabalha com pedidos que estão na planilha, competência a partir de 2026-11.
 - **Dealernet é só leitura.** Nunca digita senha: se pedir login, para e avisa.
 - Liga nota à venda só com correspondência única (chassi + cliente). Nunca chuta.
@@ -207,7 +207,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (AS, AC, E1…)** desde que seja AS/AC **ou** as solicitações falem de acessório (tapete, insulfilm, multimídia, calha, protetor
   de cárter, engate, sensor, câmera, alarme…) — gerente 07/12: as meninas também abrem como E1;
   no resumo lista os carros agendados ainda sem OS de acessórios.
-- **Vigia do Syonet – conferir e religar**: dias úteis 9h07, 11h07, 13h07, 15h07, 17h07 — confere `azz_leads_bolsao_ver`
+- **Vigia do Syonet – conferir e religar**: dias úteis **9h07 e 13h07** (reduzido em 10/12) — confere `azz_leads_bolsao_ver`
   (ping < 5 min = ok); se parado, abre a Central de Leads e religa o vigia em janelas próprias (`azzVigiaSyonet` + `azzVigia`,
   ficam abertas, fora do grupo do robô). Se o Syonet pedir login, para e avisa.
 - Fecha todas as abas que abriu (regra obrigatória; resumo diz "Abas fechadas ✓").
