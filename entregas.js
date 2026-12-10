@@ -245,7 +245,8 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    <button class="entZap ${e.agradecimento_em?'enviado':''}" data-a="zap" ${tel.replace(/\D/g,'').length>=10?'':'disabled'}><span class="n">1</span>${e.agradecimento_em?'✓ Mensagem enviada':'💬 Mensagem de agradecimento'}<small>abre o WhatsApp do cliente com o texto pronto</small></button>
    <button class="entZap ${e.foto_enviada_em?'enviado':''}" data-a="zapFoto" ${e.foto_momento?'':'disabled'}><span class="n">2</span>${e.foto_enviada_em?'✓ Momento especial enviado':'📷 Momento especial'}<small>${e.foto_momento?'escolha WhatsApp e toque no cliente (ele aparece primeiro na lista)':'tire a foto do momento primeiro'}</small></button>
    <button class="entGrande verde" data-a="entregue" ${pronto?'':'disabled'}>✓ Carro entregue · dar baixa no estoque</button>
-   ${!pronto?`<p class="entMuted centro">Falta: ${faltasEnt(e).join(', ')}</p>`:''}`;
+   ${!pronto?`<p class="entMuted centro">Falta: ${faltasEnt(e).join(', ')}</p>`:''}
+   ${ehGerente()?`<button class="entGrande contorno" data-a="liberarGer" style="margin-top:10px;border:2px solid #0d6b45;color:#0d6b45;background:#fff">🔓 Liberar entrega (gerente) · sem fotos e sem WhatsApp</button>`:''}`;
  }
  function fotoEnt(tipo,rotulo,caminho){return `<label class="entFoto ${caminho?'on':''}">${caminho?`<img data-foto="${esc(caminho)}" alt="">`:'<span class="cam">📷</span>'}<span>${caminho?'✓ ':''}${rotulo}</span><input type="file" accept="image/*" capture="environment" data-foto-tipo="${tipo}" hidden></label>`;}
  function faltasEnt(e){const en=e.entrega||{},f=[];ENT_ITENS.forEach(([k,n])=>{if(!en[k])f.push(n.split(' ')[0].toLowerCase()==='carro'?'carro explicado':n.split(' ')[0].toLowerCase()+(k==='chave'?' reserva':''));});if(!en.acessorios_ok)f.push('acessório na hora (sim/não)');if(!e.foto_checklist&&!ehGerente())f.push('foto do checklist');if(!e.foto_momento&&!ehGerente())f.push('foto do momento');if(e.emplacamento&&!e.foto_documento)f.push('foto do documento');if((e.telefone||'').replace(/\D/g,'').length<10)f.push('WhatsApp');return f;}
@@ -477,6 +478,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
     trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}));desenhar();
    }catch(err){if(err?.name!=='AbortError')aviso('Não consegui abrir a foto para enviar.','erro');}
    return;}
+  if(a==='liberarGer'){if(!ehGerente())return;if(!confirm('Liberar a ENTREGA sem fotos e sem WhatsApp? O carro sai do estoque agora.'))return;return atualizar(()=>rpc('azz_ent_liberar_gerente',{p_id:e.id,p_versao:e.versao}),'Entrega liberada pelo gerente ✓ Carro baixado do estoque');}
   if(a==='entregue'){if(!confirm('Confirmar ENTREGA? O carro sai do estoque agora.'))return;return atualizar(()=>rpc('azz_ent_entregar',{p_id:e.id,p_versao:e.versao}),'Carro entregue e baixado do estoque ✓');}
   if(a==='configZap'){const l=prompt('Link da avaliação do Google da loja:',cfg.google_link||'');if(l===null)return;const m=prompt('Mensagem (use {cliente}, {modelo} e {link}):',cfg.msg||'');if(m===null)return;try{cfg=await agir(()=>rpc('azz_ent_config_salvar',{p_google_link:l,p_msg:m}),'Mensagem salva');}catch{}return desenhar();}
   if(a==='reagendar'){novoAg(e.id);ag.carro={modelo:e.modelo,chassi:e.chassi};tela={nome:'agendar',reagendar:true};return desenhar();}
