@@ -280,7 +280,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   desenhar();
  }
  async function carregarDias(){
-  try{const h=hojeISO();const j=await rpc('azz_ent_agenda',{p_de:somaDias(h,1),p_ate:somaDias(h,25),p_ignorar:ag.reag||null});ag.dias=(j.dias||[]).filter(d=>d.vagas.length);ag.minimo=j.minimo;}
+  try{const h=hojeISO();const j=await rpc('azz_ent_agenda',{p_de:somaDias(h,1),p_ate:somaDias(h,25),p_ignorar:ag.reag||null});ag.dias=(j.dias||[]).filter(d=>d.vagas.length);ag.minimo=j.minimo;ag.fechado=j.fechado||null;}
   catch(e){aviso(e.message,'erro');ag.dias=[];}
   desenhar();
  }
@@ -312,7 +312,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    h+=btEnc;
    if(!ag.dias){carregarDias();return h+'<p class="entMuted">Carregando a agenda…</p>';}
    const dia=ag.dias.find(d=>d.dia===ag.dia);
-   h+=`${ag.carro?`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))}</p>`:''}<p class="entInfo48">⏱ Entregas só a partir de 48h${ag.minimo?': primeiro horário possível <b>'+dataCurta(String(ag.minimo).slice(0,10))+' '+String(ag.minimo).slice(11,16)+'</b>':''}</p><div class="entDias">${podeEncaixe()&&!ag.reag?[[hojeISO(),'Hoje'],[somaDias(hojeISO(),1),'Amanhã']].map(([d,n])=>`<button data-a="encDiaRapido" data-d="${d}" class="entDiaEnc"><b>⚡ ${n}</b><small>${dataCurta(d)} · encaixe</small></button>`).join(''):''}${ag.dias.map(d=>`<button data-a="dia" data-d="${d.dia}" class="${d.dia===ag.dia?'on':''}"><b>${dataCurta(d.dia)}</b><small>${d.vagas.length} vaga${d.vagas.length>1?'s':''}</small></button>`).join('')||'<p class="entVazio">Sem vagas nos próximos dias.</p>'}</div>
+   h+=`${ag.carro?`<p class="entMuted">${esc(ag.carro.modelo)} · ${esc(fim7(ag.carro.chassi))}</p>`:''}<p class="entInfo48">⏱ Entregas só a partir de 48h${ag.minimo?': primeiro horário possível <b>'+dataCurta(String(ag.minimo).slice(0,10))+' '+String(ag.minimo).slice(11,16)+'</b>':''}${ag.fechado?' · <b style="color:#b45309">depois das 15h a agenda de '+dataCurta(String(ag.fechado).slice(0,10))+' já fechou</b>':''}</p><div class="entDias">${podeEncaixe()&&!ag.reag?[[hojeISO(),'Hoje'],[somaDias(hojeISO(),1),'Amanhã']].map(([d,n])=>`<button data-a="encDiaRapido" data-d="${d}" class="entDiaEnc"><b>⚡ ${n}</b><small>${dataCurta(d)} · encaixe</small></button>`).join(''):''}${ag.dias.map(d=>`<button data-a="dia" data-d="${d.dia}" class="${d.dia===ag.dia?'on':''}"><b>${dataCurta(d.dia)}</b><small>${d.vagas.length} vaga${d.vagas.length>1?'s':''}</small></button>`).join('')||'<p class="entVazio">Sem vagas nos próximos dias.</p>'}</div>
     ${dia?`<p class="entMuted">Carro pronto até <b>${dataCurta(dia.pronto_ate)}</b></p><div class="entHoras">${dia.vagas.map(v=>`<button data-a="hora" data-h="${v}" class="${ag.hora===v?'on':''}">${v}</button>`).join('')}</div>`:'<p class="entMuted">Toque num dia para ver os horários livres.</p>'}
     ${ag.reag?`<button class="entGrande azul" data-a="confirmarReag" ${ag.dia&&ag.hora?'':'disabled'}>Confirmar nova data</button>`:`<button class="entGrande azul" data-a="passo3" ${ag.dia&&ag.hora?'':'disabled'}>Continuar</button>`}`;
   }else{

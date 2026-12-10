@@ -97,8 +97,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   bloqueios). Lista de carros = `azz_ent_carros_vendedor()`; `azz_ent_agendar`/`azz_ent_reagendar` aceitam `vendedor` só se
   `azz_ent_do_vendedor(veiculo)` (venda dele pelo chassi da planilha ou do pedido). Vendedor não faz encaixe, não edita
   nem cancela (só Reagendar). Nomes do vendedor: `azz_vendedor_meus_nomes()`.
-- **Sem horário de corte (10/12, gerente)**: a regra antiga "depois das 15h só o gerente agenda" foi **retirada** de `azz_ent_validar_data`
-  (não volta: linha em `azz_conferir_sistema`). Vale para todos a qualquer hora: 48 h, seg–sex 09–17, bloqueios e vaga livre.
+- **Corte das 15h (10/12, gerente)**: depois das 15h **fecha só o dia que completaria as 48 h** (a "planilha" daquele dia):
+  ex. quinta depois das 15h → segunda fechada; terça em diante livre **a qualquer hora**. `azz_ent_dia_fechado()` (null para o
+  gerente e antes das 15h) usado em `azz_ent_validar_data` e `azz_ent_agenda` (campo `fechado`; tela mostra "depois das 15h a
+  agenda de dd/mm já fechou"). A regra antiga "depois das 15h só o gerente agenda" (bloqueava tudo) **não volta**.
 - **🔒 Bloquear horários** (`bloqueios.js`, gerente, **Allan** e Levy): escolhe dia, horários ou dia inteiro e **motivo obrigatório**
   → `azz_ent_bloqueios` (`azz_ent_bloquear` / `azz_ent_desbloquear` / `azz_ent_dia_vagas`). Bloqueado some da agenda
   e também barra o encaixe (desbloquear antes). Não bloqueia horário que já tem entrega.
