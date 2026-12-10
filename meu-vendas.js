@@ -8,6 +8,7 @@
  const sa=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
  let NOMES=new Set(),LOJA=null,ACOMP=null,aberto='',premAberto=false,oporAberto=false,FAIXAS=null;
  const EMPLAC={2000:350,1700:250,1400:75};
+ const pl=(n,um,muitos)=>`<b>${n}</b> ${(+n)===1?um:muitos}`;   // "1 faturado" / "2 faturados" (gerente 10/12)
  const brl=n=>'R$ '+(+n||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
  async function faixas(){if(!FAIXAS){try{FAIXAS=(await api('vendas_premiacao_faixas?select=carros,seguros,premio&order=premio.asc'))||[];}catch{FAIXAS=[];}}return FAIXAS;}
  const mesNota=v=>v.nf_emissao?String(v.nf_emissao).slice(0,7):(v.situacao==='REFAT'?v.competencia:null);
@@ -90,7 +91,7 @@
   goalOrig.call(this,{...m,faturados:m.lojaFaturados||0,vendidos:m.lojaVendidos||0,refat:m.lojaRefat||0});
   const c=$('goalCard');c.querySelector('#goalForm')?.remove();
   const lab=c.querySelector('.label');if(lab)lab.textContent='Meta da loja';
-  c.insertAdjacentHTML('beforeend',`<div style="margin-top:10px;font-size:14px;color:#fff">Você: <b>${m.faturados}</b> faturados · <b>${m.vendidos}</b> vendidos</div>`);
+  c.insertAdjacentHTML('beforeend',`<div style="margin-top:10px;font-size:14px;color:#fff">Você: ${pl(m.faturados,'faturado','faturados')} · ${pl(m.vendidos,'vendido','vendidos')}</div>`);
  };
  const painelOrig=renderPainel;
  renderPainel=function(){painelOrig.apply(this,arguments);if(MEU()){$('painelTitle').textContent='Meu painel · '+labelMonth(month);$('painelSub').textContent='Seus números (barras por mês, com o ano passado embaixo). Ranking e meta são da loja.';const pc=$('cPace')?.closest('.card');if(pc)pc.hidden=true;const sb=$('cMonthly')?.parentElement?.querySelector('.sub');if(sb)sb.innerHTML='Suas vendas por mês. Número de cima = este ano; número cinza embaixo = mesmo mês do ano passado. Toque na barra para ver o mês.';}};
@@ -101,6 +102,8 @@
   document.documentElement.classList.add('azzVend');   // Bônus é interno do gerente: some para o vendedor
   $('planTitle').textContent='Minhas vendas · '+labelMonth(month);
   $('planBody').querySelectorAll('tr.vaga').forEach(t=>t.remove());
+  {const ths=[...document.querySelectorAll('table.plan thead th')],iv=ths.findIndex(t=>t.classList.contains('c-v'));   // coluna Vendedor: é sempre ele (gerente 10/12)
+   if(iv>=0){ths[iv].hidden=true;$('planBody').querySelectorAll('tr[data-id]').forEach(tr=>{const td=tr.children[iv];if(td)td.hidden=true;});}}
   {let i=0;$('planBody').querySelectorAll('tr[data-id]').forEach(tr=>{const td=tr.querySelector('td.num');if(td){i++;td.title='Nº na planilha da loja: '+td.textContent.trim();td.textContent=i;}});}   // 1, 2, 3… só dele
   if(!$('planBody').children.length)$('planBody').innerHTML='<tr><td colspan="17" class="vazio">Nenhuma venda sua neste mês ainda. Bora vender! 🚀</td></tr>';
  };
@@ -122,8 +125,10 @@
  const tit=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
  async function carregarAcomp(){
   try{
-   const [p,vus,ld]=await Promise.all([api('rpc/azz_vendedor_painel',{method:'POST',body:{}}),api('azz_teste_v2_vus?select=placa,modelo,cliente,pedido,vendedor,status&status=eq.Pedido&pedido=not.is.null&excluido_em=is.null'),api('rpc/azz_leads_bolsao_ver',{method:'POST',body:{}}).catch(()=>null)]);
-   ACOMP={carros:p?.carros||[],trocas:(vus||[]).filter(ehMeu),leads:ld?.leads||[]};
+   const [p,vus,ld,mal,tab]=await Promise.all([api('rpc/azz_vendedor_painel',{method:'POST',body:{}}),api('azz_teste_v2_vus?select=placa,modelo,cliente,pedido,vendedor,status&status=eq.Pedido&pedido=not.is.null&excluido_em=is.null'),api('rpc/azz_leads_bolsao_ver',{method:'POST',body:{}}).catch(()=>null),
+    api('azz_teste_v2_vus?select=id,placa,modelo,cliente,vendedor,recebido_em&status=eq.Recebido&checklist->>malote=eq.pendente&excluido_em=is.null&order=recebido_em.asc').catch(()=>[]),
+    api('vendas_tabela_precos?select=id,enviado_em&order=id.desc&limit=1').catch(()=>[]),faixas()]);
+   ACOMP={carros:p?.carros||[],trocas:(vus||[]).filter(ehMeu),leads:ld?.leads||[],malote:(mal||[]).filter(ehMeu),tabela:(tab||[])[0]||null};
   }catch(e){ACOMP={erro:e.message,carros:[],trocas:[]};}
   desenharAcomp();
  }
@@ -142,16 +147,32 @@
    ['loja','🚗','Na loja · agendar',c.filter(x=>x.na_loja&&!x.entrega),'#16a34a'],
    ['vindo','🚚','Vindo do galpão',c.filter(x=>!x.na_loja),'#0e7490'],
    ['homes','📂','Abrir processo no HOMES',semHomes(),'#b91c1c'],
+   ['malote','📦','Malote da troca → Tailane',ACOMP?.malote||[],'#b45309'],
    ['vnf','⏳','Aguardando faturar',c.filter(x=>!['FAT','REFAT'].includes(String(x.situacao).toUpperCase())),'#92400e']
   ];
  }
  function etapas(e){const p=[['1',true],['2',!e.tem_acess||e.acess],['3',e.prep],['4',e.entregue]];return p.map(([n,ok])=>`<span style="display:inline-block;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800;background:${ok?'#16a34a':'#e2aa34'}">${n}</span>`).join(' ')+` <small style="color:#5b6b82">${e.etapa==='pronto'?'Liberado':!e.prep?'Aguardando preparação':e.tem_acess&&!e.acess?'Falta acessório':'Em andamento'}</small>`;}
  function item(k,x){
   if(k==='homes'){const atr=x._uteis>=2;return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · tirado ${x._dias===0?'hoje':x._dias===1?'ontem':'há '+x._dias+' dias'}</small></div>${atr?'<span class="hmAtr">🚨 +48 h · abra o processo HOJE</span>':'<span class="hmOk">⏳ dentro das 48 h</span>'}</div>`;}
+  if(k==='malote')return `<div class="acItem"><div><b>${esc(x.placa)}</b> · ${esc(tit(x.modelo||''))} · ${esc(tit(x.cliente||''))}<br><small style="color:#5b6b82">Recebido ${x.recebido_em?esc(dia(String(x.recebido_em).slice(0,10))):''} · junte <b>manual, chave reserva e laudo</b> e entregue à Tailane</small></div><button class="btn primary" data-malote="${esc(x.id)}">✅ Entreguei à Tailane</button></div>`;
   if(k==='troca')return `<div class="acItem"><div><b>${esc(x.placa)}</b> · ${esc(x.cliente||'')} · pedido ${esc(x.pedido||'')}</div><button class="btn primary" data-troca="${esc(x.placa)}">Receber e conferir</button></div>`;
   const e=x.entrega;
   const ag=k==='loja'&&x.veiculo_id?`<button class="btn primary" data-agendar="${esc(x.veiculo_id)}" data-ch="${esc(x.chassi||'')}" data-mod="${esc(x.modelo||'')}">📅 Agendar entrega</button>`:'';
   return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}${x.chassi?' · '+esc(x.chassi):''}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · ${esc(x.situacao||'')}${x.nf_numero?' · NF '+esc(x.nf_numero):''}${!x.nf_numero?(x.holmes_ok?' · ✅ HOMES aprovado':x.holmes?' · HOMES enviado':''):''}</small>${e?`<div style="margin-top:4px">📅 <b>${esc(dia(e.dia))} · ${esc(e.hora||'')}</b> ${etapas(e)}</div>`:''}</div>${x.nf_storage?`<a class="nota" href="#" data-nf="${esc(x.nf_storage)}" data-nfnome="NF ${esc(x.nf_numero||'')} - ${esc(x.cliente||'')}" title="Abrir a nota">📄</a>`:''}${ag}</div>`;
+ }
+ /* ---------- premiação sempre à mostra + avisos (gerente 10/12) ---------- */
+ function premChip(){if(!FAIXAS)return '';const p=premiacao(month);return `<button class="vhPrem" data-prem="1" title="Toque para ver o detalhe">💰 Premiação de ${esc(labelMonth(month).split(' ')[0].toLowerCase())}: <b>${brl(p.total)}</b>${p.prox?` <small>· próxima faixa ${brl(p.prox.premio)}</small>`:''}</button>`;}
+ function tabNova(){const t=ACOMP?.tabela;if(!t)return false;let v='';try{v=localStorage.getItem('azz-tabela-vista')||'';}catch{}return v!==String(t.id);}
+ const okAviso=k=>{try{return localStorage.getItem('azz-aviso-ok-'+k)==='1';}catch{return false;}};
+ function avisos(){
+  const lim=new Date(Date.now()-3*864e5).toISOString().slice(0,10),L=[];
+  const t=ACOMP?.tabela;if(t&&tabNova())L.push(['verde','tab'+t.id,`🖨 <b>Tabela de preços nova</b>${t.enviado_em?' ('+esc(dia(String(t.enviado_em).slice(0,10)))+')':''} — confira antes de atender.`,`<button class="vhBt" data-tabela="1">Abrir</button>`]);
+  for(const v of VENDAS)if(v.nf_storage&&v.nf_emissao&&String(v.nf_emissao).slice(0,10)>=lim&&!okAviso('nf'+v.id))
+   L.push(['azul','nf'+v.id,`📄 Nota de <b>${esc(tit(v.cliente))}</b> faturada e anexada${v.nf_numero?' (NF '+esc(v.nf_numero)+')':''}.`,`<a class="vhBt" href="#" data-nf="${esc(v.nf_storage)}" data-nfnome="NF ${esc(v.nf_numero||'')} - ${esc(v.cliente||'')}">Ver nota</a>`]);
+  for(const x of (ACOMP?.carros||[]))if(x.na_loja&&!x.entrega&&!x.saida&&x.chegou_em&&String(x.chegou_em).slice(0,10)>=lim&&!okAviso('cheg'+(x.veiculo_id||x.chassi)))
+   L.push(['verde','cheg'+(x.veiculo_id||x.chassi),`🚗 O carro de <b>${esc(tit(x.cliente))}</b> (${esc(tit(x.modelo))}) <b>chegou na loja</b>. Já pode agendar.`,x.veiculo_id?`<button class="vhBt" data-agendar="${esc(x.veiculo_id)}" data-ch="${esc(x.chassi||'')}" data-mod="${esc(x.modelo||'')}">Agendar</button>`:'']);
+  if(!L.length)return '';
+  return `<div class="vhAvisos">${L.map(([c,k,txt,bt])=>`<div class="vhAv ${c}"><span>${txt}</span><span class="vhAvBt">${bt}${k.startsWith('tab')?'':`<button class="vhAvOk" data-avok="${esc(k)}" aria-label="Dispensar aviso">OK</button>`}</span></div>`).join('')}</div>`;
  }
  function desenharAcomp(){
   if(!MEU())return;
@@ -159,6 +180,10 @@
   if(!box){box=document.createElement('section');box.id='acomp';document.querySelector('main').prepend(box);
    box.addEventListener('click',async ev=>{
     const dk=ev.target.closest('[data-dsfok]');if(dk){try{localStorage.setItem(dk.dataset.dsfok,'1');}catch{}desenharAcomp();return;}
+    if(ev.target.closest('[data-tabela]')){const t=ACOMP?.tabela;if(t)try{localStorage.setItem('azz-tabela-vista',String(t.id));}catch{}document.getElementById('btnTabelaPrecos')?.click();desenharAcomp();return;}
+    const avOk=ev.target.closest('[data-avok]');if(avOk){try{localStorage.setItem('azz-aviso-ok-'+avOk.dataset.avok,'1');}catch{}desenharAcomp();return;}
+    const ml=ev.target.closest('[data-malote]');if(ml){if(!confirm('Confirma que entregou manual, chave reserva e laudo para a Tailane?'))return;ml.disabled=true;
+     try{await api('rpc/azz_vu_malote_marcar',{method:'POST',body:{p_id:ml.dataset.malote}});ACOMP.malote=(ACOMP.malote||[]).filter(x=>x.id!==ml.dataset.malote);aviso('Malote registrado ✓');}catch(e){aviso('Não salvou: '+e.message,true);}desenharAcomp();return;}
     if(ev.target.closest('[data-prem]')){premAberto=!premAberto;desenharAcomp();return;}
     if(ev.target.closest('[data-opor]')){oporAberto=!oporAberto;desenharAcomp();return;}
     const pm=ev.target.closest('[data-pm]');if(pm){const v=VENDAS.find(x=>x.id===pm.dataset.id);if(!v)return;const campo=pm.dataset.pm==='seguro'?'seguro_em':'egvn_em';pm.disabled=true;
@@ -170,10 +195,10 @@
   const mesAtual=new Date().toISOString().slice(0,7), noAtual=month===mesAtual;
   const nome=tit(String(PERFIL?.nome||'').split(/\s+/)[0]);
   const dm=DATA?.meses?.[month]||{};
-  let pos=0;try{const rk=mergedRanking(dm);pos=rk.findIndex(r=>NOMES.has(sa(r.nome))||NOMES.has(sa(r.nome).split(/\s+/)[0]))+1;}catch{}
-  const ola=`<div class="vhOla"><div><h2>Olá, ${esc(nome)} 👋</h2><p>${esc(labelMonth(month))}: <b>${dm.vendidos||0}</b> vendidos · <b>${dm.faturados||0}</b> faturados${pos?` · <b>${pos}º</b> no ranking da loja`:''}</p></div>
+  let pos=0;try{const rk=mergedRanking(dm);const eu=rk.find(r=>NOMES.has(sa(r.nome))||NOMES.has(sa(r.nome).split(/\s+/)[0]));if(eu)pos=1+rk.filter(r=>r.vendas>eu.vendas).length;}catch{}   // empate = mesma posição do quadro do ranking (gerente 10/12)
+  const ola=`<div class="vhOla"><div><h2>Olá, ${esc(nome)} 👋</h2><p>${esc(labelMonth(month))}: ${pl(dm.vendidos||0,'vendido','vendidos')} · ${pl(dm.faturados||0,'faturado','faturados')}${pos?` · <b>${pos}º</b> no ranking da loja`:''}</p>${premChip()}</div>
    <div class="vhFerr">
-    <button class="vhF" onclick="document.getElementById('btnTabelaPrecos')?.click()">🖨 Tabela de preços</button>
+    <button class="vhF ${tabNova()?'nova':''}" data-tabela="1">🖨 Tabela de preços${tabNova()?'<em>NOVA</em>':''}</button>
     <span class="vhF breve" title="Combinado — em construção">📣 Campanha do mês <i>em breve</i></span>
     <span class="vhF breve" title="Combinado — em construção">⚖️ Comparativo <i>em breve</i></span>
     <button class="vhF ${premAberto?'on':''}" data-prem="1">💰 Minha premiação</button>
@@ -194,12 +219,13 @@
   if((C.loja||[]).length)pri.push(['verde',`🚗 <b>${C.loja.length}</b> carro${C.loja.length>1?'s':''} na loja sem entrega marcada`,`<button class="vhBt" data-ac="loja">Agendar</button>`]);
   {const h=C.homes||[],atr=h.filter(x=>x._uteis>=2);if(h.length)pri.push([atr.length?'vermelho forte':'laranja',atr.length?`🚨 <b>${atr.length}</b> venda${atr.length>1?'s':''} há <b>mais de 48 h</b> sem processo no HOMES${h.length>atr.length?` (+${h.length-atr.length} no prazo)`:''}`:`📂 <b>${h.length}</b> venda${h.length>1?'s':''} para abrir processo no HOMES`,`<button class="vhBt" data-ac="homes">Ver</button>`]);}
   if((C.vnf||[]).length)pri.push(['marrom',`⏳ <b>${C.vnf.length}</b> venda${C.vnf.length>1?'s':''} aguardando faturar`,`<button class="vhBt" data-ac="vnf">Ver</button>`]);
+  if((ACOMP?.malote||[]).length)pri.push(['laranja',`📦 <b>${ACOMP.malote.length}</b> malote${ACOMP.malote.length>1?'s':''} da troca para entregar à Tailane`,`<button class="vhBt" data-ac="malote">Ver</button>`]);
   const prioridades=`<div class="vhLinhaPri"><b>⚡ Prioridades:</b>${!ACOMP?' <span class="sub">carregando…</span>':pri.length?pri.map(([c,t,b])=>`<span class="vhPri ${c}"><span>${t}</span>${b}</span>`).join(''):' <span class="vhOk">✅ Tudo em dia</span>'}</div>`;
   const oport=`<div class="vhPainel oportBox"><h3>💡 Oportunidades <small>(opcional — pega quem quiser)</small></h3>
    <div class="vhPri breve"><span>🔧 Clientes com revisão amanhã na oficina — oferecer avaliação do carro para troca</span><i>em breve</i></div>
    <div class="vhPri breve"><span>🚶 Passantes que não fecharam (registro da recepção) — contato em 24 h / 48 h</span><i>em breve</i></div>
    <div class="vhPri breve"><span>♻️ Leads em "Insucesso" para tentar recuperar</span><i>em breve</i></div></div>`;
-  box.innerHTML=ola+desafio()+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.filter(x=>x[0]!=='homes').map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
+  box.innerHTML=ola+desafio()+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+avisos()+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.filter(x=>!['homes','malote'].includes(x[0])).map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
    ${sel?`<div class="acLista" style="--c:${sel[4]}"><h3>${sel[1]} ${sel[2]}</h3>${sel[3].length?sel[3].map(x=>item(sel[0],x)).join(''):'<p class="sub">Nada aqui agora.</p>'}</div>`:''}${ACOMP?.erro?`<p class="sub">Acompanhamento: ${esc(ACOMP.erro)}</p>`:''}`;
  }
  window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.tipo==='azz-atualizar'&&MEU())carregarAcomp();});
@@ -234,6 +260,10 @@
  .acBt span{font-size:20px;grid-row:span 2}.acBt b{font-size:24px;line-height:1;color:var(--c)}.acBt small{font-size:12px;font-weight:700;color:#475569}
  .acBt.on{background:var(--c)}.acBt.on b,.acBt.on small{color:#fff}.acBt[data-zero]{opacity:.55}
  .acLista{background:#fff;border:2px solid var(--c);border-radius:14px;padding:10px 14px;margin-top:10px}.acLista h3{margin:2px 0 6px;font-size:16px}
+ .vhPrem{margin-top:8px;border:2px solid #16a34a;background:#f0fdf4;color:#166534;border-radius:10px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}.vhPrem b{font-size:17px}.vhPrem small{color:#4b6b55;font-weight:600}
+ .vhF.nova{border-color:#16a34a;background:#f0fdf4}.vhF em{font-style:normal;font-size:10px;font-weight:900;background:#dc2626;color:#fff;border-radius:999px;padding:2px 7px;margin-left:6px}
+ .vhAvisos{display:grid;gap:6px;margin:0 0 10px}.vhAv{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-radius:10px;padding:7px 10px;font-size:14px;border:1px solid}
+ .vhAv.verde{background:#effaf3;border-color:#9bd9b1}.vhAv.azul{background:#eef4ff;border-color:#b8ccf5}.vhAvBt{display:flex;gap:6px;align-items:center}.vhAvOk{border:1px solid #cfd7e6;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-weight:800;font-size:12px;cursor:pointer}
  .acItem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef1f5;flex-wrap:wrap}.acItem:first-of-type{border-top:0}`;
  document.head.appendChild(st);
 })();

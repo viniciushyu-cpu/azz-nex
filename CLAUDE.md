@@ -236,6 +236,13 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **Prioridade HOMES (05/12)**: venda VNF (competência ≥ 2026-12) sem HOMES marcado (nem aguardando nem aprovado) entra como
   "📂 N vendas para abrir processo no HOMES"; passou **48 h da data da venda contando só dias úteis — sábado e domingo não contam** (pedido tirado; `azz_dias_uteis`) → faixa vermelha piscando
   "🚨 N há mais de 48 h sem processo no HOMES" e na lista "abra o processo HOJE". Some quando o gerente marca o HOMES.
+  **Parte rápida do rascunho v3 (10/12, aprovada pelo gerente)** — `meu-vendas.js`: **💰 Premiação do mês sempre à mostra** abaixo do
+  "Olá" (total + próxima faixa; tocar abre o detalhe); posição no ranking **igual ao quadro** (empate = mesma posição); "1 faturado" no
+  singular; **coluna Vendedor escondida** na planilha dele; **Avisos** (com OK para dispensar, guardado no aparelho): 🖨 Tabela de preços
+  nova (selo NOVA até abrir — `azz-tabela-vista`), 📄 nota anexada (últimos 3 dias), 🚗 carro chegou na loja sem agenda (últimos 3 dias,
+  botão Agendar); **📦 Malote da troca** → prioridade "N malotes para entregar à Tailane" (troca recebida com `checklist.malote='pendente'`)
+  → **✅ Entreguei à Tailane** (`azz_vu_malote_marcar`: vendedor só o dele, só depois de receber; gerente/Allan/secretaria qualquer;
+  histórico `MALOTE_ENTREGUE`). Rascunho atualizado: artifact "AZZ NEX · Tela do Vendedor (rascunho)", página "Atualizado 10/12".
   Ajustar no dia a dia. Falta (do desenho):
 - **Tela do vendedor (semana de 07/12, testar em dezembro)** — desenho aprovado: artifact "AZZ NEX · Tela do Vendedor
   (rascunho)" (principal, comparativo, campanha, tabela, nota). Cada vendedor vê só as vendas dele. Pedidos do gerente (04/12):

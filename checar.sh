@@ -34,5 +34,10 @@ tem painel.html 'pendencias.js' 'Quadro Minhas pendências do gerente'
 tem roleta.js 'INICIO_DESAFIO' 'Roleta só conta a partir de 30/11'
 tem entregas.js 'faixa de leads/vigia não pode cobrir' 'Faixa do vigia não cobre o voltar da Preparação/Entregas'
 tem painel-compacto.js 'pendingGalpao' 'Contagem A receber só do galpão'
+tem meu-vendas.js 'premChip'          'Vendedor: premiação do mês sempre à mostra'
+tem meu-vendas.js "classList.contains('c-v')" 'Vendedor: sem a coluna Vendedor na planilha dele'
+tem meu-vendas.js 'r.vendas>eu.vendas' 'Vendedor: posição no ranking igual ao quadro (empate)'
+tem meu-vendas.js 'azz_vu_malote_marcar' 'Vendedor: malote da troca para a Tailane'
+tem meu-vendas.js 'azz-tabela-vista'  'Vendedor: aviso de tabela de preços nova'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }
