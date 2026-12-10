@@ -171,6 +171,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - O mês da venda é a **competência** (não a data da venda). Ranking, metas e totais usam a competência.
 - **REFAT** = refaturamento direto com a fábrica: não tem nota no Dealernet; conta como faturado.
   **Gerente marca REFAT tocando no selo VNF** da coluna Sit. (confirma; tocar no REFAT volta para VNF — 07/12).
+  **Padrão com nota (10/12, gerente)**: venda com NF anexada (principalmente REFAT) fica **verde como FAT**, **some o HOMES**
+  (botão/“HOMES aprovado” e as pendências de HOMES do gerente) e **não existe “Trocar NF”**: para trocar, toca no 📄 da nota →
+  **🗑 Excluir nota** (só gerente, REFAT; apaga `nf_numero/nf_storage` e o PDF) → volta o **📎 Incluir NF**. O selo REFAT com nota
+  não volta para VNF.
   Venda **REFAT também tem o botão HOMES** (e entra nas pendências de HOMES) e o gerente **📎 Inclui a NF à mão** (PDF + nº →
   `azz-nex-vendas-notas/AAAA/MM/NF-<n>.pdf`, `vendas.nf_numero/nf_storage`; o robô não acha nota de REFAT).
 - Metas mensais em `vendas_metas` (verde quando bate, azul quando não). Comparação com o mesmo mês do ano anterior.

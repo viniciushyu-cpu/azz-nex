@@ -788,6 +788,14 @@ function nfMenuFechar(){ document.getElementById("nfMenu")?.remove(); }
 document.addEventListener("click",async ev=>{
   const op=ev.target.closest("#nfMenu button[data-nfop]");
   if(op){ const m=op.closest("#nfMenu"), cam=m.dataset.nf, nome=(m.dataset.nfnome||"nota").replace(/[\\/:*?"<>|]/g,"")+".pdf", qual=op.dataset.nfop;
+    if(qual==="excluir"){ const v=VENDAS.find(x=>x.id===m.dataset.venda); if(!v||papel()!=="gerente") return;
+      if(!confirm(`Excluir a nota ${v.nf_numero?"NF "+v.nf_numero+" ":""}de ${v.cliente||""}?\n\nDepois aparece de novo o botão 📎 Incluir NF para colocar a nota certa.`)) return;
+      op.disabled=true; op.textContent="⏳ Excluindo…";
+      try{ const body={nf_numero:null,nf_storage:null}; await api(`vendas?id=eq.${v.id}`,{method:"PATCH",body,prefer:"return=minimal"});
+        try{ await fetch(SB.url+"/storage/v1/object/azz-nex-vendas-notas/"+cam,{method:"DELETE",headers:{apikey:SB.key,Authorization:"Bearer "+await token()}}); }catch(e){}
+        Object.assign(v,body); nfMenuFechar(); renderPlanilha(); if(window.azzToastOk) azzToastOk("🗑 Nota excluída — inclua a nota certa em 📎 Incluir NF"); }
+      catch(err){ op.disabled=false; op.textContent="🗑 Excluir nota"; aviso("Não excluiu: "+err.message,true); }
+      return; }
     let janela=null; if(qual==="abrir") janela=window.open("","_blank");   // abre já no toque (o iPhone bloqueia se abrir depois)
     op.disabled=true; const txt=op.textContent; op.textContent="⏳ Aguarde…";
     try{
@@ -802,8 +810,9 @@ document.addEventListener("click",async ev=>{
     return; }
   if(!ev.target.closest("#nfMenu")) nfMenuFechar();
   const a=ev.target.closest("a[data-nf]"); if(!a) return; ev.preventDefault();
-  const m=document.createElement("div"); m.id="nfMenu"; m.dataset.nf=a.dataset.nf; m.dataset.nfnome=a.dataset.nfnome||"nota";
-  m.innerHTML=`<div class="nfTit">📄 ${esc(a.dataset.nfnome||"Nota fiscal")}</div><button type="button" data-nfop="abrir">👁 Ver nota</button><button type="button" data-nfop="imprimir">🖨 Imprimir</button><button type="button" data-nfop="salvar">💾 Salvar no computador</button>`;
+  const m=document.createElement("div"); m.id="nfMenu"; m.dataset.nf=a.dataset.nf; m.dataset.nfnome=a.dataset.nfnome||"nota"; m.dataset.venda=a.dataset.venda||"";
+  const vExc=papel()==="gerente"&&a.dataset.venda?VENDAS.find(x=>x.id===a.dataset.venda):null, podeExc=!!(vExc&&vExc.situacao==="REFAT");   // trocar nota = excluir e incluir outra (gerente 10/12)
+  m.innerHTML=`<div class="nfTit">📄 ${esc(a.dataset.nfnome||"Nota fiscal")}</div><button type="button" data-nfop="abrir">👁 Ver nota</button><button type="button" data-nfop="imprimir">🖨 Imprimir</button><button type="button" data-nfop="salvar">💾 Salvar no computador</button>${podeExc?`<button type="button" data-nfop="excluir" style="color:#b91c1c">🗑 Excluir nota</button>`:""}`;
   (a.closest("dialog")||document.body).appendChild(m); const r=a.getBoundingClientRect(), w=m.offsetWidth, h=m.offsetHeight;
   m.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px"; m.style.top=(r.bottom+6+h>innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+"px";
 });
@@ -906,12 +915,12 @@ function renderPlanilha(){
   $("planSub").textContent=`${tot.length} venda${tot.length===1?"":"s"} · ${fat} faturada${fat===1?"":"s"}${refat?` · ${refat} REFAT (faturado pela fábrica)`:""} · ${tot.length-fat-refat} aguardando faturamento`;
   const pode=podeEditar(); $("btnCancelar").hidden=!pode;
   $("planBody").innerHTML=rows.map(v=>{
-    const sit=v.situacao==="REFAT"?"REFAT":v.situacao==="FAT"?"FAT":"VNF", fat=sit!=="VNF";
-    const nota=v.nf_storage?`<a class="nota" href="#" data-nf="${esc(v.nf_storage)}" data-nfnome="NF ${esc(v.nf_numero||"")} - ${esc(v.cliente||"")}" title="Abrir a nota fiscal (PDF)">📄</a>`:v.nf_caminho?`<a class="nota" href="${esc(notaHref(v.nf_caminho))}" target="_blank" title="Abrir a nota fiscal (PDF)">📄</a>`:"";
+    const sit=v.situacao==="REFAT"?"REFAT":v.situacao==="FAT"?"FAT":"VNF", fat=sit!=="VNF", comNF=!!(v.nf_storage||v.nf_numero);   // com nota = padrão faturado (gerente 10/12)
+    const nota=v.nf_storage?`<a class="nota" href="#" data-venda="${v.id}" data-nf="${esc(v.nf_storage)}" data-nfnome="NF ${esc(v.nf_numero||"")} - ${esc(v.cliente||"")}" title="Abrir a nota fiscal (PDF)">📄</a>`:v.nf_caminho?`<a class="nota" href="${esc(notaHref(v.nf_caminho))}" target="_blank" title="Abrir a nota fiscal (PDF)">📄</a>`:"";
     const conferir=v.extras&&v.extras._conferir?` <span class="flag" title="${esc(v.extras._conferir)}">!</span>`:"";
-    return `<tr data-id="${v.id}" class="${sit==="REFAT"?"refat":fat?"fat":""}">
+    return `<tr data-id="${v.id}" class="${sit==="REFAT"&&!comNF?"refat":fat?"fat":""}">
       <td class="num">${esc(v.numero??"")}</td>
-      <td class="sitcel">${papel()==="gerente"&&sit!=="FAT"?`<button type="button" class="chip ${sit.toLowerCase()} sitbtn" data-acao="sit" title="${sit==="VNF"?"Tocar para marcar como REFAT":"Tocar para voltar para VNF"}">${sit} ▾</button>`:`<span class="chip ${sit.toLowerCase()}">${sit}</span>`}${(sit==="VNF"||sit==="REFAT")?(papel()==="gerente"?`<button class="holmes ${v.holmes_ok_em?"ok":v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_ok_em?"Aprovado no HOMES em "+fmtData(v.holmes_ok_em)+" · clique para desmarcar":v.holmes_em?"Enviado em "+fmtData(v.holmes_em)+" · clique quando o HOMES APROVAR":"Clique quando subir os documentos no HOMES"}">${v.holmes_ok_em?"✅ HOMES aprovado":v.holmes_em?"⏳ Aguard. aprovação HOMES":"HOMES"}</button>`:(v.holmes_ok_em?`<span class="holmes ok" title="Aprovado no HOMES em ${fmtData(v.holmes_ok_em)}">✅ HOMES aprovado</span>`:v.holmes_em?`<span class="holmes on" title="Documentos enviados ao HOMES em ${fmtData(v.holmes_em)}">✓ HOMES enviado</span>`:"")):""}${sit==="REFAT"&&papel()==="gerente"?`<button type="button" class="holmes nfrefat" data-acao="nfrefat" title="Anexar a nota fiscal do REFAT (PDF)">${v.nf_storage?"📎 Trocar NF":"📎 Incluir NF"}</button>`:""}${window.azzPremioCell?azzPremioCell(v):""}</td>
+      <td class="sitcel">${papel()==="gerente"&&sit!=="FAT"&&!comNF?`<button type="button" class="chip ${sit.toLowerCase()} sitbtn" data-acao="sit" title="${sit==="VNF"?"Tocar para marcar como REFAT":"Tocar para voltar para VNF"}">${sit} ▾</button>`:`<span class="chip ${sit.toLowerCase()}">${sit}</span>`}${(sit==="VNF"||sit==="REFAT")&&!comNF?(papel()==="gerente"?`<button class="holmes ${v.holmes_ok_em?"ok":v.holmes_em?"on":""}" data-acao="holmes" title="${v.holmes_ok_em?"Aprovado no HOMES em "+fmtData(v.holmes_ok_em)+" · clique para desmarcar":v.holmes_em?"Enviado em "+fmtData(v.holmes_em)+" · clique quando o HOMES APROVAR":"Clique quando subir os documentos no HOMES"}">${v.holmes_ok_em?"✅ HOMES aprovado":v.holmes_em?"⏳ Aguard. aprovação HOMES":"HOMES"}</button>`:(v.holmes_ok_em?`<span class="holmes ok" title="Aprovado no HOMES em ${fmtData(v.holmes_ok_em)}">✅ HOMES aprovado</span>`:v.holmes_em?`<span class="holmes on" title="Documentos enviados ao HOMES em ${fmtData(v.holmes_em)}">✓ HOMES enviado</span>`:"")):""}${sit==="REFAT"&&papel()==="gerente"&&!v.nf_storage?`<button type="button" class="holmes nfrefat" data-acao="nfrefat" title="Anexar a nota fiscal do REFAT (PDF)">📎 Incluir NF</button>`:""}${window.azzPremioCell?azzPremioCell(v):""}</td>
       <td>${nota}${transitoTag(v)}</td>
       <td>${esc(v.pedido||"")}${conferir}</td><td>${esc(v.vendedor||"")}</td><td title="${fmtData(v.data_venda)}">${fmtData(v.data_venda).slice(0,5)}</td>
       <td class="cli" title="${esc(v.cliente||"")}">${esc(v.cliente||"")}</td><td class="wrap">${esc(v.modelo||"")}</td><td>${esc(v.chassi||"")}</td><td title="${esc(v.cor||"")}">${esc(v.cor||"")}</td>
