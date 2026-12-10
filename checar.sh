@@ -39,5 +39,7 @@ tem meu-vendas.js "classList.contains('c-v')" 'Vendedor: sem a coluna Vendedor n
 tem meu-vendas.js 'r.vendas>eu.vendas' 'Vendedor: posição no ranking igual ao quadro (empate)'
 tem meu-vendas.js 'azz_vu_malote_marcar' 'Vendedor: malote da troca para a Tailane'
 tem meu-vendas.js 'azz-tabela-vista'  'Vendedor: aviso de tabela de preços nova'
+tem vendas.html 'transitoTag'        'Sinal 🚦 de carro em trânsito na planilha'
+tem meu-vendas.js 'Em trânsito desde' 'Sinal 🚦 de trânsito na tela do vendedor'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }

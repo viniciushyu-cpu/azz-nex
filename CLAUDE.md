@@ -173,6 +173,13 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Notas fiscais: PDF na pasta do PC `AZZ NEX\Notas\AAAA-MM\` **e** na nuvem (bucket `azz-nex-vendas-notas`,
   caminho `AAAA/MM/NF-<n>.pdf`, coluna `vendas.nf_storage`) para abrir no celular.
 
+- **🚦 Em trânsito (10/12, pedido do gerente)**: carro da venda que está **em trânsito no Dealernet** (Veículo › Estoque › Estoque,
+  Filtro `%` + 7 últimos do chassi, ex. `%J794211`; resumo embaixo "Trânsito 1") ganha o sinal 🚦 (piscando) na coluna **Nota** da
+  planilha (gerente e vendedor) e "🚦 Em trânsito desde dd/mm" no acompanhamento do vendedor. Colunas `vendas.transito_em` /
+  `transito_info` / `transito_conferido_em`. O **robô Dealernet** (parte A2) pega a lista em `azz_transito_lista()` (competência ≥ 2026-11,
+  carro ainda não recebido na loja ou já marcado) e grava com `azz_transito_gravar('[{"chassi","transito",info}]')`: põe o sinal
+  quando Trânsito ≥ 1, tira quando 0. Ao receber o carro no AZZ NEX o sinal sai sozinho (na próxima lista). Primeiros: Cosme (J794211)
+  e Paulo Cesar (J768976).
 - **HOMES** (o gerente escreve assim; coluna `vendas.holmes_em`): na coluna Sit., abaixo do VNF, botão pequeno que **só o gerente** marca/desmarca quando
   sobe os documentos no Holmes → para ele aparece "⏳ Aguard. aprovação Holmes"; para os vendedores "✓ Holmes enviado".
   2º toque quando o Holmes **aprova** → "✅ Holmes aprovado" (verde, `vendas.holmes_ok_em`, vendedor também vê); 3º toque desmarca (pede confirmação).

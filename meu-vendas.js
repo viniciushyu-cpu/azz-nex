@@ -157,8 +157,10 @@
   if(k==='malote')return `<div class="acItem"><div><b>${esc(x.placa)}</b> · ${esc(tit(x.modelo||''))} · ${esc(tit(x.cliente||''))}<br><small style="color:#5b6b82">Recebido ${x.recebido_em?esc(dia(String(x.recebido_em).slice(0,10))):''} · junte <b>manual, chave reserva e laudo</b> e entregue à Tailane</small></div><button class="btn primary" data-malote="${esc(x.id)}">✅ Entreguei à Tailane</button></div>`;
   if(k==='troca')return `<div class="acItem"><div><b>${esc(x.placa)}</b> · ${esc(x.cliente||'')} · pedido ${esc(x.pedido||'')}</div><button class="btn primary" data-troca="${esc(x.placa)}">Receber e conferir</button></div>`;
   const e=x.entrega;
+  const vt=VENDAS.find(v=>v.pedido&&String(v.pedido)===String(x.pedido));   // 🚦 em trânsito no Dealernet (gerente 10/12)
+  const tr=vt&&vt.transito_em&&!x.na_loja?` <span class="trTag" title="${vt.transito_info?esc(vt.transito_info):''}">🚦 Em trânsito desde ${esc(dia(String(vt.transito_em).slice(0,10)))}</span>`:'';
   const ag=k==='loja'&&x.veiculo_id?`<button class="btn primary" data-agendar="${esc(x.veiculo_id)}" data-ch="${esc(x.chassi||'')}" data-mod="${esc(x.modelo||'')}">📅 Agendar entrega</button>`:'';
-  return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}${x.chassi?' · '+esc(x.chassi):''}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · ${esc(x.situacao||'')}${x.nf_numero?' · NF '+esc(x.nf_numero):''}${!x.nf_numero?(x.holmes_ok?' · ✅ HOMES aprovado':x.holmes?' · HOMES enviado':''):''}</small>${e?`<div style="margin-top:4px">📅 <b>${esc(dia(e.dia))} · ${esc(e.hora||'')}</b> ${etapas(e)}</div>`:''}</div>${x.nf_storage?`<a class="nota" href="#" data-nf="${esc(x.nf_storage)}" data-nfnome="NF ${esc(x.nf_numero||'')} - ${esc(x.cliente||'')}" title="Abrir a nota">📄</a>`:''}${ag}</div>`;
+  return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}${x.chassi?' · '+esc(x.chassi):''}${tr}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · ${esc(x.situacao||'')}${x.nf_numero?' · NF '+esc(x.nf_numero):''}${!x.nf_numero?(x.holmes_ok?' · ✅ HOMES aprovado':x.holmes?' · HOMES enviado':''):''}</small>${e?`<div style="margin-top:4px">📅 <b>${esc(dia(e.dia))} · ${esc(e.hora||'')}</b> ${etapas(e)}</div>`:''}</div>${x.nf_storage?`<a class="nota" href="#" data-nf="${esc(x.nf_storage)}" data-nfnome="NF ${esc(x.nf_numero||'')} - ${esc(x.cliente||'')}" title="Abrir a nota">📄</a>`:''}${ag}</div>`;
  }
  /* ---------- premiação sempre à mostra + avisos (gerente 10/12) ---------- */
  function premChip(){if(!FAIXAS)return '';const p=premiacao(month);return `<button class="vhPrem" data-prem="1" title="Toque para ver o detalhe">💰 Premiação de ${esc(labelMonth(month).split(' ')[0].toLowerCase())}: <b>${brl(p.total)}</b>${p.prox?` <small>· próxima faixa ${brl(p.prox.premio)}</small>`:''}</button>`;}
@@ -264,6 +266,7 @@
  .vhF.nova{border-color:#16a34a;background:#f0fdf4}.vhF em{font-style:normal;font-size:10px;font-weight:900;background:#dc2626;color:#fff;border-radius:999px;padding:2px 7px;margin-left:6px}
  .vhAvisos{display:grid;gap:6px;margin:0 0 10px}.vhAv{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-radius:10px;padding:7px 10px;font-size:14px;border:1px solid}
  .vhAv.verde{background:#effaf3;border-color:#9bd9b1}.vhAv.azul{background:#eef4ff;border-color:#b8ccf5}.vhAvBt{display:flex;gap:6px;align-items:center}.vhAvOk{border:1px solid #cfd7e6;background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-weight:800;font-size:12px;cursor:pointer}
+ .trTag{display:inline-block;margin-left:6px;background:#fff7d6;color:#8a5a00;border:1px solid #f5c26b;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:800}
  .acItem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eef1f5;flex-wrap:wrap}.acItem:first-of-type{border-top:0}`;
  document.head.appendChild(st);
 })();
