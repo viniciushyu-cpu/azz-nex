@@ -225,15 +225,16 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  function telaEntrega(e){
   const en=e.entrega||{},tel=e.telefone||'';
   const accOk=en.acessorios_ok;
-  const pronto=ENT_ITENS.every(([k])=>en[k])&&accOk&&e.foto_checklist&&(!e.emplacamento||e.foto_documento)&&e.foto_momento&&tel.replace(/\D/g,'').length>=10;
+  const semFotosGer=ehGerente(); // gerente 10/12: só o login do gerente libera sem as fotos do checklist e do momento
+  const pronto=ENT_ITENS.every(([k])=>en[k])&&accOk&&(semFotosGer||e.foto_checklist)&&(!e.emplacamento||e.foto_documento)&&(semFotosGer||e.foto_momento)&&tel.replace(/\D/g,'').length>=10;
   return `<h3 class="entSub entSubEntrega">🎉 Entrega ao cliente</h3>
    ${ENT_ITENS.map(([k,n])=>`<button class="entCheck ${en[k]?'on':''}" data-a="entItem" data-k="${k}"><span class="box">${en[k]?'✓':''}</span>${n}</button>`).join('')}
    <div class="entCheckDuplo"><span>Algum acessório foi instalado <b>na hora</b> da entrega?</span>
     <div class="entDuplo"><button data-a="accHora" data-v="nao" class="${accOk&&!e.acessorio_na_hora?'on':''}">Não, nenhum</button><button data-a="accHora" data-v="sim" class="${e.acessorio_na_hora?'on':''}">Sim</button></div>
     ${e.acessorio_na_hora?`<p class="entPend">Instalado na hora: ${esc(e.acessorio_na_hora)} (o gerente foi avisado)</p>`:''}</div>
    <div class="entFotos">
-    ${fotoEnt('checklist','Checklist assinado',e.foto_checklist)}
-    ${fotoEnt('momento','Momento especial (laço e capa)',e.foto_momento)}
+    ${fotoEnt('checklist','Checklist assinado'+(semFotosGer?' (opcional)':''),e.foto_checklist)}
+    ${fotoEnt('momento','Momento especial (laço e capa)'+(semFotosGer?' (opcional)':''),e.foto_momento)}
     ${e.emplacamento?fotoEnt('documento','Documento do carro',e.foto_documento):''}
    </div>
    <h3 class="entSub">WhatsApp do cliente</h3>
@@ -247,7 +248,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    ${!pronto?`<p class="entMuted centro">Falta: ${faltasEnt(e).join(', ')}</p>`:''}`;
  }
  function fotoEnt(tipo,rotulo,caminho){return `<label class="entFoto ${caminho?'on':''}">${caminho?`<img data-foto="${esc(caminho)}" alt="">`:'<span class="cam">📷</span>'}<span>${caminho?'✓ ':''}${rotulo}</span><input type="file" accept="image/*" capture="environment" data-foto-tipo="${tipo}" hidden></label>`;}
- function faltasEnt(e){const en=e.entrega||{},f=[];ENT_ITENS.forEach(([k,n])=>{if(!en[k])f.push(n.split(' ')[0].toLowerCase()==='carro'?'carro explicado':n.split(' ')[0].toLowerCase()+(k==='chave'?' reserva':''));});if(!en.acessorios_ok)f.push('acessório na hora (sim/não)');if(!e.foto_checklist)f.push('foto do checklist');if(!e.foto_momento)f.push('foto do momento');if(e.emplacamento&&!e.foto_documento)f.push('foto do documento');if((e.telefone||'').replace(/\D/g,'').length<10)f.push('WhatsApp');return f;}
+ function faltasEnt(e){const en=e.entrega||{},f=[];ENT_ITENS.forEach(([k,n])=>{if(!en[k])f.push(n.split(' ')[0].toLowerCase()==='carro'?'carro explicado':n.split(' ')[0].toLowerCase()+(k==='chave'?' reserva':''));});if(!en.acessorios_ok)f.push('acessório na hora (sim/não)');if(!e.foto_checklist&&!ehGerente())f.push('foto do checklist');if(!e.foto_momento&&!ehGerente())f.push('foto do momento');if(e.emplacamento&&!e.foto_documento)f.push('foto do documento');if((e.telefone||'').replace(/\D/g,'').length<10)f.push('WhatsApp');return f;}
  function msgZap(e){
   const nome=String(e.recebedor||e.cliente||'').trim().split(/\s+/)[0]||'';const nomeBonito=nome?nome.charAt(0)+nome.slice(1).toLowerCase():'';
   let m=cfg.msg||'Olá {cliente}! Parabéns pelo seu novo Renault {modelo}! 🎉 Muito obrigado por escolher a Renault Azzurra Caxias. Sua opinião é muito importante para nós: {link}';
@@ -264,6 +265,16 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  function foto(tipo,rotulo,caminho,pode){
   return `<label class="entFoto ${caminho?'on':''}">${caminho?`<img data-foto="${esc(caminho)}" alt="">`:'<span class="cam">📷</span>'}<span>${caminho?'✓ ':''}${rotulo}</span>
    ${pode?`<input type="file" accept="image/*" capture="environment" data-foto-tipo="${tipo}" hidden>`:''}</label>`;
+ }
+ function zoomFoto(src,titulo){
+  const t=String(titulo||'Foto').replace(/^✓\s*/,'');
+  const v=document.createElement('div');v.id='entZoom';
+  v.innerHTML=`<img src="${src}" alt=""><div class="entZoomBot"><button data-z="imprimir">🖨 Imprimir</button><button data-z="fechar">Fechar ✕</button></div>`;
+  v.onclick=ev=>{const z=ev.target.closest('[data-z]')?.dataset.z;
+   if(z==='imprimir'){const c=achar(tela.id)||{};const w=window.open('','_blank');if(!w){aviso('Libere as janelas (pop-up) para imprimir.','erro');return;}
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t)}</title><style>body{margin:0;font-family:Arial,sans-serif;text-align:center}h1{font-size:16px;margin:12px}img{max-width:100%;max-height:92vh}@page{margin:10mm}</style></head><body><h1>${esc(t)}${c.cliente?' · '+esc(c.cliente):''}${c.chassi?' · '+esc(String(c.chassi).slice(-7)):''}</h1><img src="${src}" onload="setTimeout(()=>{print();},300)"></body></html>`);w.document.close();return;}
+   if(z==='fechar'||ev.target===v)v.remove();};
+  document.body.appendChild(v);
  }
  async function carregarFotos(){for(const img of box.querySelectorAll('img[data-foto]')){try{img.src=await urlFoto(img.dataset.foto);}catch{}}}
 
@@ -335,6 +346,8 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
 
  /* ---------------- eventos ---------------- */
  async function clique(ev){
+  // gerente 10/12: tocar na foto (CLIP, carinha feliz, chassi, checklist…) abre a foto grande, com Imprimir; tocar no texto troca a foto
+  const mini=ev.target.closest('.entFoto img[data-foto]');if(mini){ev.preventDefault();ev.stopPropagation();if(mini.src)zoomFoto(mini.src,mini.closest('.entFoto')?.querySelector('span:not(.cam)')?.textContent||'Foto');return;}
   const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;
   const a=b.dataset.a,e=achar(tela.id);
   if(a==='fechar')return fechar();
@@ -425,7 +438,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(a==='item'){const k=b.dataset.k;return atualizar(()=>rpc('azz_ent_prep',{p_id:e.id,p_versao:e.versao,p_item:k,p_ok:!(e.checklist||{})[k]}));}
   if(a==='instalar'){const i=Number(b.dataset.i);const ja=!!e.acessorios[i].instalado_em;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:ja?'desfazer':'instalar',p_indice:i,p_nome:null,p_os:null}));}
   if(a==='os'){const os=(prompt('Número da OS de '+e.acessorios[Number(b.dataset.i)].nome+':')||'').trim();if(!os)return;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'os',p_indice:Number(b.dataset.i),p_nome:null,p_os:os}),'OS anotada');}
-  if(a==='ampliar'){const img=b.querySelector('img');if(img?.src){const v=document.createElement('div');v.id='entZoom';v.innerHTML=`<img src="${img.src}" alt=""><button>Fechar ✕</button>`;v.onclick=()=>v.remove();document.body.appendChild(v);}return;}
+  if(a==='ampliar'){const img=b.querySelector('img');if(img?.src)zoomFoto(img.src,b.querySelector('span')?.textContent||'Foto');return;}
   if(a==='todosAcc'){
    const pend=e.acessorios.map((x,i)=>[x,i]).filter(([x])=>!x.instalado_em);
    const semOS=pend.filter(([x])=>ehTapete(x)&&!x.os);
@@ -688,7 +701,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  .entGaleria button{border:1px solid #e2e7f0;background:#fff;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13px;color:#2b3c58;cursor:zoom-in}
  .entGaleria img{width:100%;height:120px;object-fit:cover;border-radius:8px;background:#eef2f9}
  #entZoom{position:fixed;inset:0;z-index:60;background:rgba(10,18,32,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
- #entZoom img{max-width:100%;max-height:82vh;border-radius:10px}#entZoom button{border:0;background:#fff;border-radius:10px;padding:12px 20px;font-weight:800;font-size:16px}
+ #entZoom img{max-width:100%;max-height:82vh;border-radius:10px}.entZoomBot{display:flex;gap:10px}#entZoom button{border:0;background:#fff;border-radius:10px;padding:12px 20px;font-weight:800;font-size:16px}
  .entMini.x{padding:10px;color:#c12a2a;border-color:#f0b7b7}
  .entGrande.contornoV{background:#fff;color:#0d6b45;border:2px solid #9fdcc0;font-size:16px;padding:13px}
  .entFalta{color:#a42020!important;font-weight:700}
