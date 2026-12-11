@@ -9,7 +9,7 @@
  const legado=exitpage;
  const FIXOS=['Galpão Pirangi','Campo Grande','Barra'];
  let modo='rapido';
- const novo=()=>({tipo:null,busca:'',sel:null,destino:'',outro:'',foto:null,fotoUrl:'',nf:null,enviando:false});
+ const novo=()=>({tipo:null,busca:'',sel:null,destino:'',outro:'',foto:null,fotoUrl:'',nf:null,nfUrl:'',semFoto:false,enviando:false});
  let st=novo();
  const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const sa=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
@@ -19,6 +19,7 @@
  const destinos=()=>[...FIXOS,...(db.destinos||[]).filter(d=>!FIXOS.some(f=>lim(f)===lim(d)))];
  const destinoFinal=()=>st.destino==='__outro'?st.outro.trim():st.destino;
  const ehLevy=()=>document.getElementById('role')?.value==='entregador';
+ const ehGerente=()=>document.getElementById('role')?.value==='gerente';
  const precisaNF=c=>c&&c.type==='seminovo'&&!(c.nfphoto||c.hasNFPhoto);
 
  exitpage=function(){
@@ -33,7 +34,7 @@
   const c=carro();if(!c)return 'Escolha o carro.';
   if(c.deliveryAt)return 'Este carro tem entrega agendada. Resolva o agendamento antes.';
   if(!destinoFinal()||destinoFinal().length<2)return 'Escolha para onde vai.';
-  if(!st.foto)return 'Falta a foto do carro.';
+  if(!st.foto&&!(st.semFoto&&ehGerente()))return 'Falta a foto do carro.';
   // Levy não enxerga os anexos: para ele a foto da NF é opcional (o servidor confere se a nota já existe)
   if(precisaNF(c)&&!st.nf&&!ehLevy())return 'Usado sem nota: tire a foto da nota fiscal.';
   return '';
@@ -67,11 +68,15 @@
    <div class="rrPasso"><span class="rrNum ${fd.length>=2?'ok':''}">1</span><div><b>Para onde vai?</b>
     <div class="srDest">${ds.map(d=>`<button type="button" data-sr="dest" data-v="${e(d)}" class="${st.destino===d?'on':''}">${/galp/i.test(d)?'🏭':'🏪'} ${e(d)}</button>`).join('')}<button type="button" data-sr="dest" data-v="__outro" class="${st.destino==='__outro'?'on':''}">✏️ Outro</button></div>
     ${st.destino==='__outro'?`<input class="rrBres" data-sr="outro" placeholder="Nome da loja ou lugar" value="${e(st.outro)}" maxlength="100">`:''}</div></div>
-   <div class="rrPasso"><span class="rrNum ${st.foto?'ok':''}">2</span><div><b>Foto do carro</b>
-    <label class="rrFotoBt ${st.foto?'ok':''}">${st.foto?'✓ Foto tirada · tirar outra':'📷 Tirar foto do carro'}<input type="file" accept="image/*" capture="environment" hidden data-sr="foto"></label>
-    ${st.fotoUrl?`<img class="rrMini" src="${st.fotoUrl}" alt="Foto do carro">`:''}</div></div>
+   <div class="rrPasso"><span class="rrNum ${st.foto||(st.semFoto&&ehGerente())?'ok':''}">2</span><div><b>Foto do carro</b>
+    ${st.semFoto&&ehGerente()?`<p class="srSem">📵 Sem foto (só gerente) <button type="button" class="rrTroca" data-sr="comFoto">Voltar a pedir foto</button></p>`:`
+    <label class="rrFotoBt ${st.foto?'ok':''}">${st.foto?'✓ Foto tirada · tirar outra':'📷 Tirar foto do carro'}<input type="file" accept="image/jpeg,image/png,image/webp,image/*" capture="environment" hidden data-sr="foto"></label>
+    ${st.foto?`<button type="button" class="srExcluir" data-sr="tiraFoto">🗑 Excluir foto</button>`:''}
+    ${st.fotoUrl?`<img class="rrMini" src="${st.fotoUrl}" alt="Foto do carro">`:''}
+    ${ehGerente()&&!st.foto?`<button type="button" class="rrLink srSemBt" data-sr="semFoto">Enviar sem foto (só gerente)</button>`:''}`}</div></div>
    ${nf?`<div class="rrPasso"><span class="rrNum ${st.nf?'ok':''}">3</span><div><b>Foto da nota fiscal</b><br><small>${ehLevy()?'Se a nota de transferência estiver no carro, fotografe. Se o sistema já tiver a nota, pode confirmar sem.':'Este usado ainda não tem a nota de transferência no sistema.'}</small>
-    <label class="rrFotoBt ${st.nf?'ok':''}">${st.nf?'✓ Nota fotografada · tirar outra':'📷 Foto da nota fiscal'}<input type="file" accept="image/*" capture="environment" hidden data-sr="nf"></label></div></div>`:''}
+    <label class="rrFotoBt ${st.nf?'ok':''}">${st.nf?'✓ Nota fotografada · tirar outra':'📷 Foto da nota fiscal'}<input type="file" accept="image/jpeg,image/png,image/webp,image/*" capture="environment" hidden data-sr="nf"></label>
+    ${st.nf?`<button type="button" class="srExcluir" data-sr="tiraNf">🗑 Excluir foto</button>`:''}${st.nfUrl?`<img class="rrMini" src="${st.nfUrl}" alt="Foto da nota">`:''}</div></div>`:''}
    <button type="button" class="rrOk" data-sr="ok" ${falta()||st.enviando?'disabled':''}>${st.enviando?'Salvando…':'✅ Confirmar saída'+(fd?' para '+e(fd):'')}</button>
    <p class="rrFalta">${st.enviando?'':falta()}</p>`;
  }
@@ -84,6 +89,10 @@
   if(a==='sel'){const t=st.tipo;st=novo();st.tipo=t;st.sel=b.dataset.id;pintar();return;}
   if(a==='trocar'){const t=st.tipo;st=novo();st.tipo=t;pintar();return;}
   if(a==='dest'){st.destino=b.dataset.v;pintar();if(st.destino==='__outro')setTimeout(()=>document.querySelector('#srBox [data-sr=outro]')?.focus(),50);return;}
+  if(a==='tiraFoto'){try{if(st.fotoUrl)URL.revokeObjectURL(st.fotoUrl);}catch{}st.foto=null;st.fotoUrl='';pintar();return;}
+  if(a==='tiraNf'){try{if(st.nfUrl)URL.revokeObjectURL(st.nfUrl);}catch{}st.nf=null;st.nfUrl='';pintar();return;}
+  if(a==='semFoto'){if(ehGerente()){st.semFoto=true;st.foto=null;st.fotoUrl='';}pintar();return;}
+  if(a==='comFoto'){st.semFoto=false;pintar();return;}
   if(a==='legado'){modo='legado';draw();return;}
   if(a==='ok')salvar();
  });
@@ -100,12 +109,22 @@
  });
  document.addEventListener('change',ev=>{
   const t=ev.target.closest('#srBox input[type=file][data-sr]');if(!t)return;
-  const f=t.files?.[0];if(!f)return;
-  if(t.dataset.sr==='foto'){st.foto=f;try{if(st.fotoUrl)URL.revokeObjectURL(st.fotoUrl);st.fotoUrl=URL.createObjectURL(f);}catch{}}
-  else st.nf=f;
-  t.value='';pintar();
+  const f=t.files?.[0],qual=t.dataset.sr;t.value='';if(!f)return;
+  // 11/12: arquivo que não é foto (PDF, HEIC do iPhone no PC…) travava no "Selecione uma imagem" — confere antes de aceitar
+  fotoValida(f).then(ok=>{
+   if(!ok){msg('Esse arquivo não é uma foto que o sistema consegue abrir. Use JPG ou PNG (no celular, tire pela câmera).');return;}
+   const url=URL.createObjectURL(f);
+   if(qual==='foto'){try{if(st.fotoUrl)URL.revokeObjectURL(st.fotoUrl);}catch{}st.foto=f;st.fotoUrl=url;st.semFoto=false;}
+   else{try{if(st.nfUrl)URL.revokeObjectURL(st.nfUrl);}catch{}st.nf=f;st.nfUrl=url;}
+   pintar();
+  });
  });
 
+ function fotoValida(f){
+  if(!f||!/^image\/(jpeg|png|webp)$/i.test(f.type||'')&&!/\.(jpe?g|png|webp)$/i.test(f.name||''))return Promise.resolve(false);
+  if(f.size>15000000)return Promise.resolve(false);
+  return new Promise(ok=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(true);};i.onerror=()=>{URL.revokeObjectURL(u);ok(false);};i.src=u;});
+ }
  function sessao(){try{return JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null');}catch{return null;}}
  async function rpc(nome,args){let ss=sessao();if(!ss?.access_token)throw Error('Entre de novo no AZZ NEX.');if(ss.expires_at&&Date.now()>ss.expires_at-60000&&typeof operacional!=='undefined'){try{await operacional.capacidades({force:true});}catch{}ss=sessao()||ss;}
   const r=await fetch(AZZ_CONFIG.url+'/rest/v1/rpc/'+nome,{method:'POST',headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+ss.access_token,'Content-Type':'application/json'},body:JSON.stringify(args||{})});const j=await r.json().catch(()=>null);if(!r.ok)throw Error(j?.message||'Não deu certo.');return j;}
@@ -116,10 +135,10 @@
   const destino=destinoFinal(),nome=c.type==='novo'?c.chassis:c.plate;
   if(!confirm(`Confirmar a saída de ${nome} (${c.model||''}) para ${destino}?\nO carro sai do estoque e fica no histórico.`))return;
   st.enviando=true;pintar();
-  const dados={foto:st.foto,nf:precisaNF(c)?st.nf:null};
+  const dados={foto:st.semFoto&&ehGerente()?null:st.foto,nf:precisaNF(c)?st.nf:null};
   try{
    await operationalAction(async()=>{
-    const foto=await operacional.enviarFoto(c.remoteId,await blob(dados.foto));
+    const foto=dados.foto?await operacional.enviarFoto(c.remoteId,await blob(dados.foto)):null;
     const nf=dados.nf?await operacional.enviarFoto(c.remoteId,await blob(dados.nf)):null;
     await rpc('azz_saida_rapida',{p_tipo:c.type,p_id:c.remoteId,p_versao:c.remoteVersion,p_destino:destino,p_foto_carro:foto,p_foto_nf:nf});
    },{message:'✅ '+nome+' saiu do estoque para '+destino+'.',next:'inicio'});
@@ -140,6 +159,8 @@
  .srDest{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}
  .srDest button{border:2px solid #cfd7e6;background:#fff;border-radius:12px;padding:13px 10px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;color:#16324f}
  .srDest button.on{background:#2758df;border-color:#2758df;color:#fff}
+ .srExcluir{display:inline-block;margin:8px 0 0 8px;border:1px solid #fca5a5;background:#fff;color:#b91c1c;border-radius:12px;padding:11px 14px;font:inherit;font-weight:800;cursor:pointer}
+ .srSem{margin:8px 0 0;font-weight:800;color:#8a5a00;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.srSemBt{display:block}
  .srAviso{background:#fff4d6;color:#8a5a00;border-radius:12px;padding:10px 12px;font-weight:700}`;
  document.head.appendChild(css);
 })();
