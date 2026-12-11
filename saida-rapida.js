@@ -18,6 +18,7 @@
  const carro=()=>st.sel?(db.cars||[]).find(c=>c.remoteId===st.sel&&active(c)):null;
  const destinos=()=>[...FIXOS,...(db.destinos||[]).filter(d=>!FIXOS.some(f=>lim(f)===lim(d)))];
  const destinoFinal=()=>st.destino==='__outro'?st.outro.trim():st.destino;
+ const ehLevy=()=>document.getElementById('role')?.value==='entregador';
  const precisaNF=c=>c&&c.type==='seminovo'&&!(c.nfphoto||c.hasNFPhoto);
 
  exitpage=function(){
@@ -33,7 +34,8 @@
   if(c.deliveryAt)return 'Este carro tem entrega agendada. Resolva o agendamento antes.';
   if(!destinoFinal()||destinoFinal().length<2)return 'Escolha para onde vai.';
   if(!st.foto)return 'Falta a foto do carro.';
-  if(precisaNF(c)&&!st.nf)return 'Usado sem nota: tire a foto da nota fiscal.';
+  // Levy não enxerga os anexos: para ele a foto da NF é opcional (o servidor confere se a nota já existe)
+  if(precisaNF(c)&&!st.nf&&!ehLevy())return 'Usado sem nota: tire a foto da nota fiscal.';
   return '';
  }
  function atualizar(){const b=document.querySelector('#srBox .rrOk');if(b)b.disabled=!!falta()||st.enviando;const f=document.querySelector('#srBox .rrFalta');if(f)f.textContent=st.enviando?'':falta();}
@@ -68,7 +70,7 @@
    <div class="rrPasso"><span class="rrNum ${st.foto?'ok':''}">2</span><div><b>Foto do carro</b>
     <label class="rrFotoBt ${st.foto?'ok':''}">${st.foto?'✓ Foto tirada · tirar outra':'📷 Tirar foto do carro'}<input type="file" accept="image/*" capture="environment" hidden data-sr="foto"></label>
     ${st.fotoUrl?`<img class="rrMini" src="${st.fotoUrl}" alt="Foto do carro">`:''}</div></div>
-   ${nf?`<div class="rrPasso"><span class="rrNum ${st.nf?'ok':''}">3</span><div><b>Foto da nota fiscal</b><br><small>Este usado ainda não tem a nota de transferência no sistema.</small>
+   ${nf?`<div class="rrPasso"><span class="rrNum ${st.nf?'ok':''}">3</span><div><b>Foto da nota fiscal</b><br><small>${ehLevy()?'Se a nota de transferência estiver no carro, fotografe. Se o sistema já tiver a nota, pode confirmar sem.':'Este usado ainda não tem a nota de transferência no sistema.'}</small>
     <label class="rrFotoBt ${st.nf?'ok':''}">${st.nf?'✓ Nota fotografada · tirar outra':'📷 Foto da nota fiscal'}<input type="file" accept="image/*" capture="environment" hidden data-sr="nf"></label></div></div>`:''}
    <button type="button" class="rrOk" data-sr="ok" ${falta()||st.enviando?'disabled':''}>${st.enviando?'Salvando…':'✅ Confirmar saída'+(fd?' para '+e(fd):'')}</button>
    <p class="rrFalta">${st.enviando?'':falta()}</p>`;
@@ -122,10 +124,13 @@
     await rpc('azz_saida_rapida',{p_tipo:c.type,p_id:c.remoteId,p_versao:c.remoteVersion,p_destino:destino,p_foto_carro:foto,p_foto_nf:nf});
    },{message:'✅ '+nome+' saiu do estoque para '+destino+'.',next:'inicio'});
   }finally{
-   if(!carro())st=novo();else{st.enviando=false;pintar();}
+   if(!carro())st=novo();else st.enviando=false;
+   pintar();
   }
  }
 
+ // Tela do Levy (11/12): mesma saída dentro do app dele (levy.js → tela 'saida' com #srBox)
+ window.AzzSaida={pintar,limpar(){modo='rapido';st=novo();}};
  const css=document.createElement('style');css.textContent=`
  .srTipos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 4px}
  .srTipos button{display:grid;justify-items:center;gap:4px;border:2px solid #cfd7e6;background:#fff;border-radius:16px;padding:20px 10px;font:inherit;color:#16324f;cursor:pointer}

@@ -49,6 +49,7 @@ tem vendas.html 'comNF=' 'Venda com nota: verde, sem HOMES e sem "Trocar NF" (ge
 tem vendas.html 'data-nfop="excluir"' 'Nota do REFAT: excluir pelo menu da nota (para trocar)'
 tem painel.html 'saida-rapida.js' 'Saída rápida 0 km/Usado com foto (Galpão, Campo Grande, Barra)'
 tem saida-rapida.js 'azz_saida_rapida' 'Saída rápida grava pela RPC com foto do carro'
+tem levy.js 'AzzSaida' 'Levy: botão Saída (galpão ou loja)'
 tem receber-rapido.js 'tipoRec' 'Receber: escolher 0 km ou Usado primeiro'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }

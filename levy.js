@@ -72,7 +72,11 @@
   return `<div class="lvHead"><div><small>ENTREGA TÉCNICA</small><h1>Olá, Levy</h1></div><button data-a="recarregar" title="Atualizar">↻</button></div>
    <div class="lvMenu"><button class="verde" data-a="buscar">🎉<b>Fazer entrega</b><small>Digite o chassi e entregue o carro</small></button>
    <button class="azul" data-a="prep">🧽<b>Preparação</b><small>Acompanhar e ajudar o Alex (limpeza, CLIP, bateria, fotos)</small></button>
+   <button class="azul" data-a="saida">🚚<b>Saída · galpão ou loja</b><small>Dar baixa de 0 km ou usado (Galpão, Campo Grande, Barra)</small></button>
    <button class="azul" data-a="agenda">📅<b>Agendamentos</b><small>${carregando&&!n?'Carregando…':n?n+' carro'+(n>1?'s':'')+' agendado'+(n>1?'s':'')+(hojeN?' · '+hojeN+' hoje':''):'Nenhum carro agendado'}</small></button></div>`;
+ }
+ function telaSaida(){
+  return `<div class="lvHead"><button data-a="voltar">‹ Voltar</button><h1>🚚 Saída</h1><span></span></div><div class="card rrCard srCard"><div id="srBox"></div></div>`;
  }
  function telaAgenda(){
   return `<div class="lvHead"><button data-a="voltar">‹ Voltar</button><h1>📅 Agendamentos</h1><button data-a="recarregar" title="Atualizar">↻</button></div>
@@ -141,7 +145,8 @@
  function desenhar(){
   const box=document.getElementById('levyApp');if(!box)return;
   const t=tela.nome;
-  box.innerHTML=(aviso?`<div class="lvAviso">${esc(aviso)}</div>`:'')+(t==='buscar'?telaBuscar():t==='entrega'?telaEntrega():t==='mover'?telaMover():t==='encaixe'?telaEncaixe():t==='agenda'?telaAgenda():t==='acess'?telaAcess():telaLista());
+  box.innerHTML=(aviso?`<div class="lvAviso">${esc(aviso)}</div>`:'')+(t==='buscar'?telaBuscar():t==='entrega'?telaEntrega():t==='mover'?telaMover():t==='encaixe'?telaEncaixe():t==='agenda'?telaAgenda():t==='acess'?telaAcess():t==='saida'?telaSaida():telaLista());
+  if(t==='saida')window.AzzSaida?.pintar();
   box.dataset.ok='1';
   if(tela.foco){const i=box.querySelector(`[data-campo="${tela.foco}"]`);if(i){i.focus();const n=i.value.length;try{i.setSelectionRange(n,n);}catch{}}tela.foco=null;}
  }
@@ -164,6 +169,7 @@
   if(a==='voltar'){tela={nome:['mover','encaixe','acess'].includes(tela.nome)||(tela.nome==='entrega'&&tela.de==='agenda')?'agenda':'lista'};return desenhar();}
   if(a==='buscar'){tela={nome:'buscar',q:'',foco:'q'};return desenhar();}
   if(a==='agenda'){tela={nome:'agenda'};return desenhar();}
+  if(a==='saida'){window.AzzSaida?.limpar();tela={nome:'saida'};return desenhar();}
   if(a==='bloquear'){if(window.azzBloqueios)azzBloqueios.abrir();return;}
   if(a==='prep'){if(window.AzzEntregas)AzzEntregas.abrir();return;}
   if(a==='prepCarro'){if(window.AzzEntregas)AzzEntregas.abrirCarro(b.dataset.id);return;}

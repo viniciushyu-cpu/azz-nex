@@ -69,6 +69,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **🏭 Galpão Pirangi · 🏪 Campo Grande · 🏪 Barra · ✏️ Outro** → 📷 foto do carro (obrigatória; usado sem nota também pede foto da NF)
   → ✅ Confirmar saída. RPC `azz_saida_rapida` (valida a foto, chama `azz_teste_v2_sair` como "transferido", guarda a foto como `extra`).
   Entrega ao cliente / outro caso: link "formulário antigo" no fim.
+  **Levy também dá baixa (11/12)**: botão 🚚 Saída no app dele (`levy.js` → `AzzSaida`); `azz_teste_v2_sair`, `azz_saida_rapida` e
+  `azz_teste_v1_pode_enviar` aceitam `entregador`. Para o Levy a foto da NF do usado é opcional (ele não vê anexos; o servidor confere).
 - **Receber em dois botões (11/12)**: aba Receber abre **🚗 0 km** (fila do galpão, mesmo fluxo rápido) ou **🔁 Usado**
   (`db.vuOrders` aguardando → abre o recebimento rápido do carro da troca, `AzzTroca.receber`).
 - **Saída** (`azz_teste_v2_movimentacoes`): entregue ao cliente ou transferido (Campo Grande, Galpão Pirangi…).
