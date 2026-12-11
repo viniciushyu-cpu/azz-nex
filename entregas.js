@@ -607,11 +607,15 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   const atrasoAcc=e=>(e.acessorios||[]).length&&!e.acess_ok_em&&window.azzAcessAtrasado&&azzAcessAtrasado(e.dia);
   const prep=resumo.filter(e=>e.etapa!=='pronto'&&((e.pronto_ate&&e.pronto_ate<=h)||e.limpeza_rever||atrasoAcc(e)||e.etapa==='pendencia')).length;
   const ag=resumo.filter(e=>e.etapa!=='pronto'&&(e.dia===h||e.dia===am)).length;
-  const marca=(sel,n,tit)=>{const x=document.querySelector('[data-ent-topo="'+sel+'"]');if(!x)return;x.querySelector('.azzBadge')?.remove();x.classList.toggle('alerta',n>0);x.title=n?tit:'';if(n){const s=document.createElement('span');s.className='azzBadge';s.textContent=n;x.appendChild(s);}};
-  marca('prep',prep,prep+' carro(s) com preparação/acessório atrasado ou pendência');
+  // 11/12 (gerente): o número aparece SEMPRE que há pendência (âmbar = no prazo); vermelho piscando = atrasado.
+  const marca=(sel,n,tit,atraso)=>{const x=document.querySelector('[data-ent-topo="'+sel+'"]');if(!x)return;x.querySelector('.azzBadge')?.remove();const late=atraso==null?n:atraso;x.classList.toggle('alerta',late>0);x.title=n?tit:'';if(n){const s=document.createElement('span');s.className='azzBadge'+(late>0?'':' noPrazo');s.textContent=n;x.appendChild(s);}};
+  const prepPend=resumo.filter(e=>e.etapa!=='pronto'&&(!e.prep_ok_em||e.limpeza_rever||e.etapa==='pendencia')).length;
+  marca('prep',Math.max(prepPend,prep),prepPend+' carro(s) aguardando preparação'+(prep?' · '+prep+' atrasado(s)/pendência':''),prep);
   chipsEntrega();
   marca('agenda',ag,ag+' entrega(s) hoje/amanhã ainda não liberada(s)');
-  const ac=resumo.filter(e=>atrasoAcc(e)).length;marca('acess',ac,ac+' carro(s) com acessório atrasado');
+  const ac=resumo.filter(e=>atrasoAcc(e)).length,acPend=resumo.filter(e=>(e.acessorios||[]).length&&!e.acess_ok_em).length;
+  marca('acess',acPend,acPend+' carro(s) com acessório para instalar'+(ac?' · '+ac+' atrasado(s)':''),ac);
+  if(!document.getElementById('azzBadgeCss')){const c=document.createElement('style');c.id='azzBadgeCss';c.textContent='.azzBadge.noPrazo{background:#f59e0b!important}';document.head.appendChild(c);}
  }
  const sairAntes=window.logout;
  window.logout=async function(){fechar();lista=[];return sairAntes.apply(this,arguments);};

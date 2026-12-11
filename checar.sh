@@ -50,6 +50,7 @@ tem vendas.html 'data-nfop="excluir"' 'Nota do REFAT: excluir pelo menu da nota 
 tem painel.html 'saida-rapida.js' 'Saída rápida 0 km/Usado com foto (Galpão, Campo Grande, Barra)'
 tem saida-rapida.js 'azz_saida_rapida' 'Saída rápida grava pela RPC com foto do carro'
 tem saida-rapida.js 'fotoValida' 'Saída: confere a foto antes (não trava), Excluir foto e sem foto só gerente'
+tem entregas.js 'acPend' 'Botões Preparação/Acessórios mostram o número pendente sempre (âmbar no prazo, vermelho atrasado)'
 tem levy.js 'AzzSaida' 'Levy: botão Saída (galpão ou loja)'
 tem receber-rapido.js 'cadastrar()' 'Receber: ➕ cadastrar 0 km/usado que não estava no sistema'
 tem levy.js 'AzzReceber' 'Levy: botão Receber carro'

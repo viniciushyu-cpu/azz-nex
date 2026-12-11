@@ -177,6 +177,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   "Entrega") 🚗 Entregas · 📅 Agendar · 🧽 Preparação · 🧩 Acessórios (abre a tela da Cíntia numa janela). **Alerta** (selo vermelho
   pulsando): Preparação = pronto_até vencido, acessório atrasado, conferir limpeza ou pendência; Agendar = entrega
   hoje/amanhã ainda não liberada (`alertasTopo`).
+  **Número sempre visível (11/12, gerente)**: Preparação = carros aguardando a parte do Alex; Acessórios = carros com acessório a instalar;
+  número **âmbar** no prazo e **vermelho piscando** se atrasado (antes só aparecia quando atrasava — o gerente achou que tinha sumido).
 - Entregas → **✅ Entregues · foto e avaliação**: últimos 35 dias, foto enviada (`foto_enviada_em`) e avaliação
   (`agradecimento_em`), filtro "Só pendentes". Tocar no cliente → foto em tela cheia + **📸 Enviar foto** /
   **⭐ Enviar mensagem com avaliação** (de novo, se já foi) → registra em `azz_ent_agradecimento` (gerente e Levy).
