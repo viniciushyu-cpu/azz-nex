@@ -75,6 +75,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   `azz_teste_v1_pode_enviar` aceitam `entregador`. Para o Levy a foto da NF do usado é opcional (ele não vê anexos; o servidor confere).
 - **Receber em dois botões (11/12)**: aba Receber abre **🚗 0 km** (fila do galpão, mesmo fluxo rápido) ou **🔁 Usado**
   (`db.vuOrders` aguardando → abre o recebimento rápido do carro da troca, `AzzTroca.receber`).
+  **➕ Cadastrar e receber (11/12, gerente)**: no 0 km e no Usado há "➕ … que não está na lista" (carros que chegaram antes do sistema):
+  0 km = chassi 7 + modelo em botões + cor + origem (Galpão Pirangi/Campo Grande/Barra/Outra) → `operacional.criarPedido` e já abre o
+  recebimento; usado = placa + modelo + cor + origem (Troca/Compra/Outra loja) → `operacional.criarVU` e já abre o **checklist rápido
+  do seminovo** (`AzzTroca.receber`). Usado da fila também abre esse checklist (não mais o formulário antigo). Liberado para **gerente,
+  Allan, Alex e Levy** (`azz_teste_v1_criar`, `azz_teste_v2_criar_vu` e `azz_teste_v1_receber` aceitam preparador/entregador);
+  Levy tem o botão **📥 Receber carro** no app dele (`levy.js` → `AzzReceber`).
 - **Saída** (`azz_teste_v2_movimentacoes`): entregue ao cliente ou transferido (Campo Grande, Galpão Pirangi…).
   Saída errada: **↩ Voltar para o estoque** (só gerente e Allan, pede motivo, fica no histórico — `azz_desfazer_saida`).
 - **Fotos do veículo** (ficha → Fotos do veículo): gerente e Allan **🗑 Excluir foto** (`azz_foto_excluir`, pelo caminho) e
