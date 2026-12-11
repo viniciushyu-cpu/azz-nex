@@ -7,6 +7,8 @@
  if(typeof receive!=='function')return;
  const legacyReceive=receive, legacyType=receiveType, legacyFromQueue=window.receiveFromQueue;
  let modo='rapido';
+ let tipoRec=null; // 11/12 (gerente): primeiro escolhe 🚗 0 km ou 🔁 Usado
+ const usados=()=>(db.vuOrders||[]).filter(o=>o.status==='pedido');
  const novoEstado=()=>({sel:null,busca:'',bres:'',foto:null,fotoUrl:'',avaria:null,desc:'',avFotos:[],enviando:false});
  let st=novoEstado();
  const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -25,12 +27,12 @@
  };
  window.receiveFromQueue=function(key){
   if((db.vuOrders||[]).some(o=>o.plate===key&&o.status==='pedido')){modo='legado';return legacyFromQueue(key);}
-  modo='rapido';st=novoEstado();st.sel=key;
+  modo='rapido';tipoRec='0km';st=novoEstado();st.sel=key;
   if(go('receber')===false)return;
   pintar();
  };
  const goAntes=go;
- go=function(t){if(t!=='receber'){modo='rapido';}return goAntes.apply(this,arguments);};
+ go=function(t){if(t!=='receber'){modo='rapido';tipoRec=null;}return goAntes.apply(this,arguments);};
 
  function completo(){return !!(pedido()&&st.bres.trim()&&st.foto&&st.avaria&&(st.avaria==='Não'||(st.desc.trim().length>=2&&st.avFotos.length)));}
  function falta(){return !st.bres.trim()?'Falta o BRES.':!st.foto?'Falta a foto do chassi.':!st.avaria?'Marque se tem avaria.':st.avaria==='Sim'&&st.desc.trim().length<2?'Escreva qual é a avaria.':st.avaria==='Sim'&&!st.avFotos.length?'Tire ao menos 1 foto da avaria.':'';}
@@ -40,10 +42,25 @@
   const box=document.getElementById('rrBox');if(!box)return;
   const lista=pendentes();
   if(st.sel&&!pedido())st.sel=null;
+  if(!st.sel&&!tipoRec){
+   box.innerHTML=`<div class="rrTopo"><h2>📥 Receber</h2></div><p class="rrSub">O que chegou?</p>
+    <div class="srTipos rrTipos"><button type="button" data-rr="tipo" data-v="0km"><span>🚗</span><b>0 km</b><small>${lista.length} aguardando</small></button>
+    <button type="button" data-rr="tipo" data-v="usado"><span>🔁</span><b>Usado</b><small>${usados().length} aguardando</small></button></div>`;
+   return;
+  }
+  if(!st.sel&&tipoRec==='usado'){
+   const us=usados(),q=sa(st.busca).replace(/[^A-Z0-9]/g,'');
+   const cs=us.filter(o=>!q||sa([o.plate,o.model,o.client,o.seller].join(' ')).replace(/[^A-Z0-9 ]/g,'').replace(/ /g,'').includes(q));
+   box.innerHTML=`<div class="rrTopo"><button type="button" class="rrTroca" data-rr="tipo" data-v="">← Voltar</button><h2>🔁 Receber usado</h2><span class="rrN">${us.length}</span></div>
+    <p class="rrSub">Toque no carro que chegou.</p>
+    ${us.length>4?`<input class="rrBusca" data-rr="busca" placeholder="🔎 Placa, modelo ou cliente" value="${e(st.busca)}" autocapitalize="characters">`:''}
+    <div class="rrLista">${cs.map(o=>`<button type="button" class="rrCarro" data-rr="usado" data-pl="${e(o.plate)}"><b>${e(o.plate)}</b><span>${e(o.model&&!/^a informar$/i.test(o.model)?o.model:'Modelo a informar')}</span><small>${e([o.color&&!/^a informar$/i.test(o.color)?o.color:'',o.client||'',o.seller?'vend. '+o.seller:''].filter(Boolean).join(' · '))}</small></button>`).join('')||'<p class="rrSub">Nenhum usado esperando chegada.</p>'}</div>`;
+   return;
+  }
   if(!st.sel){
    const q=sa(st.busca).trim();
    const cs=lista.filter(o=>!q||sa([o.chassis,o.model,o.color,o.version,o.origin].join(' ')).includes(q));
-   box.innerHTML=`<div class="rrTopo"><h2>📥 Receber 0 km</h2><span class="rrN">${lista.length}</span></div>
+   box.innerHTML=`<div class="rrTopo"><button type="button" class="rrTroca" data-rr="tipo" data-v="">← Voltar</button><h2>🚗 Receber 0 km</h2><span class="rrN">${lista.length}</span></div>
     <p class="rrSub">Toque no carro que chegou.</p>
     ${lista.length>4?`<input class="rrBusca" data-rr="busca" placeholder="🔎 Final do chassi ou modelo" value="${e(st.busca)}" autocapitalize="characters">`:''}
     <div class="rrLista">${cs.map(o=>`<button type="button" class="rrCarro" data-rr="sel" data-ch="${e(o.chassis)}"><b>${e(o.chassis)}</b><span>${e(o.model||'')}${o.version?' · '+e(o.version):''}</span><small>${e(o.color||'')}${o.origin?' · '+e(o.origin):''}</small></button>`).join('')||'<p class="rrSub">Nenhum pedido esperando chegada.</p>'}</div>
@@ -68,6 +85,8 @@
  document.addEventListener('click',ev=>{
   const b=ev.target.closest('#rrBox [data-rr]');if(!b||b.tagName==='INPUT'||b.tagName==='TEXTAREA')return;
   const a=b.dataset.rr;
+  if(a==='tipo'){tipoRec=b.dataset.v||null;st=novoEstado();pintar();return;}
+  if(a==='usado'){window.AzzTroca?.receber(b.dataset.pl);return;}
   if(a==='sel'){st=novoEstado();st.sel=b.dataset.ch;pintar();setTimeout(()=>document.querySelector('#rrBox .rrBres')?.focus(),50);return;}
   if(a==='trocar'){if(st.enviando)return;st=novoEstado();pintar();return;}
   if(a==='av'){st.avaria=b.dataset.v;pintar();return;}
@@ -124,7 +143,7 @@
  .rrCarro b{grid-row:span 2;font-size:20px;letter-spacing:.03em;color:#2758df}.rrCarro span{font-weight:700}.rrCarro small{color:#5b6b82}
  .rrCarro:hover{border-color:#2758df;background:#f5f8ff}
  .rrSel{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f5f8ff;border:2px solid #2758df;border-radius:14px;padding:12px 14px;margin-bottom:14px}
- .rrSel b{font-size:20px;color:#2758df}.rrTroca{border:1px solid #cfd7e6;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}
+ .rrSel b{font-size:20px;color:#2758df}.rrTroca{border:1px solid #cfd7e6;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;color:#16324f;flex:0 0 auto;width:auto;min-height:0}
  .rrPasso{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:12px 0;border-top:1px solid #eef1f5}
  .rrPasso>div>b{font-size:16px}
  .rrNum{width:30px;height:30px;border-radius:50%;background:#e2aa34;color:#fff;display:grid;place-items:center;font-weight:900}.rrNum.ok{background:#16a34a}

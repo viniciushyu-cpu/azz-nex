@@ -64,6 +64,13 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   `azz_auto_ao_pedido_dn`) — assim um chassi digitado errado na planilha não impede o carro de ir para Vendido.
 - **Editar carro do estoque (07/12, gerente)**: em toda edição, ao salvar aparece **"✅ Alteração feita com sucesso"** e a janela fecha
   (`cadastros-gerente.js`: botão **💾 Salvar e fechar** no Editar cadastro + `azzToastOk`; `saveComplement`/`saveClassification` também fecham).
+- **Saída rápida (11/12, gerente)** — `saida-rapida.js` substitui o formulário da aba Saída (para todos: gerente, Allan, Alex):
+  🚗 0 km / 🔁 Usado → chassi (0 km) ou placa (usado; chassi/placa completo já abre o carro) → destino em botões
+  **🏭 Galpão Pirangi · 🏪 Campo Grande · 🏪 Barra · ✏️ Outro** → 📷 foto do carro (obrigatória; usado sem nota também pede foto da NF)
+  → ✅ Confirmar saída. RPC `azz_saida_rapida` (valida a foto, chama `azz_teste_v2_sair` como "transferido", guarda a foto como `extra`).
+  Entrega ao cliente / outro caso: link "formulário antigo" no fim.
+- **Receber em dois botões (11/12)**: aba Receber abre **🚗 0 km** (fila do galpão, mesmo fluxo rápido) ou **🔁 Usado**
+  (`db.vuOrders` aguardando → abre o recebimento rápido do carro da troca, `AzzTroca.receber`).
 - **Saída** (`azz_teste_v2_movimentacoes`): entregue ao cliente ou transferido (Campo Grande, Galpão Pirangi…).
   Saída errada: **↩ Voltar para o estoque** (só gerente e Allan, pede motivo, fica no histórico — `azz_desfazer_saida`).
 - **Fotos do veículo** (ficha → Fotos do veículo): gerente e Allan **🗑 Excluir foto** (`azz_foto_excluir`, pelo caminho) e
@@ -208,9 +215,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Impressão A4 retrato, ~2 páginas. Vendedores podem ver e imprimir.
 
 ## Robô (tarefas agendadas, usam o PC e o Chrome da loja)
-- **Robô de sábado**: 12h (desligado no momento; 10/12 o gerente enxugou os robôs por causa do limite de uso) — só completa as vendas lançadas na planilha com os dados do pedido no
+- **Robô de sábado**: **17h02** (religado em 11/12) — só completa as vendas lançadas na planilha com os dados do pedido no
   Dealernet (inclui placa/dados do carro da troca). Não procura notas nem OS (sábado não fatura).
-- **Robô Dealernet**: dias úteis, **11 h e 15 h** (era 5x/dia; reduzido em 10/12 — os robôs gastam o mesmo limite de uso do gerente). **Conferência geral**: dias úteis, 18h30 — fecha o dia (vendas lançadas, notas, foto do dia).
+- **Robô Dealernet**: dias úteis, **só 11 h** com modo econômico (não abre o Chrome se o banco não mostra trabalho) — 11/12, gerente com medo de bloqueio por limite de uso; todos os robôs no **Sonnet**. **Conferência geral**: dias úteis, 18h30 — fecha o dia (vendas lançadas, notas, foto do dia).
 - Só trabalha com pedidos que estão na planilha, competência a partir de 2026-11.
 - **Dealernet é só leitura.** Nunca digita senha: se pedir login, para e avisa.
 - Liga nota à venda só com correspondência única (chassi + cliente). Nunca chuta.
@@ -222,7 +229,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (AS, AC, E1…)** desde que seja AS/AC **ou** as solicitações falem de acessório (tapete, insulfilm, multimídia, calha, protetor
   de cárter, engate, sensor, câmera, alarme…) — gerente 07/12: as meninas também abrem como E1;
   no resumo lista os carros agendados ainda sem OS de acessórios.
-- **Vigia do Syonet – conferir e religar**: dias úteis **9h07 e 13h07** (reduzido em 10/12) — confere `azz_leads_bolsao_ver`
+- **Vigia do Syonet – conferir e religar**: dias úteis **só 9h07** (reduzido em 11/12) — confere `azz_leads_bolsao_ver`
   (ping < 5 min = ok); se parado, abre a Central de Leads e religa o vigia em janelas próprias (`azzVigiaSyonet` + `azzVigia`,
   ficam abertas, fora do grupo do robô). Se o Syonet pedir login, para e avisa.
 - Fecha todas as abas que abriu (regra obrigatória; resumo diz "Abas fechadas ✓").
