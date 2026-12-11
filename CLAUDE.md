@@ -237,6 +237,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (ping < 5 min = ok); se parado, abre a Central de Leads e religa o vigia em janelas próprias (`azzVigiaSyonet` + `azzVigia`,
   ficam abertas, fora do grupo do robô). Se o Syonet pedir login, para e avisa.
 - Fecha todas as abas que abriu (regra obrigatória; resumo diz "Abas fechadas ✓").
+- **Correção 11/12 (gerente: "preciso confiar no sistema")**: o robô lia a DANFE com 1 byte a mais (`DecompressionStream` falhava calado)
+  e **nunca achava placa/chassi** — por isso a nota de transferência do ARGO RKK0G53 (NF 241488) não anexava. Os prompts agora têm o
+  **MÉTODO M1/M2/M3**: M1 lê cada stream pelo `/Length` exato (`window.__azzPdfTexto`); M2 compara placa com O→0 e I→1 (o Dealernet
+  digita "RKKOG53"); M3 envia o PDF para `vendas.html` por `window.open` + `postMessage` (o robô das 11h não tem pastas do PC).
+  **A Conferência das 18h30 fecha o dia**: além de pedidos e notas de venda, faz **nota de transferência do seminovo (2C)** e
+  **OS de acessórios (2D)** — antes não fazia.
 
 ## Próximos passos combinados
 - ✅ Seminovo da troca ligado à venda: feito em 05/12 (ver "Carro da troca" no fluxo do 0 km). Falta: mostrar a troca no agendamento/tela do Levy.
