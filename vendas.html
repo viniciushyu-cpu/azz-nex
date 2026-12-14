@@ -119,7 +119,7 @@ table.plan th{position:sticky;top:0;background:#16283f;color:#fff;text-align:lef
 table.plan td{padding:5px;border-bottom:1px solid var(--grid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.plan td.wrap{white-space:normal;line-height:1.25}
 table.plan tr.fat td{background:#bce8cb;color:#124a28}table.plan tr.fat:hover td{background:#a9dfba}table.plan td.acoes{overflow:visible}.mini.mover{font-weight:700;white-space:nowrap}table.plan tbody tr[data-id]{cursor:pointer}.robo{border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.45}.robo.ok{background:#e3f7ee;border:1px solid #9edbbd;color:#0b5c3b}.robo.alerta{background:#fff4d6;border:1px solid #f1d58a;color:#5c4100}table.plan tr.vaga td{color:var(--ink-3);cursor:pointer;height:28px}table.plan tr.vaga:hover td{background:#eef5ff}
-.c-n{width:30px}.c-s{width:96px}.c-nf{width:38px}.c-a{width:70px}.c-p{width:58px}.c-v{width:72px}.c-d{width:46px}.c-ch{width:64px}.c-cor{width:58px}.c-val{width:80px}.c-em{width:74px}.c-ac{width:70px}.transito{display:inline-block;margin-left:2px;font-size:17px;cursor:help;animation:trPisca 1.6s infinite}@keyframes trPisca{50%{opacity:.45}}.cort{margin-left:3px;background:#e8eefc;color:#2a4a8a;border-radius:4px;padding:0 3px;font-size:10px;font-weight:800}.c-ip{width:40px}.c-b{width:68px}.c-cli{width:16%}.c-mod{width:12%}.c-vu{width:9%}
+.c-n{width:30px}.c-s{width:96px}.c-nf{width:38px}.c-a{width:70px}.c-p{width:58px}.c-v{width:72px}.c-d{width:46px}.c-ch{width:64px}.c-cor{width:58px}.c-val{width:80px}.c-em{width:74px}.c-ac{width:70px}.trBtn{border:0;background:none;padding:0;cursor:pointer;font:inherit}.transito{display:inline-block;margin-left:2px;font-size:17px;cursor:help;animation:trPisca 1.6s infinite}@keyframes trPisca{50%{opacity:.45}}.cort{margin-left:3px;background:#e8eefc;color:#2a4a8a;border-radius:4px;padding:0 3px;font-size:10px;font-weight:800}.c-ip{width:40px}.c-b{width:68px}.c-cli{width:16%}.c-mod{width:12%}.c-vu{width:9%}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}.seg button{border:0;background:#fff;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:#16283f;color:#fff}
 table.plan tr:hover td{background:#f6f9fd}
 table.plan td.num{text-align:right;font-variant-numeric:tabular-nums}
@@ -772,7 +772,8 @@ async function boot(){
 
 /* ================= PLANILHA ================= */
 // 🚦 Em trânsito no Dealernet (Veículo › Estoque › Estoque): o robô põe e tira o sinal (gerente 10/12)
-function transitoTag(v){ if(!v||!v.transito_em) return ""; const d=String(v.transito_em).slice(0,10).split("-").reverse().slice(0,2).join("/"); return ` <span class="transito" title="Em trânsito no Dealernet desde ${d}${v.transito_info?" · "+esc(v.transito_info):""}">🚦</span>`; }
+function transitoTag(v){ if(!v||!v.transito_em) return ""; const d=String(v.transito_em).slice(0,10).split("-").reverse().slice(0,2).join("/"); const t=`Em trânsito no Dealernet desde ${d}${v.transito_info?" · "+esc(v.transito_info):""}`;
+  return papel()==="gerente"?` <button type="button" class="transito trBtn" data-acao="transito" title="${t} · toque se o carro já chegou">🚦</button>`:` <span class="transito" title="${t}">🚦</span>`; }
 let filtroSit="";
 const fmtData=d=>d?d.split("-").reverse().join("/"):"";
 const brl2=n=>n==null||n===""?"":"R$ "+(+n).toLocaleString("pt-BR",{minimumFractionDigits:0,maximumFractionDigits:0});
@@ -936,6 +937,11 @@ $("planBody").onclick=async e=>{
   const b=e.target.closest("button[data-acao]");
   if(!b){ const tr=e.target.closest("tr[data-id]"); if(tr&&!e.target.closest("a")&&podeEditar()){ const v0=VENDAS.find(x=>x.id===tr.dataset.id); if(v0) abrirForm(v0); } return; }
   const v=VENDAS.find(x=>x.id===b.closest("tr").dataset.id); if(!v) return;
+  if(b.dataset.acao==="transito"){ if(papel()!=="gerente") return; // carro já chegou: gerente tira o sinal; o robô não põe de novo (14/12)
+    if(!confirm(`O carro de ${v.cliente||""} (${v.chassi||""}) já chegou?\n\nO sinal 🚦 de trânsito sai e o robô não coloca de novo nessa venda.`)) return;
+    try{ await api("rpc/azz_transito_tirar",{method:"POST",body:{p_venda:v.id}}); v.transito_em=null; v.transito_ignorar=true; renderPlanilha(); if(window.azzToastOk) azzToastOk("🚦 Sinal de trânsito retirado"); }
+    catch(err){ alert("Não tirou o sinal: "+(err.message||err)); }
+    return; }
   if(b.dataset.acao==="nfrefat"){ if(papel()!=="gerente") return; // REFAT: gerente anexa a NF à mão (07/12)
     const inp=document.createElement("input"); inp.type="file"; inp.accept="application/pdf";
     inp.onchange=async()=>{ const f=inp.files?.[0]; if(!f) return;

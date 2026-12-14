@@ -46,6 +46,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Pedidos ao galpão rápido (05/12)** — `pedir-rapido.js` substitui o formulário longo: chassi (7) → modelo (família →
   versão em botões) → cor (botões) → origem (botões) → 📦 Pedir (`operacional.criarPedido`); embaixo só os "a caminho".
   A lista completa antiga (editar classificação) fica num link no fim.
+  **📄 PDF para o escritório (14/12, gerente)**: embaixo do "A caminho", tabela com os carros pedidos (os de **hoje já marcados**),
+  cliente/vendedor puxados da planilha de vendas (ou do pedido no Dealernet) e campos **OBS / Insulfime / Local** → **📄 Gerar PDF**:
+  A4 deitado no formato da planilha dele ("Data : dd/mm/aaaa" · Veículo · Cor · Chassi · NOME CLIENTE · Vendedor · OBS · Insulfime ·
+  Local), baixa "Pedido galpao dd-mm-aaaa.pdf" e abre para conferir → ele anexa no e-mail do escritório. Gerador **jsPDF guardado no
+  site** (`lib/jspdf.umd.min.js` + `lib/jspdf.plugin.autotable.min.js`; não usar CDN).
 - **Receber 0 km rápido (05/12, pedido do gerente)** — `receber-rapido.js` substitui o formulário da aba Receber:
   toca no carro da fila → BRES → 📷 foto do chassi → ✅ Sem avaria / ⚠️ Tem avaria (texto + foto) → ✅ Recebido
   (mesmo caminho: `operacional.enviarFoto` + `operacional.receber`). Seminovo cadastrado à mão: link "formulário antigo".
@@ -207,6 +212,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   carro ainda não recebido na loja ou já marcado) e grava com `azz_transito_gravar('[{"chassi","transito",info}]')`: põe o sinal
   quando Trânsito ≥ 1, tira quando 0. Ao receber o carro no AZZ NEX o sinal sai sozinho (na próxima lista). Primeiros: Cosme (J794211)
   e Paulo Cesar (J768976).
+  **Tirar o sinal à mão (14/12)**: o gerente toca no 🚦 → "o carro já chegou?" → `azz_transito_tirar` (só gerente) zera o sinal e marca
+  `vendas.transito_ignorar` — o robô não coloca de novo nessa venda (carro que chegou sem passar pelo Receber do AZZ NEX, ex. Ana Karla J820995).
 - **HOMES** (o gerente escreve assim; coluna `vendas.holmes_em`): na coluna Sit., abaixo do VNF, botão pequeno que **só o gerente** marca/desmarca quando
   sobe os documentos no Holmes → para ele aparece "⏳ Aguard. aprovação Holmes"; para os vendedores "✓ Holmes enviado".
   2º toque quando o Holmes **aprova** → "✅ Holmes aprovado" (verde, `vendas.holmes_ok_em`, vendedor também vê); 3º toque desmarca (pede confirmação).

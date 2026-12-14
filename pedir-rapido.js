@@ -3,6 +3,7 @@
    Grava pelo mesmo caminho de antes (operacional.criarPedido). A lista antiga (editar classificação) fica num link. */
 'use strict';
 (function(){
+ const BASE=((document.currentScript&&document.currentScript.src)||location.href).replace(/[^/]*(\?.*)?$/,'');   // gerador de PDF fica no próprio site (lib/)
  if(typeof ordersPage!=='function')return;
  const antiga=ordersPage;
  const MODELOS={'Kwid':['KWID EVO','KWID TECHNO','KWID OUTSIDER'],'Kardian':['KARDIAN VIBE','KARDIAN EVO MT','KARDIAN EVO AT','KARDIAN TECHNO','KARDIAN ICONIC'],
@@ -11,6 +12,10 @@
  const CORES=['BRANCO','PRETO','CINZA','PRATA','VERMELHO','AZUL','OUTRA'];
  const ORIGENS=['Galpão Pirangi','Campo Grande','Outra loja'];
  const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ /* 📄 PDF para o escritório (gerente 14/12): mesmo formato da planilha que ele mandava por e-mail —
+    Data · Veículo · Cor · Chassi · Nome cliente · Vendedor · OBS · Insulfime · Local. */
+ let pdfSel=null,pdfExtra={},pdfVendas={},pdfBuscando=false;
+ const hoje=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
  let modo='rapido',st={ch:'',fam:'',model:'',color:'',origin:'Galpão Pirangi',version:'',enviando:false};
  ordersPage=function(){
   if(modo==='antiga')return `<button type="button" class="ppLink" onclick="AzzPedir.rapido()">← Voltar para Pedir carro</button>`+antiga.apply(this,arguments);
@@ -32,6 +37,7 @@
    <button type="button" class="ppOk" data-pp="pedir" ${ok()&&!st.enviando?'':'disabled'}>${st.enviando?'Salvando…':'📦 Pedir'+(st.model?' · '+e(st.model):'')+(st.ch.length===7?' · '+e(st.ch):'')}</button>
    <h3 class="ppSub">🚚 A caminho · ${vindo.length}</h3>
    ${vindo.map(o=>`<div class="ppItem"><b>${e(o.chassis)}</b><span>${e(o.model||'')} · ${e(o.color||'')}</span><small>${e(o.origin||'')}</small></div>`).join('')||'<p class="ppMuted">Nenhum carro a caminho.</p>'}
+   ${pdfHtml(vindo)}
    <button type="button" class="ppLink" onclick="AzzPedir.antiga()">Lista completa de pedidos · editar classificação</button>`;
  }
  document.addEventListener('click',ev=>{
@@ -39,6 +45,13 @@
   if(a==='fam'){st.fam=b.dataset.v;if(!MODELOS[st.fam].includes(st.model))st.model='';if(MODELOS[st.fam].length===1)st.model=MODELOS[st.fam][0];return pintar();}
   if(a==='model'||a==='color'||a==='origin'){st[a]=b.dataset.v;return pintar();}
   if(a==='pedir')pedir();
+  if(a==='pdf')gerarPdf();
+  if(a==='pdfTodos'){const v=(db.orders||[]).filter(o=>o.status==='pedido');pdfSel=new Set(pdfSel&&pdfSel.size===v.length?[]:v.map(o=>o.chassis));pintar();}
+ });
+ document.addEventListener('change',ev=>{
+  const t=ev.target.closest('#ppBox [data-pdf]');if(!t)return;const ch=t.dataset.ch,k=t.dataset.pdf;
+  if(k==='sel'){t.checked?pdfSel.add(ch):pdfSel.delete(ch);return pintar();}
+  pdfExtra[ch]=pdfExtra[ch]||{};pdfExtra[ch][k]=t.type==='checkbox'?t.checked:t.value;
  });
  document.addEventListener('input',ev=>{
   const t=ev.target.closest('#ppBox input[data-pp]');if(!t)return;
@@ -52,8 +65,66 @@
   const order={chassis:st.ch,model:st.model,color:st.color,version:st.version.trim(),origin:st.origin};
   st.enviando=true;pintar();
   try{await operationalAction(()=>operacional.criarPedido(order),{message:'📦 Pedido '+order.chassis+' ('+order.model+') criado. Já está na fila de recebimento do Alex.',next:'pedidos'});
+   if(pdfSel)pdfSel.add(order.chassis);
    st={ch:'',fam:'',model:'',color:'',origin:st.origin,version:'',enviando:false};}
   finally{st.enviando=false;pintar();}
+ }
+ function pdfHtml(vindo){
+  if(!vindo.length)return '';
+  if(!pdfSel)pdfSel=new Set(vindo.filter(o=>String(o.createdAtISO||'').slice(0,10)===hoje()||new Date(o.createdAtISO||0).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})===hoje()).map(o=>o.chassis));
+  buscarVendas(vindo);
+  const n=vindo.filter(o=>pdfSel.has(o.chassis)).length;
+  return `<div class="ppPdf"><h3 class="ppSub">📄 PDF para o escritório</h3>
+   <p class="ppMuted">Marque os carros do pedido (os de hoje já vêm marcados), confira OBS e insulfilm e gere o PDF para mandar por e-mail.</p>
+   <table class="ppTab"><thead><tr><th><button type="button" data-pp="pdfTodos" class="ppMini">todos</button></th><th>Chassi</th><th>Veículo</th><th>Cliente · Vendedor</th><th>OBS</th><th>Insulfime</th><th>Local</th></tr></thead><tbody>
+   ${vindo.map(o=>{const x=pdfExtra[o.chassis]||{},vd=pdfVendas[o.chassis]||{},on=pdfSel.has(o.chassis);
+     return `<tr class="${on?'on':''}"><td><input type="checkbox" data-pdf="sel" data-ch="${e(o.chassis)}" ${on?'checked':''}></td><td><b>${e(o.chassis)}</b></td><td>${e(veiculo(o.model))} · ${e(o.color||'')}</td>
+      <td>${e(primeiro(vd.cliente||o.client))||'<span class="ppMuted">—</span>'} · ${e(vd.vendedor||o.seller||'')||'<span class="ppMuted">—</span>'}</td>
+      <td><input data-pdf="obs" data-ch="${e(o.chassis)}" value="${e(x.obs||'')}" placeholder="Ex.: URGENTE"></td>
+      <td style="text-align:center"><input type="checkbox" data-pdf="insul" data-ch="${e(o.chassis)}" ${x.insul?'checked':''}></td>
+      <td><input data-pdf="local" data-ch="${e(o.chassis)}" value="${e(x.local??'')}" placeholder="—"></td></tr>`;}).join('')}
+   </tbody></table>
+   <button type="button" class="ppOk ppPdfBt" data-pp="pdf" ${n?'':'disabled'}>📄 Gerar PDF · ${n} carro${n===1?'':'s'}</button></div>`;
+ }
+ const veiculo=m=>String(m||'').toUpperCase().replace(/^NIAGRA/,'NIAGARA').split(/\s+/)[0]||'';
+ const primeiro=n=>String(n||'').trim().toUpperCase().split(/\s+/)[0]||'';
+ async function buscarVendas(vindo){
+  const falta=vindo.map(o=>o.chassis).filter(c=>!(c in pdfVendas));if(!falta.length||pdfBuscando)return;
+  pdfBuscando=true;falta.forEach(c=>pdfVendas[c]=pdfVendas[c]||{});
+  try{const s=JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null');if(!s?.access_token)return;
+   const h={apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token};
+   const lista=falta.map(c=>encodeURIComponent(c)).join(',');
+   const r=await fetch(AZZ_CONFIG.url+'/rest/v1/vendas?select=chassi,cliente,vendedor&cancelada_em=is.null&chassi=in.('+lista+')',{headers:h});
+   if(r.ok)for(const v of await r.json())pdfVendas[String(v.chassi).toUpperCase()]={cliente:v.cliente,vendedor:v.vendedor};
+   const r2=await fetch(AZZ_CONFIG.url+'/rest/v1/dealernet_pedidos?select=chassi,cliente,vendedor&or=('+falta.map(c=>'chassi.ilike.*'+encodeURIComponent(c)).join(',')+')',{headers:h});
+   if(r2.ok)for(const d of await r2.json()){const c=String(d.chassi||'').toUpperCase().slice(-7);if(pdfVendas[c]&&!pdfVendas[c].cliente)pdfVendas[c]={cliente:d.cliente,vendedor:String(d.vendedor||'').split(/\s+/)[0]};}
+  }catch{}finally{pdfBuscando=false;}
+  pintar();
+ }
+ function carregar(src){return new Promise((ok,erro)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=()=>erro(new Error('não carregou o gerador de PDF'));document.head.appendChild(x);});}
+ async function gerarPdf(){
+  const vindo=(db.orders||[]).filter(o=>o.status==='pedido'&&pdfSel.has(o.chassis));if(!vindo.length)return;
+  const bt=document.querySelector('#ppBox .ppPdfBt');if(bt){bt.disabled=true;bt.textContent='Gerando PDF…';}
+  try{
+   if(!window.jspdf)await carregar(BASE+'lib/jspdf.umd.min.js');
+   if(!window.jspdf?.jsPDF?.API?.autoTable)await carregar(BASE+'lib/jspdf.plugin.autotable.min.js');
+   const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+   const d=hoje().split('-').reverse().join('/');
+   doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Data : '+d,148.5,22,{align:'center'});
+   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);doc.text('Pedido de carros ao galpão · Renault Azzurra Caxias',148.5,28,{align:'center'});doc.setTextColor(0);
+   const linhas=vindo.map(o=>{const x=pdfExtra[o.chassis]||{},vd=pdfVendas[o.chassis]||{};
+    return [veiculo(o.model),String(o.color||'').toUpperCase(),o.chassis,primeiro(vd.cliente||o.client),String(vd.vendedor||o.seller||'').toUpperCase(),String(x.obs||'').toUpperCase(),x.insul?'SIM':'',String(x.local??'').toUpperCase()];});
+   doc.autoTable({startY:34,head:[['Veículo','Cor','Chassi','NOME CLIENTE','Vendedor','OBS','Insulfime','Local']],body:linhas,theme:'grid',
+    styles:{font:'helvetica',fontSize:11,halign:'center',valign:'middle',cellPadding:2.6,lineColor:[0,0,0],lineWidth:.25,textColor:[0,0,0]},
+    headStyles:{fillColor:[255,255,255],textColor:[0,0,0],fontStyle:'bold',lineWidth:.6},bodyStyles:{fontStyle:'bold'},
+    columnStyles:{0:{cellWidth:34},1:{cellWidth:34},2:{cellWidth:32},3:{cellWidth:40},4:{cellWidth:38},5:{cellWidth:36},6:{cellWidth:24},7:{cellWidth:29}},margin:{left:15,right:15}});
+   const nome='Pedido galpao '+d.replace(/\//g,'-')+'.pdf';
+   const blob=doc.output('blob'),url=URL.createObjectURL(blob);
+   const a=document.createElement('a');a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>window.open(url,'_blank'),300);setTimeout(()=>URL.revokeObjectURL(url),120000);
+   if(window.azzToastOk)azzToastOk('📄 PDF salvo em Downloads: '+nome);
+  }catch(err){msg('Não gerou o PDF: '+(err.message||err));}
+  finally{pintar();}
  }
  const css=document.createElement('style');css.textContent=`
  .ppCard{max-width:760px}.ppTit{margin:0 0 10px}.ppPasso{padding:10px 0;border-top:1px solid #eef1f5}.ppPasso>b{display:block;margin-bottom:6px}
@@ -65,6 +136,7 @@
  .ppOk{width:100%;margin-top:12px;border:0;border-radius:14px;background:#16a34a;color:#fff;font:inherit;font-weight:900;font-size:18px;padding:15px;cursor:pointer}.ppOk:disabled{background:#9ca3af;cursor:not-allowed}
  .ppSub{margin:18px 0 6px}.ppItem{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid #e4e9f1;border-radius:12px;padding:9px 12px;margin:6px 0}
  .ppItem b{color:#2758df;font-size:17px}.ppItem small{color:#5b6b82}.ppMuted{color:#5b6b82}
+ .ppPdf{margin-top:18px;border-top:2px solid #eef1f5;padding-top:6px}.ppTab{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.ppTab th,.ppTab td{border-bottom:1px solid #e6eaf1;padding:6px 5px;text-align:left;vertical-align:middle}.ppTab th{font-size:11px;color:#5b6b82;text-transform:uppercase}.ppTab tr.on td{background:#f0fdf4}.ppTab input:not([type]){width:100%;box-sizing:border-box;border:1px solid #cfd7e6;border-radius:8px;padding:5px 7px;font:inherit;font-size:13px;min-width:70px}.ppTab input[type=checkbox]{width:18px;height:18px}.ppMini{border:1px solid #cfd7e6;background:#fff;border-radius:7px;font:inherit;font-size:11px;padding:2px 6px;cursor:pointer}.ppPdfBt{background:#2758df}
  .ppLink{border:0;background:none;color:#5b6b82;text-decoration:underline;font:inherit;font-size:13px;margin:14px 0 6px;cursor:pointer;padding:0}`;
  document.head.appendChild(css);
 })();
