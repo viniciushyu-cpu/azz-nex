@@ -159,6 +159,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   no PC do Levy como aparelho (WhatsApp Web/Windows, até 4 aparelhos); etiqueta "Entrega 0 km" separa esses clientes. A foto continua
   sendo tirada no **celular** (AZZ NEX); no **PC** o botão de enviar foto **copia a foto** e abre a conversa com a mensagem pronta →
   Ctrl+V e Enter (`azzZapFotoPC`/`azzEhPC` em entregas.js; usado em entregas.js e levy.js). No celular segue o compartilhar normal.
+  **Allan também envia (15/12, gerente)**: no PC do Levy, Levy ou Allan mandam foto + mensagem de avaliação. Allan usa Entregas →
+  ✅ Entregues · foto e avaliação (`azz_ent_agradecimento`, `azz_ent_momento_trocar` e a política de foto de entrega já feita aceitam `aprendiz`).
 - Entrega: manual, chave, explicação, fotos (checklist, momento especial, documento), nome de quem recebe,
   mensagem de agradecimento no WhatsApp (com link de avaliação do Google — pendente) → "Carro entregue" dá baixa.
 
