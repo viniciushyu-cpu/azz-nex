@@ -245,6 +245,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Robô de sábado**: **17h02** (religado em 11/12) — só completa as vendas lançadas na planilha com os dados do pedido no
   Dealernet (inclui placa/dados do carro da troca). Não procura notas nem OS (sábado não fatura).
 - **Robô Dealernet**: dias úteis, **só 11 h** com modo econômico (não abre o Chrome se o banco não mostra trabalho) — 11/12, gerente com medo de bloqueio por limite de uso; todos os robôs no **Sonnet**. **Conferência geral**: dias úteis, 18h30 — fecha o dia (vendas lançadas, notas, foto do dia).
+- **Correção 15/12**: o robô das 11h **não tem o conector Supabase** e terminava em 1 min sem consultar o banco (OS e notas ficaram de 11/12 a
+  15/12 sem anexar). O prompt agora obriga usar o **SQL Editor no Chrome**, proíbe "nada a fazer" sem rodar as listas A–B4 e o resumo
+  traz quantas linhas cada lista trouxe.
 - Só trabalha com pedidos que estão na planilha, competência a partir de 2026-11.
 - **Dealernet é só leitura.** Nunca digita senha: se pedir login, para e avisa.
 - Liga nota à venda só com correspondência única (chassi + cliente). Nunca chuta.
