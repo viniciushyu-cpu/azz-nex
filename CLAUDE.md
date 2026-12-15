@@ -167,7 +167,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (HOJE/AMANHÃ), cliente, modelo·chassi·vendedor, emplacamento, acessórios (tapete sem OS em vermelho), selos Preparação/Acessórios.
   Topo: ＋ Agendar · ✅ Entregues · 🔒 Bloquear + alertas em selos. **Tocar no cartão abre a ficha única** à direita
   (`quadroGer`/`fichaGer`/`accGer`, `telaCarro` dividida em `partesCarro`): 📅 Agendamento (reagendar/editar/cancelar) ·
-  🧩 Acessórios (✓ item a item, OS, ＋, **✅ Acessórios instalados** = `azz_ent_acess_ok`) · 🧽 Preparação · 🎉 Entrega. ✕ fecha.
+  🧩 Acessórios (✓ item a item, OS, ＋, **✅ Acessórios instalados** = `azz_ent_acess_ok`) · 🧽 Preparação · 🎉 Entrega. ✕ fecha. A ficha abre **no meio da tela** (janela central, 15/12).
   **Alex, Levy, Allan, Cíntia e vendedores continuam com as telas de antes** (o gerente vai perguntar a cada um depois).
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)

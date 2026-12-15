@@ -283,10 +283,10 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   const temAcc=(e.acessorios||[]).length>0,prepOk=!!e.prep_ok_em,accOk=accFeito(e),atras=e.etapa!=='pronto'&&e.pronto_ate<=h;
   const passo=(ok,n,ativo)=>`<span class="${ok?'ok':ativo?'and':''}">${n}${ok?' ✓':''}</span>`;
   const sec=(cls,tit,dir,corpo)=>`<section class="fSec ${cls}"><h3><span>${tit}</span><small>${dir||''}</small></h3>${corpo}</section>`;
-  return `<aside class="gFicha" aria-label="Ficha da entrega">
-   <header><div class="fCab"><div><small>${quando}${dataCurta(e.dia)} · ${hora(e.hora)}</small><b>${esc(e.cliente||'Cliente não informado')}</b><span>${esc(e.modelo||'')} ${esc(e.cor||'')} · ${esc(e.chassi||'')} · vendedor ${esc(e.vendedor||'')}${e.pedido?' · pedido '+esc(e.pedido):''}</span></div>
+  return `<div class="gFundo"><div class="gFicha" role="dialog" aria-label="Ficha da entrega">
+   <div class="fTopo"><div class="fCab"><div><small>${quando}${dataCurta(e.dia)} · ${hora(e.hora)}</small><b>${esc(e.cliente||'Cliente não informado')}</b><span>${esc(e.modelo||'')} ${esc(e.cor||'')} · ${esc(e.chassi||'')} · vendedor ${esc(e.vendedor||'')}${e.pedido?' · pedido '+esc(e.pedido):''}</span></div>
     <button type="button" class="fX" data-a="fichaFechar" aria-label="Fechar">✕</button></div>
-    <div class="fPassos">${passo(true,'1 Agendado')}${passo(accOk,temAcc?'2 Acessórios':'2 Sem acessório',!accOk)}${passo(prepOk,'3 Preparação',!prepOk)}${passo(false,'4 Entrega',e.etapa==='pronto')}</div></header>
+    <div class="fPassos">${passo(true,'1 Agendado')}${passo(accOk,temAcc?'2 Acessórios':'2 Sem acessório',!accOk)}${passo(prepOk,'3 Preparação',!prepOk)}${passo(false,'4 Entrega',e.etapa==='pronto')}</div></div>
    <div class="fCorpo">
     ${sec(atras?'alerta':'','📅 1 · Agendamento',atras?'pronto até '+dataCurta(e.pronto_ate)+' · ATRASADO':'pronto até '+dataCurta(e.pronto_ate),
       `<div class="fDados"><span>Dia e hora: <b>${dataCurta(e.dia)} · ${hora(e.hora)}</b></span><span>Local: <b>${esc(e.local||'Loja')}</b></span><span>Emplacamento: <b>${e.emplacamento?'SIM':'NÃO'}</b></span><span>WhatsApp: <b>${esc(e.telefone||'—')}</b></span></div>
@@ -294,7 +294,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
     ${sec(accOk?'feito':'abre','🧩 2 · Acessórios',accOk?(temAcc?'conferidos ✓':'sem acessório'):'a conferir',accGer(e))}
     ${sec(prepOk?'feito':'abre','🧽 3 · Preparação',prepOk?'pronta ✓':'Alex',p.prep+p.prepFim)}
     ${sec(e.etapa==='pronto'?'abre':'','🎉 4 · Entrega',e.etapa==='pronto'?'liberado':'libera quando 2 e 3 estiverem ok',p.entrega||'<p class="entMuted">Quando acessórios e preparação estiverem ok, a entrega aparece aqui.</p>')}
-   </div></aside>`;
+   </div></div></div>`;
  }
  const ENT_ITENS=[['manual','Manual explicado e entregue'],['chave','Chave reserva entregue'],['explicado','Carro explicado por inteiro']];
  function telaEntrega(e){
@@ -735,11 +735,13 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  .gQuando{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#1e40af}.gCard.hoje .gQuando{color:#dc2626}.gCard.amanha .gQuando{color:#c2410c}.gCard.pronto .gQuando{color:#166534}
  .gNome{font-weight:800;font-size:13.5px}.gSub{font-size:12px;color:#5b6b82}.gSub b.sim{color:#166534}.gSemOS{color:#b91c1c}.gPend{font-size:12px;font-weight:700;color:#b91c1c}
  .gChips{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}.gChip{background:#fef3c7;color:#92400e;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:700}.gChip.ok{background:#dcfce7;color:#166534}
- .gFicha{position:absolute;top:0;right:0;bottom:0;width:min(520px,100%);background:#fff;box-shadow:-12px 0 30px rgba(15,30,54,.2);display:flex;flex-direction:column;z-index:3}
- .gFicha header{background:#16243a;color:#fff;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
- .fCab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.fCab small{display:block;color:#fca5a5;font-weight:800;font-size:12px}.fCab b{display:block;font-size:18px}.fCab span{display:block;font-size:12.5px;color:#cbd5e1}
+ .gFundo{position:absolute;inset:0;background:rgba(15,30,54,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5;box-sizing:border-box}
+ .gFicha{position:relative;width:min(720px,100%);max-height:100%;background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(15,30,54,.35);display:flex;flex-direction:column;overflow:hidden}
+ .gFicha .fTopo{position:static;background:#16243a;color:#fff;padding:12px 16px;display:block}
+ .gFicha .fTopo>*+*{margin-top:10px}
+ .fCab{position:static;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.fCab small{display:block;color:#fca5a5;font-weight:800;font-size:12px}.fCab b{display:block;font-size:18px}.fCab>div{min-width:0}.fCab span{display:block;font-size:12.5px;color:#cbd5e1}
  .fX{border:0!important;background:#22314d!important;color:#fff!important;border-radius:10px;width:42px;height:42px;font-size:18px;cursor:pointer;flex:none}
- .fPassos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:11px;font-weight:800;text-align:center}.fPassos span{background:#475569;border-radius:6px;padding:5px 2px}.fPassos .ok{background:#16a34a}.fPassos .and{background:#d97706}
+ .fPassos{position:static;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:11px;font-weight:800;text-align:center}.fPassos span{background:#475569;border-radius:6px;padding:5px 2px}.fPassos .ok{background:#16a34a}.fPassos .and{background:#d97706}
  .fCorpo{flex:1;overflow:auto;padding:12px 14px 30px;display:flex;flex-direction:column;gap:10px}
  .fSec{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px}.fSec.abre{border:2px solid #fcd34d;background:#fffdf5}.fSec.alerta{border:2px solid #fca5a5}.fSec.feito{background:#f6fdf8;border-color:#bbf7d0}
  .fSec h3{margin:0 0 8px;font-size:14.5px;display:flex;justify-content:space-between;gap:8px;color:#16243a}.fSec h3 small{font-size:12px;color:#92400e;font-weight:700}.fSec.feito h3 small{color:#166534}.fSec.alerta h3 small{color:#b91c1c}
