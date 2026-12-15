@@ -103,14 +103,17 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  /* ---------------- telas ---------------- */
  function desenhar(){
   if(!box||!aberto)return;
-  const t=tela.nome;
+  if(ehGerente()&&tela.nome==='carro')tela={nome:'lista',id:tela.id};   // gerente: o carro abre como ficha ao lado do quadro (15/12)
+  const t=tela.nome,quadro=ehGerente()&&t==='lista'&&!tela.filtro;
+  box.classList.toggle('gLargo',quadro);
   let corpo='';
-  if(t==='lista')corpo=telaLista();
+  if(quadro)corpo=quadroGer();
+  else if(t==='lista')corpo=telaLista();
   else if(t==='carro')corpo=telaCarro();
   else if(t==='agendar')corpo=telaAgendar();
   else if(t==='entregues')corpo=telaEntregues();
-  box.innerHTML=`<div class="entTopo">${t==='lista'?`<button data-a="fechar" class="entVoltar">‹ Início</button>`:`<button data-a="lista" class="entVoltar">‹ Voltar</button>`}<b>${t==='agendar'?(tela.reagendar?'Reagendar':'Agendar entrega'):t==='entregues'?'Entregues':ehAlex()?'Preparação':'Entregas'}</b><button data-a="recarregar" class="entIcone" title="Atualizar">↻</button></div><div class="entCorpo">${carregando&&t==='lista'?'<p class="entMuted">Carregando…</p>':corpo}</div>`;
-  if(t==='carro')carregarFotos();
+  box.innerHTML=`<div class="entTopo">${t==='lista'?`<button data-a="fechar" class="entVoltar">‹ Início</button>`:`<button data-a="lista" class="entVoltar">‹ Voltar</button>`}<b>${t==='agendar'?(tela.reagendar?'Reagendar':'Agendar entrega'):t==='entregues'?'Entregues':ehAlex()?'Preparação':'Entregas'}</b><button data-a="recarregar" class="entIcone" title="Atualizar">↻</button></div><div class="entCorpo">${carregando&&t==='lista'?'<p class="entMuted">Carregando…</p>':corpo}</div>${quadro&&tela.id?fichaGer():''}`;
+  if(t==='carro'||(quadro&&tela.id))carregarFotos();
  }
  function cartao(e){
   const cor=prazoCor(e);
@@ -183,28 +186,26 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
      <div class="entLinha3"><span>${e.foto_momento?(ok(e)?'📸 Foto enviada ✓ <small>'+quando(e.foto_enviada_em)+'</small>':'📸 <b style="color:#b91c1c">Foto NÃO enviada</b>'):'📸 <b style="color:#b91c1c">Sem foto</b>'}</span><span>${av(e)?'⭐ Avaliação enviada ✓ <small>'+quando(e.agradecimento_em)+'</small>':'⭐ <b style="color:#b91c1c">Avaliação NÃO enviada</b>'}</span></div>
     </div>`).join('')||'<p class="entMuted">Nada aqui.</p>'}`;
  }
- function telaCarro(){
-  const e=achar(tela.id);if(!e)return '<p class="entVazio">Entrega não encontrada.</p>';
+ function partesCarro(e){
   const ck=e.checklist||{},acc=e.acessorios||[];
   const okItens=ITENS.every(([k])=>ck[k])&&e.foto_bateria&&e.foto_chassi;
   const podePrep=ehAlex()||ehGerente()||papelTela()==='entregador';
-  return `<div class="entInfo">
+  return {
+   info:`<div class="entInfo">
     <div class="entLinha1"><b>${esc(e.modelo)} · ${esc(e.cor||'')}</b><span class="entChip ${e.etapa}">${etapaNome(e)}</span></div>
     <div>Chassi <b>${esc(e.chassi)}</b>${e.pedido?` · Pedido <b>${esc(e.pedido)}</b>`:''}</div>
     <div>${esc(e.cliente||'')} · vendedor ${esc(e.vendedor||'')}</div>
     ${window.azzEtapasHtml?azzEtapasHtml(e):''}
     <div class="entDestaque">Entrega <b>${dataCurta(e.dia)} às ${hora(e.hora)}</b> · ${esc(e.local)}<br>Pronto até <b>${dataCurta(e.pronto_ate)}</b> · Emplacamento: <b>${e.emplacamento?'SIM':'NÃO'}</b></div>
     ${e.pendencia?`<div class="entPend">⚠ Pendência: ${esc(e.pendencia)}</div>`:''}
-   </div>
-   <h3 class="entSub">Preparação</h3>
-   ${ITENS.map(([k,n])=>`<button class="entCheck ${ck[k]?'on':''}" data-a="item" data-k="${k}" ${podePrep?'':'disabled'}><span class="box">${ck[k]?'✓':''}</span>${n}</button>`).join('')}
+   </div>`,
+   prep:`${ITENS.map(([k,n])=>`<button class="entCheck ${ck[k]?'on':''}" data-a="item" data-k="${k}" ${podePrep?'':'disabled'}><span class="box">${ck[k]?'✓':''}</span>${n}</button>`).join('')}
    <div class="entFotos">
     ${foto('bateria','Foto da bateria (carinha feliz)',e.foto_bateria,podePrep)}
     ${foto('chassi','Foto do chassi',e.foto_chassi,podePrep)}
    </div>
-   ${galeria(e)}
-   <h3 class="entSub">Acessórios</h3>
-   ${e.sem_acessorio&&!acc.length?'<p class="entMuted">Sem acessório.</p>':''}
+   ${galeria(e)}`,
+   acc:`${e.sem_acessorio&&!acc.length?'<p class="entMuted">Sem acessório.</p>':''}
    ${acc.map((a,i)=>`<div class="entAcc ${a.instalado_em?'on':''}">
       <div><b>${esc(a.nome)}</b><br><small>${a.os?'OS '+esc(a.os):ehTapete(a)?'<span class="entSemOS">sem OS — o tapete só sai do setor de peças com a OS</span>':'OS opcional'}</small></div>
       ${!a.os&&!ehAlex()?`<button class="entMini" data-a="os" data-i="${i}">${ehTapete(a)?'Informar OS':'OS'}</button>`:''}
@@ -213,13 +214,87 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
     </div>`).join('')}
    ${acc.length?`<p class="entMuted">${e.acess_ok_em?'✅ Acessórios conferidos pela equipe de Acessórios':'⏳ Acessórios: a conferência é da equipe de Acessórios'}</p>`:''}
    ${window.azzOSHtml?azzOSHtml(e):''}
-   ${podeEditarEnt()?`<button class="entMini largo" data-a="addacc">＋ Acessório</button>`:''}
-   ${podePrep&&e.limpeza_rever?`<div class="entPend" style="background:#fff7e6;border-color:#f5c26b;color:#92400e">🧽 Os acessórios foram instalados depois da sua preparação. Confira a limpeza do carro.</div><button class="entGrande verde" data-a="limpezaOk">✅ Conferi a limpeza · liberar</button>`:''}
+   ${podeEditarEnt()?`<button class="entMini largo" data-a="addacc">＋ Acessório</button>`:''}`,
+   prepFim:`${podePrep&&e.limpeza_rever?`<div class="entPend" style="background:#fff7e6;border-color:#f5c26b;color:#92400e">🧽 Os acessórios foram instalados depois da sua preparação. Confira a limpeza do carro.</div><button class="entGrande verde" data-a="limpezaOk">✅ Conferi a limpeza · liberar</button>`:''}
    ${podePrep?`<button class="entGrande verde" data-a="pronto" ${okItens&&!e.prep_ok_em?'':'disabled'}>${e.prep_ok_em?'✓ Minha parte pronta':'Minha parte pronta (preparação)'}</button>
      ${!okItens&&e.etapa!=='pronto'?`<p class="entMuted centro entFalta">Falta: ${faltas(e).join(', ')}</p>`:''}
-     <button class="entGrande vermelho contorno" data-a="pendencia">${e.etapa==='pendencia'?'Pendência resolvida':'Tem pendência'}</button>`:''}
-   ${e.etapa==='pronto'&&podeEntregar()?telaEntrega(e):''}
-   ${podeAgendar()?`<div class="entAcoes"><button data-a="reagendar">Reagendar</button>${ehVend()?'':'<button data-a="editar">Editar</button><button data-a="cancelar" class="perigo">Cancelar</button>'}</div>`:''}`;
+     <button class="entGrande vermelho contorno" data-a="pendencia">${e.etapa==='pendencia'?'Pendência resolvida':'Tem pendência'}</button>`:''}`,
+   entrega:e.etapa==='pronto'&&podeEntregar()?telaEntrega(e):'',
+   acoes:podeAgendar()?`<div class="entAcoes"><button data-a="reagendar">Reagendar</button>${ehVend()?'':'<button data-a="editar">Editar</button><button data-a="cancelar" class="perigo">Cancelar</button>'}</div>`:''
+  };
+ }
+ function telaCarro(){
+  const e=achar(tela.id);if(!e)return '<p class="entVazio">Entrega não encontrada.</p>';
+  const p=partesCarro(e);
+  return `${p.info}
+   <h3 class="entSub">Preparação</h3>
+   ${p.prep}
+   <h3 class="entSub">Acessórios</h3>
+   ${p.acc}
+   ${p.prepFim}
+   ${p.entrega}
+   ${p.acoes}`;
+ }
+ /* ---- Quadro do GERENTE (15/12): 3 colunas por etapa + ficha única do carro ao tocar no cartão.
+    Só a tela do gerente; Alex, Levy, Allan e vendedores seguem com as telas de antes. ---- */
+ const accFeito=e=>!(e.acessorios||[]).length||!!e.acess_ok_em;
+ function colunasGer(){
+  const amanha=proxUtil(hojeISO()),ord=(a,b)=>a.dia.localeCompare(b.dia)||String(a.hora).localeCompare(String(b.hora));
+  return {prep:lista.filter(e=>e.etapa!=='pronto'&&e.dia<=amanha).sort(ord),ag:lista.filter(e=>e.etapa!=='pronto'&&e.dia>amanha).sort(ord),ok:lista.filter(e=>e.etapa==='pronto').sort(ord)};
+ }
+ function cardGer(e){
+  const h=hojeISO(),quando=e.dia===h?'HOJE':e.dia===proxUtil(h)?'AMANHÃ':'';
+  const acc=(e.acessorios||[]).map(a=>esc(a.nome)+(ehTapete(a)&&!a.os?' <b class="gSemOS">(sem OS)</b>':'')).join(', ');
+  const chip=(ok,n)=>`<span class="gChip ${ok?'ok':''}">${n} ${ok?'✓':'⏳'}</span>`;
+  return `<button type="button" class="gCard ${e.etapa==='pronto'?'pronto':quando==='HOJE'?'hoje':quando?'amanha':''} ${tela.id===e.id?'sel':''}" data-a="carro" data-id="${e.id}">
+   <span class="gQuando"><span>${dataCurta(e.dia)} · ${hora(e.hora)}</span>${quando?`<span>${quando}</span>`:''}</span>
+   <span class="gNome">${esc(e.cliente||'Cliente não informado')}</span>
+   <span class="gSub">${esc(e.modelo||'')} · ${esc(fim7(e.chassi))} · ${esc(e.vendedor||'')}</span>
+   <span class="gSub">Empl. <b class="${e.emplacamento?'sim':''}">${e.emplacamento?'SIM':'NÃO'}</b> · ${acc||'sem acessório'}</span>
+   ${e.pendencia?`<span class="gPend">⚠ ${esc(e.pendencia)}</span>`:''}
+   <span class="gChips">${chip(!!e.prep_ok_em,'Preparação')}${(e.acessorios||[]).length?chip(!!e.acess_ok_em,'Acessórios'):''}</span>
+  </button>`;
+ }
+ function quadroGer(){
+  const c=colunasGer();
+  const col=(cls,tit,sub,l,vazio)=>`<section class="gCol ${cls}"><h2>${tit}<span>${l.length}</span></h2><p>${sub}</p>${l.map(cardGer).join('')||`<p class="gVazio">${vazio}</p>`}</section>`;
+  return `<div class="gTopo"><div class="gBts">${`<button class="gBt azul" data-a="agendar">＋ Agendar entrega</button>`}<button class="gBt" data-a="entregues">✅ Entregues · foto e avaliação</button><button class="gBt" data-a="bloquear">🔒 Bloquear horários</button></div>
+   <div class="gAlertas">${alertas().replace(/entAlerta/g,'gAlerta')}</div></div>
+   <div class="gCols">
+    ${col('prep','1 · Preparação agora','Entregas de hoje e do próximo dia útil: o carro tem que ficar pronto',c.prep,'Nada urgente. 👍')}
+    ${col('ag','2 · Agendado','Próximos dias: acessórios e preparação ainda pela frente',c.ag,'Nenhuma entrega nos próximos dias.')}
+    ${col('ok','3 · Pronto para entregar','Preparação e acessórios ok: é com o Levy',c.ok,'Nenhum carro pronto ainda.')}
+   </div>
+   <div class="entConfig"><button data-a="configZap">💬 Mensagem de agradecimento${cfg.google_link?'':' (falta o link do Google)'}</button></div>
+   <div class="entConfig">Espaço entre entregas: <button data-a="espaco" data-v="60">1h</button><button data-a="espaco" data-v="90">1h30</button></div>`;
+ }
+ function accGer(e){   // gerente marca item a item e confirma a instalação ali mesmo (sem abrir a tela da Cíntia)
+  const acc=e.acessorios||[];
+  if(!acc.length)return `<p class="entMuted">${e.sem_acessorio?'Sem acessório.':'Nenhum acessório lançado.'}</p><button class="entMini largo" data-a="addacc">＋ Acessório</button>`;
+  return `${acc.map((x,i)=>`<div class="fAcc"><button class="entCheck ${x.instalado_em?'on':''}" data-a="instalar" data-i="${i}"><span class="box">${x.instalado_em?'✓':''}</span><span>${esc(x.nome)}<br><small>${x.os?'OS '+esc(x.os):ehTapete(x)?'<b class="gSemOS">tapete sem OS</b>':'OS opcional'}</small></span></button>
+    ${!x.os?`<button class="entMini" data-a="os" data-i="${i}">OS</button>`:''}${!x.instalado_em?`<button class="entMini x" data-a="remAcc" data-i="${i}" title="Tirar acessório">✕</button>`:''}</div>`).join('')}
+   ${window.azzOSHtml?azzOSHtml(e):''}
+   <button class="entMini largo" data-a="addacc">＋ Acessório</button>
+   <button class="entGrande verde" data-a="accOkGer" ${e.acess_ok_em?'':''}>${e.acess_ok_em?'↩ Desfazer conferência dos acessórios':'✅ Acessórios instalados'}</button>`;
+ }
+ function fichaGer(){
+  const e=achar(tela.id);if(!e)return '';
+  const p=partesCarro(e),h=hojeISO(),quando=e.dia===h?'HOJE · ':e.dia===proxUtil(h)?'AMANHÃ · ':'';
+  const temAcc=(e.acessorios||[]).length>0,prepOk=!!e.prep_ok_em,accOk=accFeito(e),atras=e.etapa!=='pronto'&&e.pronto_ate<=h;
+  const passo=(ok,n,ativo)=>`<span class="${ok?'ok':ativo?'and':''}">${n}${ok?' ✓':''}</span>`;
+  const sec=(cls,tit,dir,corpo)=>`<section class="fSec ${cls}"><h3><span>${tit}</span><small>${dir||''}</small></h3>${corpo}</section>`;
+  return `<aside class="gFicha" aria-label="Ficha da entrega">
+   <header><div class="fCab"><div><small>${quando}${dataCurta(e.dia)} · ${hora(e.hora)}</small><b>${esc(e.cliente||'Cliente não informado')}</b><span>${esc(e.modelo||'')} ${esc(e.cor||'')} · ${esc(e.chassi||'')} · vendedor ${esc(e.vendedor||'')}${e.pedido?' · pedido '+esc(e.pedido):''}</span></div>
+    <button type="button" class="fX" data-a="fichaFechar" aria-label="Fechar">✕</button></div>
+    <div class="fPassos">${passo(true,'1 Agendado')}${passo(accOk,temAcc?'2 Acessórios':'2 Sem acessório',!accOk)}${passo(prepOk,'3 Preparação',!prepOk)}${passo(false,'4 Entrega',e.etapa==='pronto')}</div></header>
+   <div class="fCorpo">
+    ${sec(atras?'alerta':'','📅 1 · Agendamento',atras?'pronto até '+dataCurta(e.pronto_ate)+' · ATRASADO':'pronto até '+dataCurta(e.pronto_ate),
+      `<div class="fDados"><span>Dia e hora: <b>${dataCurta(e.dia)} · ${hora(e.hora)}</b></span><span>Local: <b>${esc(e.local||'Loja')}</b></span><span>Emplacamento: <b>${e.emplacamento?'SIM':'NÃO'}</b></span><span>WhatsApp: <b>${esc(e.telefone||'—')}</b></span></div>
+       ${e.pendencia?`<div class="entPend">⚠ Pendência: ${esc(e.pendencia)}</div>`:''}${p.acoes}`)}
+    ${sec(accOk?'feito':'abre','🧩 2 · Acessórios',accOk?(temAcc?'conferidos ✓':'sem acessório'):'a conferir',accGer(e))}
+    ${sec(prepOk?'feito':'abre','🧽 3 · Preparação',prepOk?'pronta ✓':'Alex',p.prep+p.prepFim)}
+    ${sec(e.etapa==='pronto'?'abre':'','🎉 4 · Entrega',e.etapa==='pronto'?'liberado':'libera quando 2 e 3 estiverem ok',p.entrega||'<p class="entMuted">Quando acessórios e preparação estiverem ok, a entrega aparece aqui.</p>')}
+   </div></aside>`;
  }
  const ENT_ITENS=[['manual','Manual explicado e entregue'],['chave','Chave reserva entregue'],['explicado','Carro explicado por inteiro']];
  function telaEntrega(e){
@@ -406,7 +481,8 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    return;}
   if(a==='entFiltro'){tela.filtro=b.dataset.f;return desenhar();}
   if(a==='bloquear'){if(window.azzBloqueios)azzBloqueios.abrir();return;}
-  if(a==='carro'){tela={nome:'carro',id:b.dataset.id};return desenhar();}
+  if(a==='carro'){tela=ehGerente()?{nome:'lista',id:b.dataset.id}:{nome:'carro',id:b.dataset.id};return desenhar();}
+  if(a==='fichaFechar'){tela={nome:'lista'};return desenhar();}
   if(a==='agendar'){novoAg();tela={nome:'agendar'};return desenhar();}
   if(a==='espaco'){await agir(()=>rpc('azz_ent_espaco',{p_min:Number(b.dataset.v)}),'Espaço da agenda: '+(b.dataset.v==='60'?'1h':'1h30'));return;}
   // agendamento
@@ -437,6 +513,9 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(!e)return;
   const atualizar=async(fn,msg)=>{try{const r=await agir(fn,msg);trocar(r);if(['cancelada','entregue'].includes(r.etapa))tela={nome:'lista'};desenhar();}catch{carregar();}};
   if(a==='item'){const k=b.dataset.k;return atualizar(()=>rpc('azz_ent_prep',{p_id:e.id,p_versao:e.versao,p_item:k,p_ok:!(e.checklist||{})[k]}));}
+  if(a==='accOkGer'){if(!ehGerente())return;const ok=!e.acess_ok_em;
+   if(ok&&(e.acessorios||[]).some(x=>!x.instalado_em)&&!confirm('Tem acessório sem ✓. Confirmar a instalação mesmo assim?'))return;
+   return atualizar(()=>rpc('azz_ent_acess_ok',{p_id:e.id,p_versao:e.versao,p_ok:ok}),ok?'Acessórios conferidos ✓':'Conferência desfeita');}
   if(a==='instalar'){const i=Number(b.dataset.i);const ja=!!e.acessorios[i].instalado_em;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:ja?'desfazer':'instalar',p_indice:i,p_nome:null,p_os:null}));}
   if(a==='os'){const os=(prompt('Número da OS de '+e.acessorios[Number(b.dataset.i)].nome+':')||'').trim();if(!os)return;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:'os',p_indice:Number(b.dataset.i),p_nome:null,p_os:os}),'OS anotada');}
   if(a==='ampliar'){const img=b.querySelector('img');if(img?.src)zoomFoto(img.src,b.querySelector('span')?.textContent||'Foto');return;}
@@ -638,6 +717,35 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  .entTopo b{flex:1;text-align:center;font-size:17px;color:#17263d}
  .entVoltar,.entIcone{border:0;background:#eef2f9;color:#17263d;font-weight:700;border-radius:10px;padding:10px 12px;font-size:15px;min-width:44px}
  .entCorpo{flex:1;overflow:auto;padding:12px 12px 40px;max-width:720px;width:100%;margin:0 auto;box-sizing:border-box}
+ #entBox.gLargo .entCorpo{max-width:none;padding:12px 16px 40px}
+ .gTopo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:0 0 12px}
+ .gBts{display:flex;flex-wrap:wrap;gap:8px}.gBt{border:1px solid #c9d3e3!important;background:#fff!important;color:#17263d!important;border-radius:10px;padding:9px 13px;font-weight:800;font-size:13.5px;cursor:pointer}.gBt.azul{background:#2e5be8!important;border-color:#2e5be8!important;color:#fff!important}
+ .gAlertas{display:flex;flex-wrap:wrap;gap:6px}.gAlerta{border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;margin:0!important}.gAlerta.vermelho{background:#fde2e2;color:#991b1b}.gAlerta.amarelo{background:#fef3c7;color:#92400e}.gAlerta.verde{background:#dcfce7;color:#166534}
+ .gCols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+ @media(max-width:900px){.gCols{grid-template-columns:1fr}}
+ .gCol{border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;border:1px solid}
+ .gCol h2{margin:0;font-size:15px;display:flex;justify-content:space-between;align-items:center}.gCol h2 span{color:#fff;border-radius:999px;padding:1px 10px;font-size:12px}
+ .gCol>p{margin:0;font-size:12px}.gVazio{color:#64748b;font-size:13px;margin:4px 0!important}
+ .gCol.prep{background:#fff7ed;border-color:#fed7aa}.gCol.prep h2,.gCol.prep>p{color:#9a3412}.gCol.prep h2 span{background:#ea580c}
+ .gCol.ag{background:#eef4ff;border-color:#c7d7fe}.gCol.ag h2,.gCol.ag>p{color:#1e40af}.gCol.ag h2 span{background:#2563eb}
+ .gCol.ok{background:#f0fdf4;border-color:#bbf7d0}.gCol.ok h2,.gCol.ok>p{color:#166534}.gCol.ok h2 span{background:#16a34a}
+ .gCard{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:#fff!important;color:#16243a!important;border:1px solid #e5e7eb!important;border-left:5px solid #94a3b8!important;border-radius:12px;padding:9px 11px;cursor:pointer;font:inherit}
+ .gCard:hover{box-shadow:0 2px 10px rgba(15,30,54,.12)}.gCard.sel{outline:3px solid #2e5be8;outline-offset:1px}
+ .gCard.hoje{border-left-color:#dc2626!important}.gCard.amanha{border-left-color:#ea580c!important}.gCard.pronto{border-left-color:#16a34a!important}
+ .gQuando{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#1e40af}.gCard.hoje .gQuando{color:#dc2626}.gCard.amanha .gQuando{color:#c2410c}.gCard.pronto .gQuando{color:#166534}
+ .gNome{font-weight:800;font-size:13.5px}.gSub{font-size:12px;color:#5b6b82}.gSub b.sim{color:#166534}.gSemOS{color:#b91c1c}.gPend{font-size:12px;font-weight:700;color:#b91c1c}
+ .gChips{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}.gChip{background:#fef3c7;color:#92400e;border-radius:6px;padding:2px 7px;font-size:11px;font-weight:700}.gChip.ok{background:#dcfce7;color:#166534}
+ .gFicha{position:absolute;top:0;right:0;bottom:0;width:min(520px,100%);background:#fff;box-shadow:-12px 0 30px rgba(15,30,54,.2);display:flex;flex-direction:column;z-index:3}
+ .gFicha header{background:#16243a;color:#fff;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+ .fCab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.fCab small{display:block;color:#fca5a5;font-weight:800;font-size:12px}.fCab b{display:block;font-size:18px}.fCab span{display:block;font-size:12.5px;color:#cbd5e1}
+ .fX{border:0!important;background:#22314d!important;color:#fff!important;border-radius:10px;width:42px;height:42px;font-size:18px;cursor:pointer;flex:none}
+ .fPassos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;font-size:11px;font-weight:800;text-align:center}.fPassos span{background:#475569;border-radius:6px;padding:5px 2px}.fPassos .ok{background:#16a34a}.fPassos .and{background:#d97706}
+ .fCorpo{flex:1;overflow:auto;padding:12px 14px 30px;display:flex;flex-direction:column;gap:10px}
+ .fSec{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px}.fSec.abre{border:2px solid #fcd34d;background:#fffdf5}.fSec.alerta{border:2px solid #fca5a5}.fSec.feito{background:#f6fdf8;border-color:#bbf7d0}
+ .fSec h3{margin:0 0 8px;font-size:14.5px;display:flex;justify-content:space-between;gap:8px;color:#16243a}.fSec h3 small{font-size:12px;color:#92400e;font-weight:700}.fSec.feito h3 small{color:#166534}.fSec.alerta h3 small{color:#b91c1c}
+ .fDados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;font-size:13px}
+ .fAcc{display:flex;gap:6px;align-items:center}.fAcc .entCheck{flex:1;margin:3px 0}.fAcc small{font-size:11.5px;color:#64748b}
+ .fSec .entAcoes{margin-top:10px}.fSec .entGrande{font-size:16px;padding:13px;margin:10px 0 4px}
  .entTit{font-size:20px;margin:6px 0 10px;color:#17263d}.entTit span{background:#2e5be8;color:#fff;border-radius:20px;padding:2px 10px;font-size:15px;vertical-align:middle}
  .entSub{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#69778e;margin:18px 2px 8px}
  .entCard{display:block;width:100%;text-align:left;background:#fff;border:1px solid #e2e7f0;border-left:6px solid #c9d3e3;border-radius:14px;padding:12px 14px;margin:0 0 10px;font-size:15px;color:#17263d;cursor:pointer}

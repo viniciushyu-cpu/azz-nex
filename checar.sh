@@ -58,5 +58,8 @@ tem receber-rapido.js 'tipoRec' 'Receber: escolher 0 km ou Usado primeiro'
 tem pedir-rapido.js 'gerarPdf' 'Pedir carro: PDF para o escritório (formato da planilha)'
 tem pedir-rapido.js "BASE+'lib/jspdf.umd.min.js'" 'PDF do pedido: gerador guardado no site (lib/), sem CDN'
 tem vendas.html 'azz_transito_tirar' 'Trânsito: gerente tira o sinal com um toque'
+tem entregas.js 'function quadroGer' 'Entregas do gerente: quadro em 3 colunas (Preparação · Agendado · Pronto)'
+tem entregas.js 'function fichaGer' 'Entregas do gerente: ficha única do carro ao tocar no cartão'
+tem entregas.js 'ehGerente()&&tela.nome===' 'Só o gerente usa o quadro novo (Alex/Levy/Allan iguais)'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }

@@ -162,6 +162,14 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Entrega: manual, chave, explicação, fotos (checklist, momento especial, documento), nome de quem recebe,
   mensagem de agradecimento no WhatsApp (com link de avaliação do Google — pendente) → "Carro entregue" dá baixa.
 
+- **Quadro do gerente (15/12, só na tela do gerente)** — Entregas abre em **3 colunas lado a lado**: **1 · Preparação agora** (hoje e
+  próximo dia útil, ainda não liberado) · **2 · Agendado** (dias seguintes) · **3 · Pronto para entregar** (liberado). Cartão: dia/hora
+  (HOJE/AMANHÃ), cliente, modelo·chassi·vendedor, emplacamento, acessórios (tapete sem OS em vermelho), selos Preparação/Acessórios.
+  Topo: ＋ Agendar · ✅ Entregues · 🔒 Bloquear + alertas em selos. **Tocar no cartão abre a ficha única** à direita
+  (`quadroGer`/`fichaGer`/`accGer`, `telaCarro` dividida em `partesCarro`): 📅 Agendamento (reagendar/editar/cancelar) ·
+  🧩 Acessórios (✓ item a item, OS, ＋, **✅ Acessórios instalados** = `azz_ent_acess_ok`) · 🧽 Preparação · 🎉 Entrega. ✕ fecha.
+  **Alex, Levy, Allan, Cíntia e vendedores continuam com as telas de antes** (o gerente vai perguntar a cada um depois).
+
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
 - **A receber separado (05/12, pedido do gerente)** — `a-receber.js` + RPC `azz_a_receber_painel`: dois quadros lado a lado
   na tela inicial (gerente, Allan, Alex): **🚚 Galpão a receber** (0 km, quem recebe é o Alex; dias desde o pedido) e
