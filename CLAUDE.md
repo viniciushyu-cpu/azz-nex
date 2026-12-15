@@ -243,6 +243,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Bônus** (coluna Bônus, `bonus_status`) é **interno do gerente** e **não tem nada a ver com prêmio**: não mexer, não
   incluir em prêmio/premiação; **escondido dos vendedores** (coluna e card "Bônus pendentes").
 
+- **Vendas no celular do gerente (15/12)** — `vendas-celular.js` (carregado por último no `vendas.html`): em tela ≤ 700 px e **só no login do
+  gerente**, cada venda vira um **cartão** (Nº · selo · 📄/🚦 · pedido / cliente / modelo · cor · chassi / vendedor · data · valor / VU, empl.,
+  acess., IPVA, bônus); os mesmos botões continuam funcionando; vagas viram um só "＋ Lançar venda Nº x". Computador e vendedores: sem mudança.
 - **🖨 Tabela de preços** (`tabela-precos.js`, botão no topo do Vendas): o gerente envia o `.xlsx` (📤 Atualizar
   tabela) → vira `vendas_tabela_precos` (vale a última). Colunas **CUSTO e LUCRO nunca são guardadas nem impressas**.
   Impressão A4 retrato, ~2 páginas. Vendedores podem ver e imprimir.

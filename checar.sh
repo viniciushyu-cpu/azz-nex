@@ -62,5 +62,6 @@ tem entregas.js 'function quadroGer' 'Entregas do gerente: quadro em 3 colunas (
 tem entregas.js 'function fichaGer' 'Entregas do gerente: ficha única do carro ao tocar no cartão'
 tem entregas.js 'ehGerente()&&tela.nome===' 'Só o gerente usa o quadro novo (Alex/Levy/Allan iguais)'
 tem entregas.js 'function entregaGer' 'Entrega do gerente: WhatsApp + foto + 1 mensagem + entrega rápida'
+tem vendas.html 'vendas-celular.js' 'Vendas no celular do gerente: cartões em vez da planilha larga'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }
