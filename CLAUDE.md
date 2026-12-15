@@ -168,6 +168,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Topo: ＋ Agendar · ✅ Entregues · 🔒 Bloquear + alertas em selos. **Tocar no cartão abre a ficha única** à direita
   (`quadroGer`/`fichaGer`/`accGer`, `telaCarro` dividida em `partesCarro`): 📅 Agendamento (reagendar/editar/cancelar) ·
   🧩 Acessórios (✓ item a item, OS, ＋, **✅ Acessórios instalados** = `azz_ent_acess_ok`) · 🧽 Preparação · 🎉 Entrega. ✕ fecha. A ficha abre **no meio da tela** (janela central, 15/12).
+  **Entrega na ficha do gerente (15/12)** = o jeito simples do Levy (`entregaGer`): 1 WhatsApp → 2 foto do momento especial → 3 **📤 Enviar
+  foto + mensagem** (uma mensagem: foto + agradecimento + link do Google, pelo WhatsApp aberto no aparelho, **sem API/sem custo**; no PC a
+  foto vai copiada → Ctrl+V e Enter) → **✅ Carro entregue** (`azz_ent_entrega_rapida`, avisa se não liberado). Aparece mesmo sem liberação;
+  embaixo "Entregar sem foto e sem WhatsApp" (`azz_ent_liberar_gerente`).
   **Alex, Levy, Allan, Cíntia e vendedores continuam com as telas de antes** (o gerente vai perguntar a cada um depois).
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)

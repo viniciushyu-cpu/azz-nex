@@ -277,6 +277,21 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    <button class="entMini largo" data-a="addacc">＋ Acessório</button>
    <button class="entGrande verde" data-a="accOkGer" ${e.acess_ok_em?'':''}>${e.acess_ok_em?'↩ Desfazer conferência dos acessórios':'✅ Acessórios instalados'}</button>`;
  }
+ /* Entrega do gerente (15/12): o mesmo jeito simples do Levy — WhatsApp → foto do momento especial → 1 mensagem (foto + agradecimento
+    + link do Google, pelo WhatsApp aberto no aparelho, sem custo) → Carro entregue (azz_ent_entrega_rapida). */
+ function entregaGer(e){
+  const tel=e.telefone||'',telOk=tel.replace(/\D/g,'').length>=10,enviado=e.foto_enviada_em&&e.agradecimento_em;
+  return `<p class="fPasso ${telOk?'ok':''}"><b>1.</b> WhatsApp do cliente</p>
+   <input class="entBusca" type="tel" inputmode="tel" placeholder="(21) 9 9999-9999" value="${esc(tel)}" data-campo="telEnt" data-id="${e.id}">
+   <p class="fPasso ${e.foto_momento?'ok':''}"><b>2.</b> Foto do momento especial <small>(cliente na lateral, laço no capô)</small></p>
+   <div class="entFotos">${fotoEnt('momento','Momento especial',e.foto_momento)}</div>
+   <p class="fPasso ${enviado?'ok':''}"><b>3.</b> Enviar foto + mensagem</p>
+   <div class="fMsg">${esc(msgZap(e))}</div>
+   <button class="entZap ${enviado?'enviado':''}" data-a="zapGer" ${e.foto_momento&&telOk?'':'disabled'}>📤 ${enviado?'Enviado ✓ (enviar de novo)':'Enviar foto + mensagem'}<small>${azzEhPC()?'no computador: a foto vai copiada e a conversa abre com o texto → Ctrl+V e Enter':'escolha o WhatsApp e o cliente'}</small></button>
+   <button class="entGrande verde" data-a="entregueGer" ${e.foto_momento&&telOk?'':'disabled'}>✅ Carro entregue · tirar do estoque</button>
+   ${e.foto_momento&&telOk?'':'<p class="entMuted centro">Para finalizar: WhatsApp e foto do cliente.</p>'}
+   <button class="fLink" data-a="liberarGer">🔓 Entregar sem foto e sem WhatsApp</button>`;
+ }
  function fichaGer(){
   const e=achar(tela.id);if(!e)return '';
   const p=partesCarro(e),h=hojeISO(),quando=e.dia===h?'HOJE · ':e.dia===proxUtil(h)?'AMANHÃ · ':'';
@@ -293,7 +308,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
        ${e.pendencia?`<div class="entPend">⚠ Pendência: ${esc(e.pendencia)}</div>`:''}${p.acoes}`)}
     ${sec(accOk?'feito':'abre','🧩 2 · Acessórios',accOk?(temAcc?'conferidos ✓':'sem acessório'):'a conferir',accGer(e))}
     ${sec(prepOk?'feito':'abre','🧽 3 · Preparação',prepOk?'pronta ✓':'Alex',p.prep+p.prepFim)}
-    ${sec(e.etapa==='pronto'?'abre':'','🎉 4 · Entrega',e.etapa==='pronto'?'liberado':'libera quando 2 e 3 estiverem ok',p.entrega||'<p class="entMuted">Quando acessórios e preparação estiverem ok, a entrega aparece aqui.</p>')}
+    ${sec(e.etapa==='pronto'?'abre':'','🎉 4 · Entrega',e.etapa==='pronto'?'liberado':'ainda não liberado (pode entregar com aviso)',entregaGer(e))}
    </div></div></div>`;
  }
  const ENT_ITENS=[['manual','Manual explicado e entregue'],['chave','Chave reserva entregue'],['explicado','Carro explicado por inteiro']];
@@ -557,6 +572,21 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
     trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}));desenhar();
    }catch(err){if(err?.name!=='AbortError')aviso('Não consegui abrir a foto para enviar.','erro');}
    return;}
+  if(a==='zapGer'){const n=(e.telefone||'').replace(/\D/g,'');const num=n.length>=10?(n.length<=11?'55'+n:n):'';const txt=msgZap(e);
+   const blobP=(async()=>(window.azzMarca||(x=>x))(await (await fetch(await urlFoto(e.foto_momento))).blob()))();
+   try{
+    if(azzEhPC())await azzZapFotoPC(blobP,num,txt,m=>aviso(m));
+    else{const file=new File([await blobP],'entrega-renault.jpg',{type:'image/jpeg'});
+     if(navigator.canShare?.({files:[file],text:txt}))await navigator.share({files:[file],text:txt});
+     else await azzZapFotoPC(blobP,num,txt,m=>aviso(m));}
+    trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}));trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'}));desenhar();
+   }catch(err){if(err?.name!=='AbortError')aviso('Não consegui abrir a foto para enviar.','erro');}
+   return;}
+  if(a==='entregueGer'){
+   const falta=[!e.prep_ok_em&&'a preparação do Alex',(e.acessorios||[]).length&&!e.acess_ok_em&&'a conferência dos acessórios'].filter(Boolean);
+   if(falta.length&&!confirm('⚠ O carro ainda não foi liberado. Falta '+falta.join(' e ')+'.\n\nEntregar mesmo assim?'))return;
+   if(!confirm('Confirmar que '+(e.cliente||'o cliente')+' recebeu o carro? Ele sai do estoque.'))return;
+   return atualizar(()=>rpc('azz_ent_entrega_rapida',{p_id:e.id,p_versao:e.versao}),'Carro entregue ✓ Saiu do estoque');}
   if(a==='liberarGer'){if(!ehGerente())return;if(!confirm('Liberar a ENTREGA sem fotos e sem WhatsApp? O carro sai do estoque agora.'))return;return atualizar(()=>rpc('azz_ent_liberar_gerente',{p_id:e.id,p_versao:e.versao}),'Entrega liberada pelo gerente ✓ Carro baixado do estoque');}
   if(a==='entregue'){if(!confirm('Confirmar ENTREGA? O carro sai do estoque agora.'))return;return atualizar(()=>rpc('azz_ent_entregar',{p_id:e.id,p_versao:e.versao}),'Carro entregue e baixado do estoque ✓');}
   if(a==='configZap'){const l=prompt('Link da avaliação do Google da loja:',cfg.google_link||'');if(l===null)return;const m=prompt('Mensagem (use {cliente}, {modelo} e {link}):',cfg.msg||'');if(m===null)return;try{cfg=await agir(()=>rpc('azz_ent_config_salvar',{p_google_link:l,p_msg:m}),'Mensagem salva');}catch{}return desenhar();}
@@ -747,6 +777,9 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  .fSec h3{margin:0 0 8px;font-size:14.5px;display:flex;justify-content:space-between;gap:8px;color:#16243a}.fSec h3 small{font-size:12px;color:#92400e;font-weight:700}.fSec.feito h3 small{color:#166534}.fSec.alerta h3 small{color:#b91c1c}
  .fDados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;font-size:13px}
  .fAcc{display:flex;gap:6px;align-items:center}.fAcc .entCheck{flex:1;margin:3px 0}.fAcc small{font-size:11.5px;color:#64748b}
+ .fPasso{margin:12px 0 6px;font-weight:700;color:#16243a}.fPasso.ok{color:#166534}.fPasso.ok b:after{content:' ✓'}.fPasso small{font-weight:400;color:#64748b}
+ .fMsg{background:#f1f5f9;border-radius:10px;padding:10px 12px;font-size:13px;color:#334155;margin:0 0 8px;white-space:pre-wrap}
+ .fLink{display:block;margin:10px auto 0;border:0!important;background:none!important;color:#64748b!important;text-decoration:underline;font-size:13px;cursor:pointer}
  .fSec .entAcoes{margin-top:10px}.fSec .entGrande{font-size:16px;padding:13px;margin:10px 0 4px}
  .entTit{font-size:20px;margin:6px 0 10px;color:#17263d}.entTit span{background:#2e5be8;color:#fff;border-radius:20px;padding:2px 10px;font-size:15px;vertical-align:middle}
  .entSub{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#69778e;margin:18px 2px 8px}
