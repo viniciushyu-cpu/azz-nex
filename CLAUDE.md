@@ -174,7 +174,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   foto + mensagem** (uma mensagem: foto + agradecimento + link do Google, pelo WhatsApp aberto no aparelho, **sem API/sem custo**; no PC a
   foto vai copiada → Ctrl+V e Enter) → **✅ Carro entregue** (`azz_ent_entrega_rapida`, avisa se não liberado). Aparece mesmo sem liberação;
   embaixo "Entregar sem foto e sem WhatsApp" (`azz_ent_liberar_gerente`).
-  **Alex, Levy, Allan, Cíntia e vendedores continuam com as telas de antes** (o gerente vai perguntar a cada um depois).
+  **Allan usa o mesmo quadro + ficha do gerente (16/12, gerente)** — `ehQuadro()` em entregas.js: confere acessórios item a item e marca
+  **✅ Acessórios instalados**, faz/libera a preparação e finaliza a entrega. No banco `azz_ent_acess_ok`, `azz_ent_acessorio` (instalar),
+  `azz_ent_prep/foto/foto_remover/pronto/pendencia/limpeza_ok`, `azz_ent_entrega_rapida` e a política de foto de entrega aceitam `aprendiz`.
+  Só o gerente: "Entregar sem foto e sem WhatsApp" e as configurações (mensagem, espaço entre entregas).
+  **Alex, Levy, Cíntia e vendedores continuam com as telas de antes** (o gerente vai perguntar a cada um depois).
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
 - **A receber separado (05/12, pedido do gerente)** — `a-receber.js` + RPC `azz_a_receber_painel`: dois quadros lado a lado

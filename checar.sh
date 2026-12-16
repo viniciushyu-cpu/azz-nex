@@ -60,8 +60,9 @@ tem pedir-rapido.js "BASE+'lib/jspdf.umd.min.js'" 'PDF do pedido: gerador guarda
 tem vendas.html 'azz_transito_tirar' 'Trânsito: gerente tira o sinal com um toque'
 tem entregas.js 'function quadroGer' 'Entregas do gerente: quadro em 3 colunas (Preparação · Agendado · Pronto)'
 tem entregas.js 'function fichaGer' 'Entregas do gerente: ficha única do carro ao tocar no cartão'
-tem entregas.js 'ehGerente()&&tela.nome===' 'Só o gerente usa o quadro novo (Alex/Levy/Allan iguais)'
+tem entregas.js 'ehQuadro()&&tela.nome===' 'Quadro novo só gerente e Allan (Alex/Levy iguais)'
 tem entregas.js 'function entregaGer' 'Entrega do gerente: WhatsApp + foto + 1 mensagem + entrega rápida'
 tem vendas.html 'vendas-celular.js' 'Vendas no celular do gerente: cartões em vez da planilha larga'
+tem entregas.js 'const ehQuadro=' 'Allan usa o quadro + ficha do gerente em Entregas'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }
