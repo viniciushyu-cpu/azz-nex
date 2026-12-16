@@ -350,7 +350,7 @@ const sel=$("month");
 function initDash(){
   monthsAvail=[...new Set([...Object.keys(DATA.meses).filter(m=>DATA.meses[m].vendidos>0), new Date().toISOString().slice(0,7), nextMonth(new Date().toISOString().slice(0,7))])].sort();
   if(!monthsAvail.includes(month)) month=monthsAvail.at(-1);
-  lastDate=DATA.vendas.map(v=>v.data).filter(Boolean).sort().at(-1)||"";
+  lastDate=DATA.vendas.flatMap(v=>[v.data,v.fatData]).filter(Boolean).sort().at(-1)||"";
   sel.innerHTML=""; monthsAvail.slice().reverse().forEach(m=>{ const o=document.createElement("option"); o.value=m; o.textContent=labelMonth(m); sel.appendChild(o); });
   sel.value=month; renderAll();
 }
