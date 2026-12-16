@@ -106,6 +106,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Receber seminovo: `azz_vu_pode_receber()` = gerente, preparador, aprendiz, vendedor, entregador.
 - **Onde está o carro?** (campo ao lado do botão Entregas e no topo da Saída): chassi, final, placa ou cliente →
   onde está, se saiu, e quem mexeu por último (`azz_localizar`).
+  **Ações no carro (16/12, gerente)**: no cartão do resultado — **🚚 Transferir de loja / dar saída** (carro na loja; gerente/Allan/Alex/Levy →
+  abre a Saída rápida já com o carro: `AzzSaida.abrirCarro(id,tipo)`), **🏷 Mudar classificação / editar** (só gerente → `AzzCadastro.open`) e
+  **↩ Voltar para o estoque** (carro que saiu; gerente/Allan). `azz_localizar` devolve também `id`, `tipo`, `status`, `classificacao`, `na_loja`.
 
 ## Entregas (`entregas.js`, tabelas `azz_ent_*` / `azz_entregas`)
 - Agendar com **48 h** de antecedência; espaço entre entregas configurável (1 h / 1 h 30). Agenda aberta **segunda a

@@ -149,7 +149,9 @@
  }
 
  // Tela do Levy (11/12): mesma saída dentro do app dele (levy.js → tela 'saida' com #srBox)
- window.AzzSaida={pintar,limpar(){modo='rapido';st=novo();}};
+ window.AzzSaida={pintar,limpar(){modo='rapido';st=novo();},
+  // 16/12 (gerente): a busca "Onde está?" abre a saída já com o carro escolhido
+  abrirCarro(id,tipo){modo='rapido';st=novo();st.tipo=tipo==='seminovo'?'seminovo':'novo';st.sel=id;if(typeof go==='function')go('saida');setTimeout(pintar,30);}};
  const css=document.createElement('style');css.textContent=`
  .srTipos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 4px}
  .srTipos button{display:grid;justify-items:center;gap:4px;border:2px solid #cfd7e6;background:#fff;border-radius:16px;padding:20px 10px;font:inherit;color:#16324f;cursor:pointer}

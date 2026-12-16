@@ -15,6 +15,16 @@
   const motivo=prompt('Voltar '+nome+' para o estoque?\n\nEscreva o motivo (ex.: marquei o carro errado):');if(motivo===null)return false;
   try{const r=await rpc('azz_desfazer_saida',{p_mov:id,p_motivo:motivo});alert('Pronto! '+(r.carro||nome)+' voltou para o estoque.');try{await refreshOperational({force:true});}catch{}return true;}catch(e){alert(e.message);return false;}
  }
+ // 16/12 (gerente): tocar no carro mostra o que dá para fazer com ele
+ const papel=()=>document.getElementById('role')?.value||'';
+ const podeSaida=()=>['gerente','allan','alex','entregador'].includes(papel());
+ function acoes(c){
+  if(!c.id||c.excluido)return '';
+  const b=[];
+  if(c.na_loja&&podeSaida()&&window.AzzSaida?.abrirCarro)b.push(`<button type="button" class="locAcao" data-acao="saida" data-id="${esc(c.id)}" data-tipo="${esc(c.tipo)}">🚚 Transferir de loja / dar saída</button>`);
+  if(c.na_loja&&papel()==='gerente'&&window.AzzCadastro?.open)b.push(`<button type="button" class="locAcao" data-acao="editar" data-id="${esc(c.id)}" data-tipo="${esc(c.tipo)}">🏷 Mudar classificação (Vendido · Salão · Estoque · Test-drive) / editar</button>`);
+  return b.length?`<div class="locAcoes">${b.join('')}</div>`:'';
+ }
  const quando=t=>{if(!t)return'';const d=new Date(t);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
  function cartao(c){
   const cor=c.excluido?'excl':c.saiu?'saiu':/PEDIDO|aguardando/i.test(c.onde)?'pedido':/agendada/i.test(c.onde)?'agenda':'loja';
@@ -28,6 +38,7 @@
    ${quem?`<div class="locLinha">${esc(quem)}</div>`:''}${venda?`<div class="locLinha">${esc(venda)}</div>`:''}
    ${c.avaria?`<div class="locLinha locAv">⚠ Avaria: ${esc(c.avaria)}</div>`:''}
    ${u?`<div class="locUlt">👤 Última movimentação: <b>${esc(u.quem)}</b> — ${esc(u.o_que)} <span>${quando(u.em)}</span></div>`:''}
+   ${acoes(c)}
    ${c.saiu&&c.mov_id&&podeDesfazer()?`<button type="button" class="locDesfazer" data-mov="${esc(c.mov_id)}" data-nome="${esc(c.final||c.placa||'')}">↩ Saiu errado? Voltar para o estoque</button>`:''}
    ${(c.historico||[]).length>1?`<details><summary>Ver histórico (${c.historico.length})</summary>${c.historico.map(h=>`<div class="locH"><span>${quando(h.em)}</span> ${esc(h.o_que)} · <b>${esc(h.quem)}</b></div>`).join('')}</details>`:''}
   </div>`;
@@ -40,6 +51,10 @@
    catch(e){saida.innerHTML='<p class="locMuted">'+esc(e.message)+'</p>';ult='';}
   };
   inp.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(rodar,450);});
+  saida.addEventListener('click',e=>{const b=e.target.closest('.locAcao');if(!b)return;e.stopPropagation();const {acao,id,tipo}=b.dataset;
+   saida.innerHTML='';ult='';
+   if(acao==='saida')window.AzzSaida.abrirCarro(id,tipo);
+   if(acao==='editar'){try{window.AzzCadastro.open(tipo==='seminovo'?'seminovo':'novo',id);}catch(err){alert('Abra o Estoque e use Editar neste carro.');}}});
   saida.addEventListener('click',async e=>{const b=e.target.closest('.locDesfazer');if(!b)return;e.stopPropagation();if(await desfazer(b.dataset.mov,b.dataset.nome)){ult='';rodar();}});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){clearTimeout(t);ult='';rodar();}if(e.key==='Escape'){inp.value='';saida.innerHTML='';ult='';}});
   if(saida.closest('.locMini'))document.addEventListener('click',e=>{if(!e.target.closest('#locHome')){saida.innerHTML='';ult='';}});
@@ -83,6 +98,7 @@
  .locUlt{margin-top:8px;padding-top:8px;border-top:1px dashed #cfd7e6;font-size:.92rem}.locUlt span{color:#6b7489;white-space:nowrap}
  .locCard details{margin-top:6px;font-size:.88rem}.locCard summary{cursor:pointer;color:#2f5fd0}.locH{padding:3px 0;color:#2b3550}.locH span{color:#6b7489}
  .locMuted{color:#6b7489;margin:4px 0}
+ .locAcoes{display:flex;flex-direction:column;gap:6px;margin-top:10px}.locAcao{border:1px solid #2f5fd0;background:#eef3ff;color:#16337a;border-radius:9px;padding:9px 12px;font-weight:800;cursor:pointer;font-size:.9rem;text-align:left}.locAcao:hover{background:#dfe8ff}
  .locDesfazer{margin-top:8px;border:1px solid #e2aa34;background:#fff8dc;color:#7a5200;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;font-size:.85rem}
  .locRec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #edf1f6;font-size:.9rem}.locRec span{display:flex;flex-direction:column}.locRec small{color:#5d6780}.locRec .locDesfazer{margin:0;white-space:nowrap}
  #locRecentes summary{cursor:pointer;margin:0}

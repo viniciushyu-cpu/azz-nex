@@ -69,6 +69,7 @@ tem entregas.js 'function faixaAtrasadas' 'Faixa vermelha de entrega que passou 
 tem entregas.js 'data-ag-sem' 'Agendados em tela cheia com abas por semana'
 tem vendas.html 'data-nfop="zap"' 'Nota fiscal: 📤 Enviar no WhatsApp'
 tem vendas.html 'robo-ponte.js' 'Ponte do robô de notas (vendas.html)'
+tem localizar.js 'data-acao="saida"' 'Onde está?: ações no carro (saída/transferir, classificação)'
 tem robo-notas.js 'Placa errada NÃO é aceita' 'Robô de notas: placa só se bater (sem tolerância)'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }
