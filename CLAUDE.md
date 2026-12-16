@@ -301,6 +301,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   digita "RKKOG53"); M3 envia o PDF para `vendas.html` por `window.open` + `postMessage` (o robô das 11h não tem pastas do PC).
   **A Conferência das 18h30 fecha o dia**: além de pedidos e notas de venda, faz **nota de transferência do seminovo (2C)** e
   **OS de acessórios (2D)** — antes não fazia.
+- **Tolerância da placa na nota de transferência (16/12)**: a NF 241875 (REMESSA, 15/12) do OROCH **QPO0H72** não foi anexada — na DANFE a placa
+  vem separada ("QPO - 0H72"/"8H72"). A Conferência 18h30 agora aceita placa com **1 caractere diferente** se o **modelo** (1ª palavra, ex. OROCH)
+  também está na nota e só 1 seminovo combina; e nunca diz "sem nota" sem listar as notas de remessa que leu.
 
 ## Próximos passos combinados
 - ✅ Seminovo da troca ligado à venda: feito em 05/12 (ver "Carro da troca" no fluxo do 0 km). Falta: mostrar a troca no agendamento/tela do Levy.
