@@ -121,7 +121,7 @@
           for(const n of possiveis){const {t}=await pegar(n);const m=t.match(/CHASSI\W{0,3}([A-Z0-9]{17})/i);const chn=m?k(m[1]).slice(-7):'';
             if(chn&&ch.includes(chn)&&nome(n.destinatario).includes(nome(v.cliente).split(' ').slice(0,2).join(' ')))ok.push(n);}
           if(ok.length===1)candidatas.push({v,n:ok[0]});
-          else R.vendas_sem_nota.push((v.pedido||'')+' '+(v.cliente||'')+(ok.length>1?' (mais de uma nota possível — o gerente confere)':''));
+          else if(ok.length>1||v.situacao==='FAT'||v.dn_status==='Faturado')R.vendas_sem_nota.push((v.pedido||'')+' '+(v.cliente||'')+(ok.length>1?' (mais de uma nota possível — o gerente confere)':' (faturada, nota não achada)'));   // VNF sem nota ainda é normal
         }
         const usadas={};candidatas.forEach(c=>usadas[c.n.numero]=(usadas[c.n.numero]||0)+1);
         for(const {v,n} of candidatas){

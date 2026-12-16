@@ -314,7 +314,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (chassi 7 + **cliente** para achar o código do veículo) → `/wp_oficinaconsulta.aspx` (`vVEICULO_CODIGO` + `IMAGE1`; colunas 6 O.S., 7 Nro, 8 Tipo,
   11 Status) → `/wp_osimpressao.aspx?UPD,<O.S.>` + `IMGCONFIRMA` → o PDF aparece num **iframe novo no documento de cima** (`/PublicTempStorage/…PDF`).
   Acessório = AS/AC ou palavras (tapete, insulfilm, capota…) no texto do PDF → `robo-ponte.js` `pdfOS` → `receberOS`. Teste 16/12: Sandra OS 35542 e
-  Luciano OS 35529 anexadas em ~30 s cada. Nunca usar `vUPDATEOS` (alterar). Pedidos (Parte 1) ainda do jeito antigo.
+  Luciano OS 35529 anexadas em ~30 s cada.
+  **Correção 16/12 (Bianca/Silvio/Michael ficaram sem nota)**: a conferência só procurava nota de venda com pedido já "Faturado" no banco, e o status
+  só era lido no meio da rodada (as notas saíram às 16h47). Agora `azz_robo_notas_pendencias` manda **todas as vendas sem nota** (qualquer status) e o
+  programa liga pela nota que achar (chassi + cliente, correspondência única) — não depende mais do status do pedido. Nunca usar `vUPDATEOS` (alterar). Pedidos (Parte 1) ainda do jeito antigo.
 
 ## Próximos passos combinados
 - ✅ Seminovo da troca ligado à venda: feito em 05/12 (ver "Carro da troca" no fluxo do 0 km). Falta: mostrar a troca no agendamento/tela do Levy.
