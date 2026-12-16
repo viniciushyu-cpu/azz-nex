@@ -64,5 +64,6 @@ tem entregas.js 'ehQuadro()&&tela.nome===' 'Quadro novo só gerente e Allan (Ale
 tem entregas.js 'function entregaGer' 'Entrega do gerente: WhatsApp + foto + 1 mensagem + entrega rápida'
 tem vendas.html 'vendas-celular.js' 'Vendas no celular do gerente: cartões em vez da planilha larga'
 tem entregas.js 'const ehQuadro=' 'Allan usa o quadro + ficha do gerente em Entregas'
+tem entregas.js 'function abrirAgendados' 'Botão 📋 Agendados (lista por dia e hora)'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }

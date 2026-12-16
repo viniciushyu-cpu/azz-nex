@@ -638,7 +638,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  let contagem=null,contagemEm=0,resumo=[];
  async function atualizarContagem(){
   if(Date.now()-contagemEm<60000&&contagem!==null)return;contagemEm=Date.now();
-  try{const r=await chamar('/rest/v1/azz_entregas?select=id,dia,hora,cliente,modelo,chassi,etapa,pronto_ate,emplacamento,acessorios,pendencia,prep_ok_em,acess_ok_em,limpeza_rever&etapa=in.(agendada,pendencia,pronto)&order=dia.asc,hora.asc');resumo=r||[];contagem=resumo.length;cardAgenda();painelInicio();alertasTopo();}catch{}
+  try{const r=await chamar('/rest/v1/azz_entregas?select=id,dia,hora,cliente,modelo,chassi,vendedor,etapa,pronto_ate,emplacamento,acessorios,pendencia,prep_ok_em,acess_ok_em,limpeza_rever&etapa=in.(agendada,pendencia,pronto)&order=dia.asc,hora.asc');resumo=r||[];contagem=resumo.length;cardAgenda();painelInicio();alertasTopo();}catch{}
  }
  function cardAgenda(){
   const c=document.querySelector('[data-dashboard-filter="agenda"]');if(!c)return;
@@ -676,8 +676,30 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    if(podeAgendar())b.after(mk('agenda','📅 Agendar','#7c3aed',()=>{abrir();novoAg();tela={nome:'agendar'};desenhar();}));
    (topo.querySelector('[data-ent-topo="agenda"]')||b).after(mk('prep','🧽 Preparação','#0e7490',()=>abrir()));
    if(['gerente','allan','secretaria'].includes(papelTela()))topo.querySelector('[data-ent-topo="prep"]').after(mk('acess','🧩 Acessórios','#b45309',abrirAcessorios));
+   // 16/12 (gerente): botão Agendados = lista de todos os carros agendados em ordem de dia e hora
+   if(['gerente','allan','secretaria'].includes(papelTela()))b.after(mk('agendados','📋 Agendados','#334155',abrirAgendados));
   }
   alertasTopo();arrumarTopo();setTimeout(arrumarTopo,0);
+ }
+ function abrirAgendados(){
+  document.getElementById('azzAgendadosOv')?.remove();
+  const L=resumo.slice().sort((x,y)=>(x.dia+(x.hora||'')).localeCompare(y.dia+(y.hora||'')));
+  const h=hojeISO(),am=new Date(Date.now()-3*3600e3+864e5).toISOString().slice(0,10);
+  const SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+  const diaTit=d=>{const [a,m,dd]=d.split('-').map(Number);const t=SEM[new Date(a,m-1,dd).getDay()]+' '+String(dd).padStart(2,'0')+'/'+String(m).padStart(2,'0');return (d===h?'HOJE · ':d===am?'AMANHÃ · ':'')+t;};
+  const chip=(ok,t)=>`<span style="font-size:12px;font-weight:800;border-radius:8px;padding:2px 7px;background:${ok?'#dcfce7':'#fff4d6'};color:${ok?'#166534':'#8a5a00'}">${t} ${ok?'✓':'⏳'}</span>`;
+  let html='',ult='';
+  L.forEach(e=>{if(e.dia!==ult){ult=e.dia;const n=L.filter(x=>x.dia===e.dia).length;html+=`<div style="margin:14px 2px 6px;font-weight:900;color:${e.dia<=am?'#b91c1c':'#16324f'};font-size:15px">${esc(diaTit(e.dia))} <span style="color:#6b7a90;font-weight:700">· ${n} carro${n>1?'s':''}</span></div>`;}
+   const pronto=e.etapa==='pronto',temAcc=(e.acessorios||[]).length;
+   html+=`<button type="button" data-ag-id="${esc(e.id)}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #dfe5ee;border-left:5px solid ${pronto?'#16a34a':e.etapa==='pendencia'?'#dc2626':'#f59e0b'};border-radius:12px;padding:10px 12px;margin:0 0 8px;cursor:pointer;font:inherit;color:#16324f">
+    <b style="font-size:18px;min-width:52px">${esc(String(e.hora||'').slice(0,5))}</b>
+    <span style="flex:1;min-width:0"><b style="display:block">${esc(e.cliente||'')}</b><span style="color:#5b6b82;font-size:13px">${esc(e.modelo||'')} · ${esc(e.chassi||'')}${e.vendedor?' · '+esc(e.vendedor):''}${e.emplacamento?' · Empl. SIM':''}</span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${pronto?'<span style="font-size:12px;font-weight:800;border-radius:8px;padding:2px 7px;background:#16a34a;color:#fff">✅ Liberado</span>':chip(!!e.prep_ok_em,'Preparação')+(temAcc?chip(!!e.acess_ok_em,'Acessórios'):'')}${e.etapa==='pendencia'?'<span style="font-size:12px;font-weight:800;border-radius:8px;padding:2px 7px;background:#fdecec;color:#b91c1c">Pendência</span>':''}</span></span></button>`;});
+  const ov=document.createElement('div');ov.id='azzAgendadosOv';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:9000;overflow:auto;padding:16px;display:flex;justify-content:center;align-items:flex-start';
+  ov.innerHTML=`<div style="background:#f4f6fa;border-radius:16px;max-width:620px;width:100%;padding:14px 14px 20px;box-shadow:0 12px 40px rgba(0,0,0,.3)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:19px;color:#16324f">📋 Carros agendados (${L.length})</b><button type="button" data-fecha style="border:0;background:#e2e8f0;color:#16324f;border-radius:10px;padding:8px 14px;font-weight:800;cursor:pointer">✕ Fechar</button></div><p style="margin:4px 2px 0;color:#6b7a90;font-size:13px">Em ordem de dia e hora · toque no carro para abrir a ficha</p>${html||'<p style="padding:20px;text-align:center;color:#6b7a90">Nenhum carro agendado.</p>'}</div>`;
+  ov.addEventListener('click',ev=>{const c=ev.target.closest('[data-ag-id]');if(c){ov.remove();abrir();tela={nome:'carro',id:c.dataset.agId};desenhar();return;}if(ev.target===ov||ev.target.closest('[data-fecha]'))ov.remove();});
+  document.body.appendChild(ov);
  }
  function abrirAcessorios(){
   let ov=document.getElementById('azzAcessOv');if(ov)ov.remove();
@@ -695,7 +717,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    if(!document.getElementById('azzBarraCss')){const c=document.createElement('style');c.id='azzBarraCss';c.textContent='#azzBarra{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px}#azzBarra .azzGrp{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#azzBarra .azzGrp.dir{background:#fff;border:1px solid #dfe5ee;border-radius:16px;padding:10px 12px}#azzBarra .azzGrpTit{font-size:11px;font-weight:900;letter-spacing:.08em;color:#6b7a90;text-transform:uppercase;margin-right:2px}#azzBarra .compactNew{min-height:52px!important;padding:0 18px!important;font-size:17px!important;border-radius:12px!important;position:relative}@media(max-width:760px){#azzBarra .azzGrp{width:100%}#azzBarra .compactNew{flex:1 1 45%}}';document.head.appendChild(c);}}
   const esq=barra.querySelector('.esq'),dir=barra.querySelector('.dir');
   topo.querySelectorAll('.compactNew').forEach(x=>{(x.dataset.entTopo?dir:esq).appendChild(x);});
-  ['1','agenda','prep','acess'].forEach(k=>{const x=barra.querySelector('[data-ent-topo="'+k+'"]');if(x)dir.appendChild(x);});
+  ['1','agendados','agenda','prep','acess'].forEach(k=>{const x=barra.querySelector('[data-ent-topo="'+k+'"]');if(x)dir.appendChild(x);});
   const v=esq.querySelector('[data-vendas-topo]');if(v)esq.prepend(v);
  }
  const ehFds=d=>{if(!d)return false;const [a,m,dd]=String(d).split('-').map(Number);const w=new Date(a,m-1,dd).getDay();return w===0||w===6;};

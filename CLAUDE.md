@@ -180,6 +180,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Só o gerente: "Entregar sem foto e sem WhatsApp" e as configurações (mensagem, espaço entre entregas).
   **No celular (≤ 700 px, 16/12 — o Allan trabalha pelo telefone)**: o quadro vira **abas** Preparação · Agendado · Pronto (uma coluna por vez,
   com o número de carros) e a ficha abre em **tela cheia**.
+  **📋 Agendados (16/12, gerente)**: botão na barra Entrega (gerente, Allan, secretaria) → janela com **todos os carros agendados em ordem
+  de dia e hora**, separados por dia (HOJE/AMANHÃ em vermelho), com hora, cliente, modelo·chassi·vendedor e selos Preparação/Acessórios/Liberado;
+  tocar no carro abre a ficha (`abrirAgendados` em entregas.js).
   **Alex, Levy, Cíntia e vendedores continuam com as telas de antes** (o gerente vai perguntar a cada um depois).
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
