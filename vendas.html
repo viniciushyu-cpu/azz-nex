@@ -801,7 +801,7 @@ document.addEventListener("click",async ev=>{
       const janela=window.open("","_blank"); op.disabled=true; const txt0=op.textContent; op.textContent="⏳ Aguarde…";
       try{ const r=await fetch(SB.url+"/storage/v1/object/sign/azz-nex-vendas-notas/"+cam.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:JSON.stringify({expiresIn:604800})});
         const j=await r.json(); if(!r.ok||!j.signedURL) throw new Error(j.message||"Nota não encontrada.");
-        const u=(ehPC?"https://web.whatsapp.com/send?text=":"https://wa.me/?text=")+encodeURIComponent("📄 "+tit+"\n"+SB.url+"/storage/v1"+j.signedURL);
+        const u="https://wa.me/?text="+encodeURIComponent("📄 "+tit+"\n"+SB.url+"/storage/v1"+j.signedURL);
         if(janela) janela.location=u; else location.href=u; nfMenuFechar(); }
       catch(err){ if(janela) janela.close(); op.disabled=false; op.textContent=txt0; aviso("Não consegui abrir o WhatsApp: "+err.message,true); }
       return; }
