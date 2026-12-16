@@ -791,7 +791,8 @@ document.addEventListener("click",async ev=>{
   if(op){ const m=op.closest("#nfMenu"), cam=m.dataset.nf, nome=(m.dataset.nfnome||"nota").replace(/[\\/:*?"<>|]/g,"")+".pdf", qual=op.dataset.nfop;
     if(qual==="zap"){   // 16/12 (gerente): manda o PDF no WhatsApp (grupo da loja ou vendedor) sem salvar no computador
       const tit=m.querySelector(".nfTit")?.textContent.replace(/^📄\s*/,"")||"Nota fiscal";
-      let podeArq=false; try{ podeArq=!!(navigator.canShare&&navigator.canShare({files:[new File([""],"t.pdf",{type:"application/pdf"})]})); }catch(e){}
+      const ehPC=!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);   // no PC o compartilhar do Windows não mostra o WhatsApp (16/12) → vai pelo WhatsApp Web
+      let podeArq=false; if(!ehPC) try{ podeArq=!!(navigator.canShare&&navigator.canShare({files:[new File([""],"t.pdf",{type:"application/pdf"})]})); }catch(e){}
       if(podeArq){
         try{ const b=await (m.__blob||nfBlob(cam)); await navigator.share({files:[new File([b],nome,{type:"application/pdf"})],title:tit,text:tit}); nfMenuFechar(); }
         catch(err){ if(err&&err.name==="AbortError") return; aviso("Não consegui abrir o WhatsApp: "+err.message,true); }
@@ -800,7 +801,7 @@ document.addEventListener("click",async ev=>{
       const janela=window.open("","_blank"); op.disabled=true; const txt0=op.textContent; op.textContent="⏳ Aguarde…";
       try{ const r=await fetch(SB.url+"/storage/v1/object/sign/azz-nex-vendas-notas/"+cam.split("/").map(encodeURIComponent).join("/"),{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:JSON.stringify({expiresIn:604800})});
         const j=await r.json(); if(!r.ok||!j.signedURL) throw new Error(j.message||"Nota não encontrada.");
-        const u="https://wa.me/?text="+encodeURIComponent("📄 "+tit+"\n"+SB.url+"/storage/v1"+j.signedURL);
+        const u=(ehPC?"https://web.whatsapp.com/send?text=":"https://wa.me/?text=")+encodeURIComponent("📄 "+tit+"\n"+SB.url+"/storage/v1"+j.signedURL);
         if(janela) janela.location=u; else location.href=u; nfMenuFechar(); }
       catch(err){ if(janela) janela.close(); op.disabled=false; op.textContent=txt0; aviso("Não consegui abrir o WhatsApp: "+err.message,true); }
       return; }

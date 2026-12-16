@@ -234,8 +234,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   caminho `AAAA/MM/NF-<n>.pdf`, coluna `vendas.nf_storage`) para abrir no celular.
 
 - **📤 Enviar nota no WhatsApp (16/12, gerente)**: no menu do 📄 da nota (Ver · Imprimir · Salvar no computador) → **📤 Enviar no WhatsApp**:
-  abre o compartilhar do aparelho com o **PDF** (iPhone/celular e Chrome do Windows) → escolhe WhatsApp → grupo da loja ou vendedor, sem salvar.
-  Onde o navegador não compartilha arquivo, abre o WhatsApp com o **link da nota (vale 7 dias)** para escolher a conversa. A nota é baixada ao abrir o menu.
+  abre o compartilhar do aparelho com o **PDF** (iPhone/celular) → escolhe WhatsApp → grupo da loja ou vendedor, sem salvar.
+  **No computador (16/12)** o compartilhar do Windows não mostra o WhatsApp → abre o **WhatsApp Web** com a mensagem + **link da nota (vale 7 dias)**
+  para escolher o grupo/vendedor. No celular vai o PDF pelo compartilhar. A nota é baixada ao abrir o menu.
 - **🚦 Em trânsito (10/12, pedido do gerente)**: carro da venda que está **em trânsito no Dealernet** (Veículo › Estoque › Estoque,
   Filtro `%` + 7 últimos do chassi, ex. `%J794211`; resumo embaixo "Trânsito 1") ganha o sinal 🚦 (piscando) na coluna **Nota** da
   planilha (gerente e vendedor) e "🚦 Em trânsito desde dd/mm" no acompanhamento do vendedor. Colunas `vendas.transito_em` /
