@@ -147,5 +147,58 @@
     R.segundos=Math.round((Date.now()-t0)/1000);
     window.__azzRoboResultado=R;return R;
   }
-  window.AzzRoboNotas={rodar,listarNotas,pdfTexto,pdfBlob};
+  /* ---------- OS de acessórios dos carros agendados (16/12) — só leitura no Dealernet ---------- */
+  const KW=['TAPETE','INSULFILM','INSULFIME','PELICULA','MULTIMIDIA','CENTRAL MULTIMIDIA','CALHA','PROTETOR DE CARTER','P.CARTER','CARTER','ENGATE','SENSOR','CAMERA','ALARME','FRISO','SOLEIRA','BAGAGEIRO','RACK','CAPOTA','ANTIVANDALISMO','VITRIFICACAO','ACESSORIO'];
+  async function frameAbrir(url){const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-3000px;top:0;width:1400px;height:900px;visibility:hidden';f.src=url;document.body.appendChild(f);await new Promise(r=>f.onload=r);await esperar(700);return f;}
+  async function clicarEsperar(d,id,ms=12000){const sig=()=>d.body?d.body.innerText.length:0;const a=sig();d.getElementById(id).click();for(let i=0;i*400<ms&&sig()===a;i++)await esperar(400);await esperar(700);}
+  async function osDoCarro(chassi,cliente){
+    const ch=k(chassi).slice(-7),primeiro=nome(cliente).split(' ')[0];
+    const fv=await frameAbrir('/sel_veiculo.aspx');let cod=null;
+    try{const d=fv.contentDocument;const c=d.querySelector('[name=vVEICULO_CHASSI]');c.value=ch;c.dispatchEvent(new Event('change',{bubbles:true}));await clicarEsperar(d,'IMGCONSULTAR');
+      const linhas=[...d.querySelectorAll('tr')].filter(tr=>tr.cells.length>=8).map(tr=>[...tr.cells].map(x=>x.innerText.trim())).filter(r=>k(r[4]).endsWith(ch)||k(r[5])===ch);
+      const minhas=linhas.filter(r=>nome(r[7]).split(' ')[0]===primeiro);cod=(minhas.length===1?minhas[0]:null)?.[1]||null;
+      if(!cod)return {erro:linhas.length?'veículo com esse chassi não é do cliente':'veículo não encontrado'};}finally{fv.remove();}
+    const fo=await frameAbrir('/wp_oficinaconsulta.aspx');
+    try{const d=fo.contentDocument;const v=d.querySelector('[name=vVEICULO_CODIGO]');v.value=cod;v.dispatchEvent(new Event('change',{bubbles:true}));await clicarEsperar(d,'IMAGE1');
+      const os=[...d.querySelectorAll('tr')].filter(tr=>tr.cells.length>20).map(tr=>[...tr.cells].map(x=>x.innerText.trim())).filter(r=>/^\d+$/.test(r[6]||'')&&/^\d+$/.test(r[7]||''))
+        .map(r=>({os:r[6],numero:r[7],tipo:r[8],status:r[11]})).filter(o=>!/cancel/i.test(o.status));
+      return {cod,os};}finally{fo.remove();}
+  }
+  async function osPdf(osId){
+    const antes=new Set([...document.querySelectorAll('iframe')]);
+    const fi=await frameAbrir('/wp_osimpressao.aspx?UPD,'+osId);
+    try{fi.contentDocument.getElementById('IMGCONFIRMA').click();
+      for(let i=0;i<50;i++){await esperar(400);
+        const novo=[...document.querySelectorAll('iframe')].find(x=>!antes.has(x)&&x!==fi&&(()=>{try{return /PublicTempStorage/i.test(x.contentWindow.location.href)}catch(e){return false}})());
+        if(novo){const u=novo.contentWindow.location.href;novo.remove();const b=await (await fetch(u,{credentials:'include'})).blob();return new Blob([b],{type:'application/pdf'});}}
+      throw new Error('PDF da OS não apareceu');}finally{fi.remove();}
+  }
+  async function rodarOS(opcoes={}){
+    const t0=Date.now(),R={ok:true,os_anexadas:[],os_sem:[],avisos:[]};
+    try{
+      if(!ponte||!ponte.w||ponte.w.closed)await abrirPonte();
+      const lista=await pedir('osPendencias');R.pendentes=lista.length;
+      for(const e of lista){
+        try{
+          const r=await osDoCarro(e.chassi,e.cliente);
+          if(r.erro){R.os_sem.push(e.cliente+' ('+e.dia+'): '+r.erro);continue;}
+          let achou=0;
+          for(const o of r.os){
+            const b=await osPdf(o.os);const t=await pdfTexto(b);const T=nome(t).replace(/ /g,' ');
+            const itens=KW.filter(w=>T.includes(w.replace('.',' ').replace(/\s+/g,' ')));
+            const ehAcc=/^(AS|AC)$/i.test(o.tipo)||itens.length>0;
+            if(!ehAcc)continue;achou++;
+            const lista=[...new Set(itens.filter(x=>x!=='ACESSORIO'))];
+            if(opcoes.simular){R.os_anexadas.push(e.cliente+' → OS '+o.numero+' '+o.tipo+' ('+lista.join(', ')+') (simulado)');continue;}
+            const resp=await pedir('pdfOS',{numero:o.numero,chassi:k(e.chassi).slice(-7),blob:b,itens:lista.length?[lista.join(' + ')]:[]},90000);
+            if((resp||[]).some(x=>/: ok/.test(x)))R.os_anexadas.push(e.cliente+' → OS '+o.numero+' '+o.tipo+' ('+lista.join(', ')+')');else R.avisos.push(e.cliente+' OS '+o.numero+': '+(resp||[]).join(' | '));
+          }
+          if(!achou)R.os_sem.push(e.cliente+' ('+e.dia+'): OS de acessórios ainda não aberta');
+        }catch(err){R.avisos.push(e.cliente+': '+err.message);}
+      }
+    }catch(err){R.ok=false;R.erro=err.message;}
+    finally{try{ponte&&ponte.w&&ponte.w.close();}catch(x){}}
+    R.segundos=Math.round((Date.now()-t0)/1000);window.__azzRoboOS=R;return R;
+  }
+  window.AzzRoboNotas={rodar,rodarOS,listarNotas,pdfTexto,pdfBlob,osDoCarro};
 })();
