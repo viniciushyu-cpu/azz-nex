@@ -317,7 +317,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Luciano OS 35529 anexadas em ~30 s cada.
   **Correção 16/12 (Bianca/Silvio/Michael ficaram sem nota)**: a conferência só procurava nota de venda com pedido já "Faturado" no banco, e o status
   só era lido no meio da rodada (as notas saíram às 16h47). Agora `azz_robo_notas_pendencias` manda **todas as vendas sem nota** (qualquer status) e o
-  programa liga pela nota que achar (chassi + cliente, correspondência única) — não depende mais do status do pedido. Nunca usar `vUPDATEOS` (alterar). Pedidos (Parte 1) ainda do jeito antigo.
+  programa liga pela nota que achar (chassi + cliente, correspondência única) — não depende mais do status do pedido.
+  **Período de busca (16/12, gerente)**: só as notas dos **últimos 2 dias** (fim de semana volta até a sexta — `inicio2dias`), venda e remessa;
+  alarga só se uma nota já ligada ainda falta na nuvem/pasta (até a data dela). Antes lia do dia 1º do mês anterior / 30 dias. Nunca usar `vUPDATEOS` (alterar). Pedidos (Parte 1) ainda do jeito antigo.
 
 ## Próximos passos combinados
 - ✅ Seminovo da troca ligado à venda: feito em 05/12 (ver "Carro da troca" no fluxo do 0 km). Falta: mostrar a troca no agendamento/tela do Levy.

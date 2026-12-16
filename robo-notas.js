@@ -13,6 +13,9 @@
   const nome=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim();
   const dataBR=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
   const LIMITE=new Date(2026,10,1);   // nunca antes de 01/11/2026
+  // 16/12 (gerente): procurar só as notas dos últimos 2 dias — o robô roda todo dia, não precisa reler o mês inteiro.
+  // Se cair no fim de semana, volta até a sexta (segunda-feira pega a nota de sexta à noite).
+  function inicio2dias(hoje){const d=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()-2);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()-1);return d;}
 
   /* ---------- ponte com o AZZ NEX (janela vendas.html do gerente) ---------- */
   let ponte=null,seq=0;const espera={};
@@ -88,7 +91,7 @@
       const hoje=new Date();
       /* 1) Nota de transferência do seminovo (REMESSA P/CONSERTO) */
       if(P.vus.length){
-        const ini=new Date(Math.max(LIMITE,hoje-30*864e5));
+        const ini=new Date(Math.max(LIMITE,inicio2dias(hoje)));
         const notas=await listarNotas(ini,hoje,'REMESSA P/CONSERTO');
         const textos={};
         for(const n of notas){try{const b=await pdfBlob(n.id);const t=await pdfTexto(b);if(!t.trim())R.avisos.push('PDF não lido: NF '+n.numero);textos[n.id]={b,t};
@@ -107,7 +110,10 @@
       }
       /* 2) Notas de venda: ligar (sem_nota), nuvem (sem_nuvem) e pasta do PC (sem_pasta) */
       if(P.sem_nota.length||P.sem_nuvem.length||P.sem_pasta.length){
-        const ini=new Date(Math.max(LIMITE,new Date(hoje.getFullYear(),hoje.getMonth()-1,1)));
+        // 2 dias; se alguma nota já ligada ainda falta na nuvem/pasta, alarga só até a data dela
+        let ini=inicio2dias(hoje);
+        [...P.sem_nuvem,...P.sem_pasta].forEach(v=>{if(v.nf_emissao){const e=new Date(v.nf_emissao);const d=new Date(e.getFullYear(),e.getMonth(),e.getDate());if(d<ini)ini=d;}});
+        ini=new Date(Math.max(LIMITE,ini));
         const notas=await listarNotas(ini,hoje,'VENDA DE VEICULOS NOVOS');
         const porNumero={};notas.forEach(n=>porNumero[n.numero]=n);
         const cache={};const pegar=async n=>cache[n.id]||(cache[n.id]=(async()=>{const b=await pdfBlob(n.id);return {b,t:await pdfTexto(b)};})());
