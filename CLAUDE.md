@@ -301,11 +301,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   digita "RKKOG53"); M3 envia o PDF para `vendas.html` por `window.open` + `postMessage` (o robô das 11h não tem pastas do PC).
   **A Conferência das 18h30 fecha o dia**: além de pedidos e notas de venda, faz **nota de transferência do seminovo (2C)** e
   **OS de acessórios (2D)** — antes não fazia.
-- **Tolerância da placa na nota de transferência (16/12)**: a NF 241875 (REMESSA, 15/12) do OROCH **QPO0H72** não foi anexada — na DANFE a placa
-  vem separada ("QPO - 0H72"/"8H72"). A Conferência 18h30 agora aceita placa com **1 caractere diferente** se o **modelo** (1ª palavra, ex. OROCH)
-  também está na nota e só 1 seminovo combina; e nunca diz "sem nota" sem listar as notas de remessa que leu.
-
-## Próximos passos combinados
+- **Placa errada na nota de transferência NÃO é aceita (16/12, gerente)**: a NF 241875 do OROCH QPO0H72 saiu com a placa errada e o gerente
+  pediu o acerto. O robô só anexa quando a placa bate (regra M2: ignora espaço/hífen e O↔0, I↔1). Não criar tolerância de dígito.
 - ✅ Seminovo da troca ligado à venda: feito em 05/12 (ver "Carro da troca" no fluxo do 0 km). Falta: mostrar a troca no agendamento/tela do Levy.
 - **WhatsApp automático (segunda, 07/12)** — gerente escolheu a opção 2: chip novo + API oficial (Cloud API) com conta
   Meta Business criada pelo próprio gerente (sem CNPJ/verificação no começo; limite 250/dia basta). Levy marca Entregue →
