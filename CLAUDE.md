@@ -303,6 +303,14 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **OS de acessórios (2D)** — antes não fazia.
 - **Placa errada na nota de transferência NÃO é aceita (16/12, gerente)**: a NF 241875 do OROCH QPO0H72 saiu com a placa errada e o gerente
   pediu o acerto. O robô só anexa quando a placa bate (regra M2: ignora espaço/hífen e O↔0, I↔1). Não criar tolerância de dígito.
+- **⚡ Robô de notas rápido (16/12, gerente: "não faz sentido demorar esse tempo todo")** — `robo-notas.js` roda **dentro da aba do Dealernet**
+  (o robô só injeta e chama `AzzRoboNotas.rodar()`): abre a tela `wwnotafiscaleletronica.aspx` num iframe escondido (filtra período/natureza,
+  pagina com `PROXIMA`), lê as DANFEs (método M1) e conversa com a janela `vendas.html?robo=1` (`robo-ponte.js`, login do gerente, só aceita
+  mensagens do Dealernet) → RPCs `azz_robo_notas_pendencias` / `azz_robo_ligar_nf` (só gerente) e envio dos PDFs (nuvem/seminovo).
+  Faz: transferência do seminovo (placa só se bater), ligar nota de venda (chassi + cliente, correspondência única), nuvem e baixa o PDF da
+  pasta para Downloads (o robô move para `AZZ NEX\Notas\<AAAA-MM>` e grava `nf_caminho`). Teste 16/12: 35 notas de remessa em **52 s**
+  (antes 30–40 min). Usado pela **Conferência 18h30** (Parte 2) a partir de 16/12. `AzzRoboNotas.rodar({simular:true})` = só lê.
+  OS de acessórios e pedidos ainda são do jeito antigo (próximo passo: levar para o programa também).
 
 ## Próximos passos combinados
 - ✅ Seminovo da troca ligado à venda: feito em 05/12 (ver "Carro da troca" no fluxo do 0 km). Falta: mostrar a troca no agendamento/tela do Levy.
