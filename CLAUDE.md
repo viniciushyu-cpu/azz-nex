@@ -178,6 +178,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **✅ Acessórios instalados**, faz/libera a preparação e finaliza a entrega. No banco `azz_ent_acess_ok`, `azz_ent_acessorio` (instalar),
   `azz_ent_prep/foto/foto_remover/pronto/pendencia/limpeza_ok`, `azz_ent_entrega_rapida` e a política de foto de entrega aceitam `aprendiz`.
   Só o gerente: "Entregar sem foto e sem WhatsApp" e as configurações (mensagem, espaço entre entregas).
+  **No celular (≤ 700 px, 16/12 — o Allan trabalha pelo telefone)**: o quadro vira **abas** Preparação · Agendado · Pronto (uma coluna por vez,
+  com o número de carros) e a ficha abre em **tela cheia**.
   **Alex, Levy, Cíntia e vendedores continuam com as telas de antes** (o gerente vai perguntar a cada um depois).
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)

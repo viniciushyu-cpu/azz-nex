@@ -258,9 +258,11 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  }
  function quadroGer(){
   const c=colunasGer();
-  const col=(cls,tit,sub,l,vazio)=>`<section class="gCol ${cls}"><h2>${tit}<span>${l.length}</span></h2><p>${sub}</p>${l.map(cardGer).join('')||`<p class="gVazio">${vazio}</p>`}</section>`;
+  const atv=tela.col||(c.prep.length?'prep':c.ag.length?'ag':'ok');
+  const col=(cls,tit,sub,l,vazio)=>`<section class="gCol ${cls} ${atv===cls?'ativo':''}"><h2>${tit}<span>${l.length}</span></h2><p>${sub}</p>${l.map(cardGer).join('')||`<p class="gVazio">${vazio}</p>`}</section>`;
   return `<div class="gTopo"><div class="gBts">${`<button class="gBt azul" data-a="agendar">＋ Agendar entrega</button>`}<button class="gBt" data-a="entregues">✅ Entregues · foto e avaliação</button><button class="gBt" data-a="bloquear">🔒 Bloquear horários</button></div>
    <div class="gAlertas">${alertas().replace(/entAlerta/g,'gAlerta')}</div></div>
+   <div class="gTabs">${[['prep','Preparação',c.prep.length],['ag','Agendado',c.ag.length],['ok','Pronto',c.ok.length]].map(([k,n,q])=>`<button type="button" class="${k} ${atv===k?'on':''}" data-a="gColuna" data-v="${k}">${n} <b>${q}</b></button>`).join('')}</div>
    <div class="gCols">
     ${col('prep','1 · Preparação agora','Entregas de hoje e do próximo dia útil: o carro tem que ficar pronto',c.prep,'Nada urgente. 👍')}
     ${col('ag','2 · Agendado','Próximos dias: acessórios e preparação ainda pela frente',c.ag,'Nenhuma entrega nos próximos dias.')}
@@ -497,8 +499,9 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    return;}
   if(a==='entFiltro'){tela.filtro=b.dataset.f;return desenhar();}
   if(a==='bloquear'){if(window.azzBloqueios)azzBloqueios.abrir();return;}
-  if(a==='carro'){tela=ehQuadro()?{nome:'lista',id:b.dataset.id}:{nome:'carro',id:b.dataset.id};return desenhar();}
-  if(a==='fichaFechar'){tela={nome:'lista'};return desenhar();}
+  if(a==='carro'){tela=ehQuadro()?{nome:'lista',id:b.dataset.id,col:tela.col}:{nome:'carro',id:b.dataset.id};return desenhar();}
+  if(a==='fichaFechar'){tela={nome:'lista',col:tela.col};return desenhar();}
+  if(a==='gColuna'){tela={nome:'lista',col:b.dataset.v};return desenhar();}
   if(a==='agendar'){novoAg();tela={nome:'agendar'};return desenhar();}
   if(a==='espaco'){await agir(()=>rpc('azz_ent_espaco',{p_min:Number(b.dataset.v)}),'Espaço da agenda: '+(b.dataset.v==='60'?'1h':'1h30'));return;}
   // agendamento
@@ -752,6 +755,24 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  .gTopo{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:0 0 12px}
  .gBts{display:flex;flex-wrap:wrap;gap:8px}.gBt{border:1px solid #c9d3e3!important;background:#fff!important;color:#17263d!important;border-radius:10px;padding:9px 13px;font-weight:800;font-size:13.5px;cursor:pointer}.gBt.azul{background:#2e5be8!important;border-color:#2e5be8!important;color:#fff!important}
  .gAlertas{display:flex;flex-wrap:wrap;gap:6px}.gAlerta{border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;margin:0!important}.gAlerta.vermelho{background:#fde2e2;color:#991b1b}.gAlerta.amarelo{background:#fef3c7;color:#92400e}.gAlerta.verde{background:#dcfce7;color:#166534}
+ .gTabs{display:none}
+ @media(max-width:700px){
+  .gTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px;position:sticky;top:0;z-index:2;background:#f3f6fb;padding:4px 0}
+  .gTabs button{border:2px solid #d6dfeb!important;background:#fff!important;color:#16243a!important;border-radius:12px;padding:10px 4px;font-weight:800;font-size:13.5px;cursor:pointer}
+  .gTabs button b{display:inline-block;min-width:20px;border-radius:999px;color:#fff;padding:0 6px;margin-left:2px}
+  .gTabs .prep b{background:#ea580c}.gTabs .ag b{background:#2563eb}.gTabs .ok b{background:#16a34a}
+  .gTabs .prep.on{border-color:#ea580c!important;background:#fff7ed!important}.gTabs .ag.on{border-color:#2563eb!important;background:#eef4ff!important}.gTabs .ok.on{border-color:#16a34a!important;background:#f0fdf4!important}
+  .gCols .gCol:not(.ativo){display:none}
+  .gCol h2,.gCol>p{display:none!important}
+  .gCard{padding:12px 13px}.gNome{font-size:15px}.gSub{font-size:13px}
+  .gBts{display:grid;grid-template-columns:1fr 1fr 1fr;width:100%}.gBt{padding:10px 6px;font-size:12.5px}
+  .gFundo{padding:0!important;position:fixed!important;z-index:50!important}
+  .gFicha{width:100%!important;height:100%!important;max-height:none!important;border-radius:0!important}
+  .fDados{grid-template-columns:1fr!important}
+  .fPassos{font-size:10.5px}
+  .fSec .entGrande{font-size:17px;padding:15px}
+  .entCheck{min-height:46px}
+ }
  .gCols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
  @media(max-width:900px){.gCols{grid-template-columns:1fr}}
  .gCol{border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;border:1px solid}
