@@ -311,6 +311,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   pasta para Downloads (o robô move para `AZZ NEX\Notas\<AAAA-MM>` e grava `nf_caminho`). Teste 16/12: 35 notas de remessa em **52 s**
   (antes 30–40 min). Usado pela **Conferência 18h30** (Parte 2) a partir de 16/12. `AzzRoboNotas.rodar({simular:true})` = só lê.
   OS de acessórios e pedidos ainda são do jeito antigo (próximo passo: levar para o programa também).
+  **OS pelo jeito rápido — mapeado em 16/12 (falta o PDF)**: iframe `/sel_veiculo.aspx` → `vVEICULO_CHASSI`=7 últimos + `IMGCONSULTAR` → linha com o
+  cliente certo dá o código do veículo (coluna 2; o mesmo final de chassi pode ter outro carro, ex. Localiza). iframe `/wp_oficinaconsulta.aspx` →
+  `vVEICULO_CODIGO` + `IMAGE1` → grade com O.S./Nro/Tipo OS/Status/Cliente (ex. Sandra: OS 35542 AS, 35540 R1). Botões por linha: `vDISPLAYOS_000n`
+  (consultar), `vBMPIMPOS_000n` → `wp_osimpressao.aspx?UPD,<O.S.>` (radio `vTIPOIMPRESSAO`=N já marcado) → `IMGCONFIRMA` gera o PDF, mas
+  **onde o PDF aparece ainda não foi achado** (a página recarrega; não ficou frame PublicTempStorage no iframe). Nunca usar `vUPDATEOS` (alterar).
 
 ## Próximos passos combinados
 - ✅ Seminovo da troca ligado à venda: feito em 05/12 (ver "Carro da troca" no fluxo do 0 km). Falta: mostrar a troca no agendamento/tela do Levy.
