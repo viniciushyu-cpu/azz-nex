@@ -67,5 +67,6 @@ tem entregas.js 'const ehQuadro=' 'Allan usa o quadro + ficha do gerente em Entr
 tem entregas.js 'function abrirAgendados' 'Botão 📋 Agendados (lista por dia e hora)'
 tem entregas.js 'function faixaAtrasadas' 'Faixa vermelha de entrega que passou do horário (com Reagendar)'
 tem entregas.js 'data-ag-sem' 'Agendados em tela cheia com abas por semana'
+tem vendas.html 'data-nfop="zap"' 'Nota fiscal: 📤 Enviar no WhatsApp'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }

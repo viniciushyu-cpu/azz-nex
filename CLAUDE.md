@@ -233,6 +233,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Notas fiscais: PDF na pasta do PC `AZZ NEX\Notas\AAAA-MM\` **e** na nuvem (bucket `azz-nex-vendas-notas`,
   caminho `AAAA/MM/NF-<n>.pdf`, coluna `vendas.nf_storage`) para abrir no celular.
 
+- **📤 Enviar nota no WhatsApp (16/12, gerente)**: no menu do 📄 da nota (Ver · Imprimir · Salvar no computador) → **📤 Enviar no WhatsApp**:
+  abre o compartilhar do aparelho com o **PDF** (iPhone/celular e Chrome do Windows) → escolhe WhatsApp → grupo da loja ou vendedor, sem salvar.
+  Onde o navegador não compartilha arquivo, abre o WhatsApp com o **link da nota (vale 7 dias)** para escolher a conversa. A nota é baixada ao abrir o menu.
 - **🚦 Em trânsito (10/12, pedido do gerente)**: carro da venda que está **em trânsito no Dealernet** (Veículo › Estoque › Estoque,
   Filtro `%` + 7 últimos do chassi, ex. `%J794211`; resumo embaixo "Trânsito 1") ganha o sinal 🚦 (piscando) na coluna **Nota** da
   planilha (gerente e vendedor) e "🚦 Em trânsito desde dd/mm" no acompanhamento do vendedor. Colunas `vendas.transito_em` /
