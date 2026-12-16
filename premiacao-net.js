@@ -22,7 +22,7 @@
    const carros=r.vendas.length,seguros=r.vendas.filter(v=>v.seguro_em).length;
    const fx=(FAIXAS||[]).filter(f=>carros>=f.carros&&seguros>=f.seguros).sort((a,b)=>b.premio-a.premio)[0];
    const emp=r.vendas.reduce((t,v)=>t+(EMPLAC[Math.round(+v.valor_emplacamento||0)]||0),0);
-   const troca=r.vendas.filter(v=>trocaOk(v.vu_troca)).length*200;
+   const troca=r.vendas.filter(v=>(window.temTroca?temTroca(v):trocaOk(v.vu_troca))).length*200;
    const egvn=r.vendas.filter(v=>v.egvn_em).length*150;
    const obj=fx?+fx.premio:0;
    return {...r,carros,seguros,emp,obj,troca,egvn,total:emp+obj+troca+egvn};
@@ -45,7 +45,7 @@
   const tot=k=>rows.reduce((t,r)=>t+r[k],0);
   return `<table class="netTab"><thead><tr><th class="l">Vendedor</th><th>Carros</th><th>Seguros</th><th>1 - EMPLACAMENTO</th><th>2 - PRÊMIO OBJETIVO</th><th>4 - VU/TROCA</th><th>6 - E-GVN</th><th class="t">TOTAL</th></tr></thead><tbody>
    ${rows.map(r=>`<tr ${comDetalhe?`data-netv="${esc(r.nome)}" class="clic ${aberto===r.nome?'on':''}"`:''}><td class="l"><b>${esc(r.nome)}</b>${comDetalhe?` <small>${aberto===r.nome?'▲':'▼'}</small>`:''}</td><td>${r.carros}</td><td>${r.seguros}</td><td>${reais(r.emp)}</td><td>${reais(r.obj)}</td><td>${reais(r.troca)}</td><td>${reais(r.egvn)}</td><td class="t">${reais(r.total)}</td></tr>
-    ${comDetalhe&&aberto===r.nome?`<tr class="det"><td colspan="8">${r.vendas.length?r.vendas.map(v=>`<div class="netV"><span><b>${esc(v.cliente||'')}</b> · ${esc(v.modelo||'')} · pedido ${esc(v.pedido||'')} · ${v.nf_numero?'NF '+esc(v.nf_numero)+' '+esc(String(v.nf_emissao||'').slice(8,10)+'/'+String(v.nf_emissao||'').slice(5,7)):'REFAT'}${trocaOk(v.vu_troca)?' · 🔁 troca':''}${EMPLAC[Math.round(+v.valor_emplacamento||0)]?' · 🪪 emplac. '+(+v.valor_emplacamento).toLocaleString('pt-BR'):''}</span>
+    ${comDetalhe&&aberto===r.nome?`<tr class="det"><td colspan="8">${r.vendas.length?r.vendas.map(v=>`<div class="netV"><span><b>${esc(v.cliente||'')}</b> · ${esc(v.modelo||'')} · pedido ${esc(v.pedido||'')} · ${v.nf_numero?'NF '+esc(v.nf_numero)+' '+esc(String(v.nf_emissao||'').slice(8,10)+'/'+String(v.nf_emissao||'').slice(5,7)):'REFAT'}${(window.temTroca?temTroca(v):trocaOk(v.vu_troca))?' · 🔁 troca':''}${EMPLAC[Math.round(+v.valor_emplacamento||0)]?' · 🪪 emplac. '+(+v.valor_emplacamento).toLocaleString('pt-BR'):''}</span>
       <span><button class="pmBt ${v.seguro_em?'on':''}" data-netm="seguro" data-id="${v.id}">${v.seguro_em?'✅':'☐'} Seguro</button> <button class="pmBt ${v.egvn_em?'on':''}" data-netm="egvn" data-id="${v.id}">${v.egvn_em?'✅':'☐'} E-GVN</button></span></div>`).join(''):'<p class="sub">Nenhuma venda faturada no mês.</p>'}</td></tr>`:''}`).join('')}
    </tbody><tfoot><tr><td class="l">TOTAL</td><td>${tot('carros')}</td><td>${tot('seguros')}</td><td>${reais(tot('emp'))}</td><td>${reais(tot('obj'))}</td><td>${reais(tot('troca'))}</td><td>${reais(tot('egvn'))}</td><td class="t">${reais(tot('total'))}</td></tr></tfoot></table>`;
  }

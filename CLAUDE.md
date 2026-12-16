@@ -240,6 +240,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   abre o compartilhar do aparelho com o **PDF** (iPhone/celular) → escolhe WhatsApp → grupo da loja ou vendedor, sem salvar.
   **No computador (16/12)** o compartilhar do Windows não mostra o WhatsApp → abre o **WhatsApp Web** com a mensagem + **link da nota (vale 7 dias)**
   para escolher o grupo/vendedor. No celular vai o PDF pelo compartilhar. A nota é baixada ao abrir o menu.
+- **Carro na troca conta pelo Dealernet também (16/12, gerente: "11 carros na troca e só marca 8")**: a coluna "VU troca / pagamento" às vezes
+  tem FINANCIADO num carro que **tem troca** (troca + financiamento: Elinaldo, Ana Karla). `temTroca(v)` em vendas.html = placa na coluna **ou**
+  `dealernet_pedidos.vu_placa` do pedido. Usado no Placar, gráficos, 💰 Minha premiação (troca ×R$ 200) e Premiação Net Azzurra.
 - **🚦 Em trânsito (10/12, pedido do gerente)**: carro da venda que está **em trânsito no Dealernet** (Veículo › Estoque › Estoque,
   Filtro `%` + 7 últimos do chassi, ex. `%J794211`; resumo embaixo "Trânsito 1") ganha o sinal 🚦 (piscando) na coluna **Nota** da
   planilha (gerente e vendedor) e "🚦 Em trânsito desde dd/mm" no acompanhamento do vendedor. Colunas `vendas.transito_em` /

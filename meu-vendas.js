@@ -18,7 +18,7 @@
   const carros=fat.length,seguros=fat.filter(v=>v.seguro_em).length;
   const fx=(FAIXAS||[]).filter(f=>carros>=f.carros&&seguros>=f.seguros).sort((a,b)=>b.premio-a.premio)[0];
   const prox=(FAIXAS||[]).filter(f=>+f.premio>(fx?+fx.premio:0)).sort((a,b)=>a.premio-b.premio)[0];
-  const egvn=fat.filter(v=>v.egvn_em).length,troca=fat.filter(v=>trocaOk(v.vu_troca)).length;
+  const egvn=fat.filter(v=>v.egvn_em).length,troca=fat.filter(v=>(window.temTroca?temTroca(v):trocaOk(v.vu_troca))).length;
   const emp=fat.reduce((t,v)=>t+(EMPLAC[Math.round(+v.valor_emplacamento||0)]||0),0);
   const total=(fx?+fx.premio:0)+egvn*150+troca*200+emp;
   return {fat,pend,carros,seguros,fx,prox,egvn,troca,emp,total};
@@ -49,7 +49,7 @@
   const linha=(v,fat)=>`<tr><td><b>${esc(tit(v.cliente))}</b><br><small>${esc(tit(v.modelo))} · pedido ${esc(v.pedido||'')}${fat?(v.nf_emissao?' · NF '+esc(String(v.nf_emissao).slice(8,10)+'/'+String(v.nf_emissao).slice(5,7)):' · REFAT'):' · aguardando faturar'}</small></td>
    <td><button class="pmBt ${v.seguro_em?'on':''}" data-pm="seguro" data-id="${v.id}">${v.seguro_em?'✅':'☐'} Seguro</button></td>
    <td><button class="pmBt ${v.egvn_em?'on':''}" data-pm="egvn" data-id="${v.id}">${v.egvn_em?'✅':'☐'} EGVN</button></td>
-   <td class="num">${trocaOk(v.vu_troca)?'🔁 '+brl(200):''}</td><td class="num">${EMPLAC[Math.round(+v.valor_emplacamento||0)]?'🪪 '+brl(EMPLAC[Math.round(+v.valor_emplacamento||0)]):''}</td></tr>`;
+   <td class="num">${(window.temTroca?temTroca(v):trocaOk(v.vu_troca))?'🔁 '+brl(200):''}</td><td class="num">${EMPLAC[Math.round(+v.valor_emplacamento||0)]?'🪪 '+brl(EMPLAC[Math.round(+v.valor_emplacamento||0)]):''}</td></tr>`;
   return `<div class="vhPainel pmPainel"><h3>💰 Minha premiação · ${esc(labelMonth(month))} <small>(conta a venda faturada no mês, pela data da nota)</small></h3>
    <div class="pmResumo"><div><b>${p.carros}</b><small>carros faturados</small></div><div><b>${p.seguros}</b><small>seguros</small></div><div><b>${p.fx?brl(p.fx.premio):'—'}</b><small>prêmio objetivo</small></div><div><b>${brl(p.egvn*150)}</b><small>E-GVN (${p.egvn})</small></div><div><b>${brl(p.troca*200)}</b><small>troca (${p.troca})</small></div><div><b>${brl(p.emp)}</b><small>emplacamento</small></div><div class="pmTotal"><b>${brl(p.total)}</b><small>total do mês</small></div></div>
    ${p.prox?`<p class="pmProx">🎯 Próxima faixa: <b>${p.prox.carros} carros + ${p.prox.seguros} seguro${p.prox.seguros>1?'s':''} = ${brl(p.prox.premio)}</b>${falta?` — falta${falta.includes(' e ')||/s$/.test(falta)?'m':''} ${falta}`:''}</p>`:p.fx?'<p class="pmProx">🏆 Você está na faixa máxima!</p>':''}
