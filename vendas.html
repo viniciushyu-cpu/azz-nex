@@ -249,7 +249,7 @@ nav.sistemas a.txt{width:auto;padding:4px 12px;font-weight:800;font-size:14px;co
   <!-- PLACAR PARCIAL -->
   <section class="view" id="v-parcial">
     <div class="head">
-      <div><h1>Placar Parcial</h1><p class="sub">Comparação com o mês anterior até o mesmo dia, pela data da venda.</p></div>
+      <div><h1>Placar Parcial</h1><p class="sub">Comparação com o mês anterior até o mesmo dia, pela data da venda (carros na troca: pela data da nota — faturados no mês).</p></div>
       <div class="controls no-print">
         <label>Comparar até o dia <input type="number" id="cutDay" min="1" max="31" step="1"></label>
         <button class="btn primary" id="pngParcial">Baixar imagem</button>
@@ -498,7 +498,7 @@ function renderRates(){
     series:[{name:"Carro na troca",short:"troca",color:"var(--s2)",values:ms.map(k=>pct(DATA.meses[k].troca,DATA.meses[k].vendidos))},
             {name:"Emplacamento",short:"emplac.",color:"var(--s3)",values:ms.map(k=>pct(DATA.meses[k].emplacados,DATA.meses[k].vendidos))}]});
 }
-function cumulative(m,cut){ const arr=Array.from({length:cut},()=>[0,0,0]); for(const v of DATA.vendas){ if(!v.data||!v.data.startsWith(m+"-"))continue; const d=+v.data.slice(8)-1; if(d>=cut)continue; arr[d][0]++; arr[d][1]+=v.emplacado?1:0; arr[d][2]+=v.troca?1:0; } for(let i=1;i<cut;i++) for(let j=0;j<3;j++) arr[i][j]+=arr[i-1][j]; return arr; }
+function cumulative(m,cut){ const arr=Array.from({length:cut},()=>[0,0,0]); for(const v of DATA.vendas){ if(v.troca&&v.fatData&&v.fatData.startsWith(m+"-")){ const t=+v.fatData.slice(8)-1; if(t<cut) arr[t][2]++; } if(!v.data||!v.data.startsWith(m+"-"))continue; const d=+v.data.slice(8)-1; if(d>=cut)continue; arr[d][0]++; arr[d][1]+=v.emplacado?1:0; } for(let i=1;i<cut;i++) for(let j=0;j<3;j++) arr[i][j]+=arr[i-1][j]; return arr; }
 function hasDated(m){ return DATA.vendas.some(v=>v.data&&v.data.startsWith(m+"-")); }
 function renderPace(){
   const n=daysIn(month), lastDay=(lastDate&&lastDate.startsWith(month))?+lastDate.slice(8):n;
@@ -522,7 +522,7 @@ function renderParcial(){
   const day=Math.max(1,Math.min(n,+cutIn.value||n));
   const pm=prevMonth(month), cur=cumulative(month,day), prev=hasDated(pm)?cumulative(pm,day):null;
   const c=cur.at(-1), p=prev?.at(-1);
-  const names=["Vendas","Emplacamentos","Carros na troca"], colors=["var(--s1)","var(--s3)","var(--s2)"];
+  const names=["Vendas","Emplacamentos","Carros na troca (faturados)"], colors=["var(--s1)","var(--s3)","var(--s2)"];
   const tips=["Acompanhe as propostas em aberto com a equipe.","Confira os emplacamentos em andamento.","Reforce a oferta de avaliação de usados nas negociações."];
   let html=`<h2>O que melhorar · até o dia ${day}</h2>`;
   if(!p) html+=`<p>Sem dados de ${MES_LONGO[+pm.slice(5)-1]} para comparar.</p>`;
@@ -714,6 +714,10 @@ function trocaOk(t){ t=String(t||"").toUpperCase().trim(); if(!t||/^(0([.,]0+)?|
 let DN_TROCA=new Set();
 function temTroca(v){ return trocaOk(v&&v.vu_troca)||(!!v&&!!v.pedido&&DN_TROCA.has(String(v.pedido))); }
 window.temTroca=temTroca;
+// 16/12 (gerente): no Placar Parcial "Carros na troca" conta a troca dos carros FATURADOS no mês, pela data da nota
+// (venda de novembro faturada em dezembro conta em dezembro). REFAT sem nota: data da venda se for do mês da competência, senão dia 1.
+function dataFat(v){ if(!v||!(v.situacao==="FAT"||v.situacao==="REFAT")) return ""; if(v.nf_emissao){ try{ return new Date(v.nf_emissao).toLocaleDateString("sv-SE",{timeZone:"America/Sao_Paulo"}); }catch(e){ return String(v.nf_emissao).slice(0,10); } }
+  if(v.situacao==="REFAT"&&v.competencia){ return (v.data_venda||"").startsWith(v.competencia)?v.data_venda:v.competencia+"-01"; } return ""; }
 function buildData(){
   const meses={};
   const anoAtual=new Date().getFullYear();
@@ -730,7 +734,7 @@ function buildData(){
   }
   for(const k in rk){ meses[k.split("|")[0]].ranking.push(rk[k]); }
   for(const m of Object.values(meses)) m.ranking.sort((a,b)=>b.vendas-a.vendas||b.faturados-a.faturados);
-  DATA={geradoEm:new Date().toISOString(),meses,vendas:VENDAS.map(v=>({mes:v.competencia,data:v.data_venda||"",vendedor:v.vendedor||"",faturado:v.situacao==="FAT"||v.situacao==="REFAT",troca:temTroca(v),emplacado:+v.valor_emplacamento>0,bonus:v.bonus_status||"",valorNum:v.valor?+v.valor:null}))};
+  DATA={geradoEm:new Date().toISOString(),meses,vendas:VENDAS.map(v=>({mes:v.competencia,data:v.data_venda||"",vendedor:v.vendedor||"",faturado:v.situacao==="FAT"||v.situacao==="REFAT",troca:temTroca(v),fatData:dataFat(v),emplacado:+v.valor_emplacamento>0,bonus:v.bonus_status||"",valorNum:v.valor?+v.valor:null}))};
 }
 let CANCELADAS=[];
 async function loadAll(){

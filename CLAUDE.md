@@ -243,6 +243,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Carro na troca conta pelo Dealernet também (16/12, gerente: "11 carros na troca e só marca 8")**: a coluna "VU troca / pagamento" às vezes
   tem FINANCIADO num carro que **tem troca** (troca + financiamento: Elinaldo, Ana Karla). `temTroca(v)` em vendas.html = placa na coluna **ou**
   `dealernet_pedidos.vu_placa` do pedido. Usado no Placar, gráficos, 💰 Minha premiação (troca ×R$ 200) e Premiação Net Azzurra.
+  **Placar Parcial (16/12)**: "Carros na troca" conta a troca dos carros **faturados no mês pela data da nota** (venda de novembro faturada em dezembro conta em dezembro; `dataFat`). Vendas e emplacamentos seguem pela data da venda.
 - **🚦 Em trânsito (10/12, pedido do gerente)**: carro da venda que está **em trânsito no Dealernet** (Veículo › Estoque › Estoque,
   Filtro `%` + 7 últimos do chassi, ex. `%J794211`; resumo embaixo "Trânsito 1") ganha o sinal 🚦 (piscando) na coluna **Nota** da
   planilha (gerente e vendedor) e "🚦 Em trânsito desde dd/mm" no acompanhamento do vendedor. Colunas `vendas.transito_em` /
