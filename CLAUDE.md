@@ -257,6 +257,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Correção 15/12**: o robô das 11h **não tem o conector Supabase** e terminava em 1 min sem consultar o banco (OS e notas ficaram de 11/12 a
   15/12 sem anexar). O prompt agora obriga usar o **SQL Editor no Chrome**, proíbe "nada a fazer" sem rodar as listas A–B4 e o resumo
   traz quantas linhas cada lista trouxe.
+- **Rodada curta das 11h (16/12, gerente: "47 min para 1 nota, não é normal")**: a demora vinha de procurar de novo, toda vez, os 9 carros
+  agendados (mesmo os que já tinham OS), 17 carros de trânsito (inclusive de outubro/novembro) e 13 pedidos um por um, tudo pelo SQL Editor.
+  Agora o 1º passo é **uma consulta só**: `azz_robo11_listas()` → A_novos (pedidos nunca lidos), A_status (lido de uma vez na grade),
+  A_faltando (cor/modelo da troca, no máx. 1×/dia), A2 (trânsito só vendas dos últimos 30 dias e não conferidas hoje), B, B2 e **B4 = só agendados
+  SEM nenhuma OS anexada** (a OS continua na rodada das 11h — é o principal). Nota de transferência do seminovo ficou só na Conferência das 18h30.
 - Só trabalha com pedidos que estão na planilha, competência a partir de 2026-11.
 - **Dealernet é só leitura.** Nunca digita senha: se pedir login, para e avisa.
 - Liga nota à venda só com correspondência única (chassi + cliente). Nunca chuta.
