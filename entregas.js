@@ -681,26 +681,115 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   }
   alertasTopo();arrumarTopo();setTimeout(arrumarTopo,0);
  }
+ /* 16/12 (gerente, desenho no papel): 📋 Agendados em TELA CHEIA — uma linha por dia, cartões lado a lado, abas por semana.
+    Entregue = cartão verde com foto / mensagem / avaliação; passou do horário = vermelho com Reagendar. Atualiza sozinho a cada 1 min. */
+ let agSemana=null,agDados=null,agTimer=null;
+ function agAtrasada(e){ // não entregue e passou mais de 30 min do horário
+  if(!['agendada','pendencia','pronto'].includes(e.etapa))return false;const h=hojeISO();if(e.dia<h)return true;if(e.dia>h)return false;
+  const t=new Date(Date.now()-30*60000);return String(e.hora||'').slice(0,5)<String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+ }
+ const agSeg=d=>{const [a,m,dd]=d.split('-').map(Number);const x=new Date(a,m-1,dd);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
+ const agMais=(d,n)=>{const [a,m,dd]=d.split('-').map(Number);const x=new Date(a,m-1,dd+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
+ const agDM=d=>d.slice(8,10)+'/'+d.slice(5,7);
+ async function agCarregar(){
+  const desde=agMais(agSeg(hojeISO()),-56);
+  try{agDados=await chamar('/rest/v1/azz_entregas?select=id,dia,hora,cliente,modelo,chassi,vendedor,pedido,etapa,emplacamento,acessorios,pendencia,prep_ok_em,acess_ok_em,entregue_em,foto_momento,foto_enviada_em,agradecimento_em&etapa=neq.cancelada&dia=gte.'+desde+'&order=dia.asc,hora.asc')||[];}catch(e){if(!agDados)agDados=[];}
+  agDesenhar();
+ }
+ function agCartao(e){
+  const ok=(v,t)=>`<div class="agLin ${v?'sim':'nao'}">${v?'✓':'⏳'} ${t}</div>`;
+  const topo=`<div class="agTopo"><b class="agHora">${esc(String(e.hora||'').slice(0,5))}</b>${e.pedido?`<span>Pedido ${esc(e.pedido)}</span>`:''}</div>
+   <div class="agNome">${esc(e.cliente||'')}</div><div class="agInfo">Vend. <b>${esc(e.vendedor||'—')}</b></div><div class="agInfo">${esc(e.modelo||'')} · ${esc(e.chassi||'')}</div>`;
+  if(e.etapa==='entregue'){
+   const hEnt=e.entregue_em?new Date(e.entregue_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+   return `<div class="agCard ent" data-ag-ent="${esc(e.id)}"><div class="agSelo">✅ ENTREGUE${hEnt?' · '+hEnt:''}</div>${topo}
+    <div class="agRodape">${ok(!!e.foto_enviada_em,'Foto enviada')}${ok(!!e.agradecimento_em,'Mensagem')}${ok(!!e.agradecimento_em,'Avaliação enviada')}</div></div>`;}
+  const temAcc=(e.acessorios||[]).length,atr=agAtrasada(e),lib=e.etapa==='pronto';
+  return `<div class="agCard ${atr?'atr':lib?'lib':''}" data-ag-id="${esc(e.id)}">${atr?'<div class="agSelo">⚠ PASSOU DO HORÁRIO</div>':lib?'<div class="agSelo">✅ LIBERADO P/ ENTREGA</div>':''}${topo}
+   <div class="agRodape duas">${ok(!!e.prep_ok_em,'Preparação')}${temAcc?ok(!!e.acess_ok_em,'Acessórios'):'<div class="agLin sim">— Sem acessório</div>'}</div>
+   ${e.etapa==='pendencia'?`<div class="agPend">Pendência: ${esc(e.pendencia||'')}</div>`:''}
+   ${atr&&podeAgendar()?`<button type="button" class="agReag" data-ag-reag="${esc(e.id)}">🕐 Reagendar</button>`:''}</div>`;
+ }
+ function agDesenhar(){
+  const ov=document.getElementById('azzAgendadosOv');if(!ov)return;
+  const L=agDados||[],h=hojeISO(),am=agMais(h,1),semHoje=agSeg(h);
+  const semanas=[...new Set([semHoje,...L.map(e=>agSeg(e.dia))])].sort();
+  if(!agSemana||!semanas.includes(agSemana))agSemana=semHoje;
+  const SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+  const tabs=semanas.map(w=>{const n=L.filter(e=>agSeg(e.dia)===w).length;const atr=L.filter(e=>agSeg(e.dia)===w&&agAtrasada(e)).length;
+   return `<button type="button" class="agTab ${w===agSemana?'on':''}" data-ag-sem="${w}">${w===semHoje?'Esta semana · ':''}${agDM(w)} – ${agDM(agMais(w,4))}<small>${n} carro${n===1?'':'s'}${atr?` · <b style="color:#dc2626">${atr} atrasada${atr>1?'s':''}</b>`:''}</small></button>`;}).join('');
+  const dias=[...new Set([...L.filter(e=>agSeg(e.dia)===agSemana).map(e=>e.dia),...(agSemana===semHoje?[h]:[])])].sort();
+  const linhas=dias.map(d=>{const C=L.filter(e=>e.dia===d);const [a,m,dd]=d.split('-').map(Number);const nome=SEM[new Date(a,m-1,dd).getDay()];
+   const ent=C.filter(e=>e.etapa==='entregue').length;
+   return `<section class="agDia ${d===h?'hoje':d<h?'passado':''}"><h3>${d===h?'HOJE · ':d===am?'AMANHÃ · ':''}${nome} ${agDM(d)} <small>${C.length} carro${C.length===1?'':'s'}${ent?' · '+ent+' entregue'+(ent>1?'s':''):''}</small></h3>
+    <div class="agGrade">${C.map(agCartao).join('')||'<p class="agVazio">Nenhuma entrega neste dia.</p>'}</div></section>`;}).join('');
+  const atrasadas=L.filter(agAtrasada);
+  ov.querySelector('.agCorpo').innerHTML=`${atrasadas.length?`<div class="agAlerta">🚨 ${atrasadas.length>1?atrasadas.length+' entregas passaram do horário e não foram dadas como entregues':'1 entrega passou do horário e não foi dada como entregue'}: ${atrasadas.map(e=>esc(e.cliente)+' ('+agDM(e.dia)+' '+esc(String(e.hora||'').slice(0,5))+')').join(', ')}. O cliente faltou ou trocou o dia? Toque em 🕐 Reagendar no cartão.</div>`:''}
+   <div class="agTabs">${tabs}</div>${linhas||'<p class="agVazio">Nenhuma entrega nesta semana.</p>'}`;
+  ov.querySelector('.agAtual').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · atualiza sozinho';
+ }
+ async function agReagendar(id){
+  abrir();await carregar();const e=lista.find(x=>x.id===id);
+  if(!e){aviso('Não achei essa entrega para reagendar (pode já ter sido entregue ou cancelada).','erro');return;}
+  novoAg(e.id);ag.carro={modelo:e.modelo,chassi:e.chassi};tela={nome:'agendar',reagendar:true};desenhar();
+ }
  function abrirAgendados(){
   document.getElementById('azzAgendadosOv')?.remove();
-  const L=resumo.slice().sort((x,y)=>(x.dia+(x.hora||'')).localeCompare(y.dia+(y.hora||'')));
-  const h=hojeISO(),am=new Date(Date.now()-3*3600e3+864e5).toISOString().slice(0,10);
-  const SEM=['dom','seg','ter','qua','qui','sex','sáb'];
-  const diaTit=d=>{const [a,m,dd]=d.split('-').map(Number);const t=SEM[new Date(a,m-1,dd).getDay()]+' '+String(dd).padStart(2,'0')+'/'+String(m).padStart(2,'0');return (d===h?'HOJE · ':d===am?'AMANHÃ · ':'')+t;};
-  const chip=(ok,t)=>`<span style="font-size:12px;font-weight:800;border-radius:8px;padding:2px 7px;background:${ok?'#dcfce7':'#fff4d6'};color:${ok?'#166534':'#8a5a00'}">${t} ${ok?'✓':'⏳'}</span>`;
-  let html='',ult='';
-  L.forEach(e=>{if(e.dia!==ult){ult=e.dia;const n=L.filter(x=>x.dia===e.dia).length;html+=`<div style="margin:14px 2px 6px;font-weight:900;color:${e.dia<=am?'#b91c1c':'#16324f'};font-size:15px">${esc(diaTit(e.dia))} <span style="color:#6b7a90;font-weight:700">· ${n} carro${n>1?'s':''}</span></div>`;}
-   const pronto=e.etapa==='pronto',temAcc=(e.acessorios||[]).length;
-   html+=`<button type="button" data-ag-id="${esc(e.id)}" style="display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid #dfe5ee;border-left:5px solid ${pronto?'#16a34a':e.etapa==='pendencia'?'#dc2626':'#f59e0b'};border-radius:12px;padding:10px 12px;margin:0 0 8px;cursor:pointer;font:inherit;color:#16324f">
-    <b style="font-size:18px;min-width:52px">${esc(String(e.hora||'').slice(0,5))}</b>
-    <span style="flex:1;min-width:0"><b style="display:block">${esc(e.cliente||'')}</b><span style="color:#5b6b82;font-size:13px">${esc(e.modelo||'')} · ${esc(e.chassi||'')}${e.vendedor?' · '+esc(e.vendedor):''}${e.emplacamento?' · Empl. SIM':''}</span>
-    <span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${pronto?'<span style="font-size:12px;font-weight:800;border-radius:8px;padding:2px 7px;background:#16a34a;color:#fff">✅ Liberado</span>':chip(!!e.prep_ok_em,'Preparação')+(temAcc?chip(!!e.acess_ok_em,'Acessórios'):'')}${e.etapa==='pendencia'?'<span style="font-size:12px;font-weight:800;border-radius:8px;padding:2px 7px;background:#fdecec;color:#b91c1c">Pendência</span>':''}</span></span></button>`;});
+  if(!document.getElementById('agCss')){const c=document.createElement('style');c.id='agCss';c.textContent=`
+  #azzAgendadosOv{position:fixed;inset:0;background:#f4f6fa;z-index:9000;overflow:auto;font-family:inherit;color:#16324f}
+  #azzAgendadosOv .agCab{position:sticky;top:0;z-index:2;background:#0f1e36;color:#fff;display:flex;align-items:center;gap:12px;padding:12px 18px}
+  #azzAgendadosOv .agCab h2{margin:0;font-size:22px;flex:1}#azzAgendadosOv .agAtual{font-size:12px;color:#9fb2cf}
+  #azzAgendadosOv .agCab button{border:0;background:#1e3a5f;color:#fff;border-radius:10px;padding:10px 16px;font-weight:800;font-size:15px;cursor:pointer}
+  #azzAgendadosOv .agCorpo{padding:14px 18px 40px}
+  .agAlerta{background:#dc2626;color:#fff;font-weight:800;border-radius:12px;padding:12px 16px;margin:0 0 12px;animation:azzPisca 1.6s infinite}
+  .agTabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+  .agTab{flex:0 0 auto;border:2px solid #dfe5ee;background:#fff;color:#16324f;border-radius:12px;padding:8px 14px;font-weight:800;font-size:14px;cursor:pointer;text-align:left}
+  .agTab small{display:block;font-weight:600;color:#6b7a90;font-size:12px}.agTab.on{border-color:#2563eb;background:#eaf1ff}
+  .agDia{margin:14px 0 4px}.agDia h3{margin:0 0 8px;font-size:18px;text-transform:uppercase;letter-spacing:.02em}.agDia h3 small{text-transform:none;color:#6b7a90;font-weight:600;font-size:13px;margin-left:6px}
+  .agDia.hoje h3{color:#b91c1c}.agDia.passado h3{color:#6b7a90}
+  .agGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .agCard{background:#fff;border:2px solid #dfe5ee;border-radius:14px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;box-shadow:0 1px 3px rgba(15,30,54,.06)}
+  .agCard:hover{border-color:#93b4f5}.agCard.lib{border-color:#16a34a}.agCard.atr{border-color:#dc2626;background:#fff5f5}
+  .agCard.ent{background:#16a34a;border-color:#15803d;color:#fff}.agCard.ent .agInfo,.agCard.ent .agTopo span{color:#dcfce7}
+  .agSelo{font-size:12px;font-weight:900;letter-spacing:.04em;color:#16a34a}.agCard.atr .agSelo{color:#dc2626}.agCard.ent .agSelo{color:#fff;font-size:15px}
+  .agTopo{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.agHora{font-size:20px}.agTopo span{font-size:12px;color:#6b7a90;font-weight:700}
+  .agNome{font-weight:900;font-size:15px;line-height:1.2}.agInfo{font-size:13px;color:#5b6b82}
+  .agRodape{margin-top:6px;border-top:1px solid #e5eaf1;padding-top:6px;display:grid;gap:3px}.agRodape.duas{grid-template-columns:1fr 1fr}
+  .agCard.ent .agRodape{border-top-color:rgba(255,255,255,.35)}
+  .agLin{font-size:12.5px;font-weight:800}.agLin.sim{color:#15803d}.agLin.nao{color:#b45309}.agCard.ent .agLin.sim{color:#fff}.agCard.ent .agLin.nao{color:#fde68a}
+  .agPend{font-size:12px;color:#b91c1c;font-weight:700}
+  .agReag{margin-top:6px;border:0;background:#dc2626;color:#fff;border-radius:10px;padding:9px;font-weight:900;font-size:14px;cursor:pointer}
+  .agVazio{color:#6b7a90;padding:8px 2px}
+  @media(max-width:700px){#azzAgendadosOv .agAtual{display:none}#azzAgendadosOv .agCorpo{padding:10px}.agGrade{grid-template-columns:1fr 1fr;gap:8px}.agHora{font-size:17px}#azzAgendadosOv .agCab h2{font-size:18px}}
+  @media(max-width:420px){.agGrade{grid-template-columns:1fr}}`;document.head.appendChild(c);}
   const ov=document.createElement('div');ov.id='azzAgendadosOv';
-  ov.style.cssText='position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:9000;overflow:auto;padding:16px;display:flex;justify-content:center;align-items:flex-start';
-  ov.innerHTML=`<div style="background:#f4f6fa;border-radius:16px;max-width:620px;width:100%;padding:14px 14px 20px;box-shadow:0 12px 40px rgba(0,0,0,.3)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:19px;color:#16324f">📋 Carros agendados (${L.length})</b><button type="button" data-fecha style="border:0;background:#e2e8f0;color:#16324f;border-radius:10px;padding:8px 14px;font-weight:800;cursor:pointer">✕ Fechar</button></div><p style="margin:4px 2px 0;color:#6b7a90;font-size:13px">Em ordem de dia e hora · toque no carro para abrir a ficha</p>${html||'<p style="padding:20px;text-align:center;color:#6b7a90">Nenhum carro agendado.</p>'}</div>`;
-  ov.addEventListener('click',ev=>{const c=ev.target.closest('[data-ag-id]');if(c){ov.remove();abrir();tela={nome:'carro',id:c.dataset.agId};desenhar();return;}if(ev.target===ov||ev.target.closest('[data-fecha]'))ov.remove();});
-  document.body.appendChild(ov);
+  ov.innerHTML=`<div class="agCab"><h2>📋 Carros agendados</h2><span class="agAtual"></span><button type="button" data-ag-atual>↻</button><button type="button" data-fecha>✕ Fechar</button></div><div class="agCorpo"><p class="agVazio">Carregando…</p></div>`;
+  ov.addEventListener('click',ev=>{
+   const t=ev.target;
+   if(t.closest('[data-fecha]')){ov.remove();clearInterval(agTimer);document.documentElement.style.overflow='';return;}
+   if(t.closest('[data-ag-atual]'))return agCarregar();
+   const w=t.closest('[data-ag-sem]');if(w){agSemana=w.dataset.agSem;return agDesenhar();}
+   const volta=()=>{ov.hidden=true;document.addEventListener('azz-entregas-fechou',()=>{if(ov.isConnected){ov.hidden=false;document.documentElement.style.overflow='hidden';agCarregar();}},{once:true});};
+   const r=t.closest('[data-ag-reag]');if(r){volta();agReagendar(r.dataset.agReag);return;}
+   const c=t.closest('[data-ag-id]');if(c){volta();abrir();tela={nome:'carro',id:c.dataset.agId};desenhar();return;}
+   if(t.closest('[data-ag-ent]')){volta();abrir();tela={nome:'entregues',filtro:'todos'};entregues=null;desenhar();carregarEntregues();}
+  });
+  document.body.appendChild(ov);document.documentElement.style.overflow='hidden';
+  agCarregar();clearInterval(agTimer);agTimer=setInterval(()=>{if(!document.getElementById('azzAgendadosOv'))return clearInterval(agTimer);if(!document.hidden&&!ov.hidden)agCarregar();},60000);
  }
+ /* 16/12 (gerente): entrega que passou do horário sem "entregue" → faixa vermelha para toda a equipe (menos vendedores), com Reagendar. */
+ function faixaAtrasadas(){
+  const app=document.getElementById('app');if(!app||!signedIn)return;
+  let f=document.getElementById('azzFaixaAtraso');
+  const L=papelTela()==='vendedor'?[]:resumo.filter(agAtrasada);
+  if(!L.length){f?.remove();return;}
+  if(!f){f=document.createElement('div');f.id='azzFaixaAtraso';f.style.cssText='background:#dc2626;color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-weight:800;display:flex;flex-direction:column;gap:6px';
+   f.addEventListener('click',ev=>{const r=ev.target.closest('[data-fx-reag]');if(r)return agReagendar(r.dataset.fxReag);if(ev.target.closest('[data-fx-ver]'))abrirAgendados();});}
+  if(f.parentElement!==app.parentElement)app.before(f);
+  const linha=e=>`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(0,0,0,.15);border-radius:9px;padding:6px 10px"><span style="flex:1;min-width:180px">${esc(e.cliente||'')} · ${agDM(e.dia)} ${esc(String(e.hora||'').slice(0,5))} · ${esc(e.modelo||'')}</span>${podeAgendar()?`<button type="button" data-fx-reag="${esc(e.id)}" style="border:0;background:#fff;color:#b91c1c;border-radius:8px;padding:7px 12px;font-weight:900;cursor:pointer">🕐 Reagendar</button>`:''}</div>`;
+  f.innerHTML=`<div>🚨 PENDÊNCIA: ${L.length>1?L.length+' entregas passaram do horário e não foram dadas como entregues':'1 entrega passou do horário e não foi dada como entregue'}. O cliente faltou ou trocou o dia?</div>${L.map(linha).join('')}<button type="button" data-fx-ver style="align-self:flex-start;border:1px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer">📋 Ver agendados</button>`;
+ }
+ setInterval(()=>{if(signedIn&&!document.hidden){contagemEm=0;atualizarContagem();}},5*60000);
  function abrirAcessorios(){
   let ov=document.getElementById('azzAcessOv');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='azzAcessOv';
@@ -747,6 +836,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   const prepPend=resumo.filter(e=>e.etapa!=='pronto'&&(!e.prep_ok_em||e.limpeza_rever||e.etapa==='pendencia')).length;
   marca('prep',Math.max(prepPend,prep),prepPend+' carro(s) aguardando preparação'+(prep?' · '+prep+' atrasado(s)/pendência':''),prep);
   chipsEntrega();
+  faixaAtrasadas();
   marca('agenda',ag,ag+' entrega(s) hoje/amanhã ainda não liberada(s)');
   const ac=resumo.filter(e=>atrasoAcc(e)).length,acPend=resumo.filter(e=>(e.acessorios||[]).length&&!e.acess_ok_em).length;
   marca('acess',acPend,acPend+' carro(s) com acessório para instalar'+(ac?' · '+ac+' atrasado(s)':''),ac);

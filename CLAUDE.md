@@ -180,9 +180,14 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Só o gerente: "Entregar sem foto e sem WhatsApp" e as configurações (mensagem, espaço entre entregas).
   **No celular (≤ 700 px, 16/12 — o Allan trabalha pelo telefone)**: o quadro vira **abas** Preparação · Agendado · Pronto (uma coluna por vez,
   com o número de carros) e a ficha abre em **tela cheia**.
-  **📋 Agendados (16/12, gerente)**: botão na barra Entrega (gerente, Allan, secretaria) → janela com **todos os carros agendados em ordem
-  de dia e hora**, separados por dia (HOJE/AMANHÃ em vermelho), com hora, cliente, modelo·chassi·vendedor e selos Preparação/Acessórios/Liberado;
-  tocar no carro abre a ficha (`abrirAgendados` em entregas.js).
+  **📋 Agendados (16/12, gerente, desenho no papel)**: botão na barra Entrega (gerente, Allan, secretaria) → **tela cheia**: abas por **semana**
+  (seg–sex, "Esta semana" + as anteriores das últimas 8 semanas e as próximas), **uma linha por dia** (HOJE/AMANHÃ) com os **cartões lado a lado**
+  (hora · pedido · cliente · vendedor · modelo·chassi · Preparação | Acessórios). **Entregue** (Levy/gerente/Allan marcam) = cartão **verde "✅ ENTREGUE"**
+  com ✓ Foto enviada (`foto_enviada_em`) · ✓ Mensagem · ✓ Avaliação enviada (`agradecimento_em` — a mensagem já leva o link da avaliação).
+  **Passou 30 min do horário sem entregue** = cartão vermelho "⚠ PASSOU DO HORÁRIO" + **🕐 Reagendar** (cliente faltou/trocou o dia). Atualiza a cada 1 min.
+  Tocar no cartão abre a ficha; ao fechar Entregas volta para a tela de Agendados (`abrirAgendados`/`agDesenhar`/`agAtrasada`).
+  **Faixa vermelha de pendência (16/12)**: entrega atrasada aparece no topo da tela inicial de **toda a equipe (menos vendedores)** com 🕐 Reagendar
+  (quem pode agendar) e 📋 Ver agendados (`faixaAtrasadas`, confere a cada 5 min).
   **Alex, Levy, Cíntia e vendedores continuam com as telas de antes** (o gerente vai perguntar a cada um depois).
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
