@@ -56,6 +56,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   ✅ Cadastrar e receber → RPC `azz_on_demand_criar` (gerente/Allan/Alex/Levy; origem "On Demand", `azz_teste_v1_veiculos.on_demand=true`,
   `placa`, `on_demand_itens` jsonb com itens/obs/chassi completo) → abre o **Receber rápido** do carro (`AzzReceber.abrir0km`: BRES + foto do chassi).
   Depois segue o fluxo normal (complemento automático, entrega, saída). "Onde está?" acha pela placa.
+- **🖼 Galeria em toda foto (17/12, gerente)** — `galeria.js` (painel.html): em cada campo de foto que abre a câmera (`capture="environment"`:
+  recebimento, saída, entrega, preparação, NF…) aparece o botão **🖼 Galeria** que abre o mesmo campo sem a câmera (foto já tirada). Só no
+  celular/tablet (`pointer:coarse`). Campo novo de foto com `capture` já ganha o botão sozinho.
 - **Receber 0 km rápido (05/12, pedido do gerente)** — `receber-rapido.js` substitui o formulário da aba Receber:
   toca no carro da fila → BRES → 📷 foto do chassi → ✅ Sem avaria / ⚠️ Tem avaria (texto + foto) → ✅ Recebido
   (mesmo caminho: `operacional.enviarFoto` + `operacional.receber`). Seminovo cadastrado à mão: link "formulário antigo".
