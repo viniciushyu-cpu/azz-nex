@@ -57,6 +57,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **A conferência do que veio no carro é no RECEBER, junto com a foto (gerente 17/12)**: carro com origem On Demand ganha o passo
   "🚘 o que veio no carro?" (Manual, Calotas/roda de liga, Chave reserva, Tapetes: Veio/Não veio + Obs; obrigatório) → `azz_on_demand_conferir`
   grava em `on_demand_itens` (+ conferido_em/por) logo depois do `receber`.
+  **Também no Receber (17/12, gerente)**: "➕ 0 km que não está na lista · cadastrar e receber" pergunta primeiro **O que é?** —
+  📦 Galpão / outra loja (escolhe de onde veio) · 🚘 On Demand (pede a **placa**, usa `azz_on_demand_criar`) · 🛒 Compra (origem "Compra").
   Depois segue o fluxo normal (complemento automático, entrega, saída). "Onde está?" acha pela placa.
 - **🖼 Galeria em toda foto (17/12, gerente)** — `galeria.js` (painel.html): em cada campo de foto que abre a câmera (`capture="environment"`:
   recebimento, saída, entrega, preparação, NF…) aparece o botão **🖼 Galeria** que abre o mesmo campo sem a câmera (foto já tirada). Só no
