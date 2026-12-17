@@ -20,7 +20,7 @@
    if(inp.dataset.azzGal)return;
    if(inp.closest('.lvBotoes'))return;              // app do Levy já tem "Escolher da galeria"
    const lab=inp.closest('label');
-   if(lab){inp.dataset.azzGal='1';lab.appendChild(botao(inp));return;}
+   if(lab){inp.dataset.azzGal='1';if(lab.classList.contains('entFoto'))lab.appendChild(botao(inp));else lab.insertAdjacentElement('afterend',botao(inp));return;}   // quadrinho de foto da entrega: dentro; botão de foto: do lado
    if(inp.hidden||getComputedStyle(inp).display==='none')return;   // campo escondido do formulário antigo (já tem botão de galeria próprio)
    inp.dataset.azzGal='1';inp.insertAdjacentElement('afterend',botao(inp));
   });
