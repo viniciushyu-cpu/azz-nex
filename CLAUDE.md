@@ -181,7 +181,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **WhatsApp da loja no PC do Levy (08/12, diretor pediu usar o número da recepção antes da API)**: número da recepção conectado
   no PC do Levy como aparelho (WhatsApp Web/Windows, até 4 aparelhos); etiqueta "Entrega 0 km" separa esses clientes. A foto continua
   sendo tirada no **celular** (AZZ NEX); no **PC** o botão de enviar foto **copia a foto** e abre a conversa com a mensagem pronta →
-  Ctrl+V e Enter (`azzZapFotoPC`/`azzEhPC` em entregas.js; usado em entregas.js e levy.js). No celular segue o compartilhar normal.
+  Ctrl+V e Enter (`azzZapFotoPC`/`azzEhPC` em entregas.js; usado em entregas.js e levy.js).
+  **No celular (17/12, gerente: "enviar sem precisar salvar o contato")**: o botão vira **📤 Enviar no WhatsApp** → abre a conversa do cliente
+  pelo número digitado (`wa.me`, **sem salvar o contato**) com a mensagem pronta e baixa a foto para o celular → no WhatsApp: 📎 → Galeria →
+  escolhe a foto → envia. Não usa mais o "compartilhar" (que só mostrava contatos salvos). Vale no app do Levy e na ficha do gerente/Allan.
   **Allan também envia (15/12, gerente)**: no PC do Levy, Levy ou Allan mandam foto + mensagem de avaliação. Allan usa Entregas →
   ✅ Entregues · foto e avaliação (`azz_ent_agradecimento`, `azz_ent_momento_trocar` e a política de foto de entrega já feita aceitam `aprendiz`).
 - Entrega: manual, chave, explicação, fotos (checklist, momento especial, documento), nome de quem recebe,

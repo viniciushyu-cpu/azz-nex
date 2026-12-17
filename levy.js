@@ -117,7 +117,8 @@
     ${e.foto_momento?'<button class="lvExcluir" data-a="excluirFoto">🗑 Excluir esta foto</button>':''}</div>
    <div class="lvPasso ${e.agradecimento_em&&e.foto_enviada_em?'feito':''}"><h3>3. Conferir a mensagem e enviar</h3>
     <textarea class="lvInput lvMsg" data-campo="msg" rows="5">${esc(tela.msg)}</textarea>
-    <div class="lvBotoes"><button class="${e.agradecimento_em&&e.foto_enviada_em?'enviado':''}" data-a="zapFoto" ${e.foto_momento?'':'disabled'} style="flex:1">📤 ${e.agradecimento_em&&e.foto_enviada_em?'Enviado ✓ (enviar de novo)':'Enviar foto + mensagem'}</button></div>
+    <div class="lvBotoes"><button class="${e.agradecimento_em&&e.foto_enviada_em?'enviado':''}" data-a="zapFoto" ${e.foto_momento?'':'disabled'} style="flex:1">📤 ${e.agradecimento_em&&e.foto_enviada_em?'Enviado ✓ (enviar de novo)':(window.azzEhPC&&azzEhPC()?'Enviar foto + mensagem':'Enviar no WhatsApp')}</button></div>
+    ${window.azzEhPC&&azzEhPC()?'':'<p class="lvAjuda" style="margin:6px 2px 0;font-size:13px;color:#475569">Abre a conversa do cliente (sem salvar o contato) com a mensagem pronta. Lá: 📎 → Galeria → escolha a foto → enviar.</p>'}
     <p class="lvMuted">Vai <b>uma mensagem só</b>: a foto com o texto acima (agradecimento + link da avaliação).${e.foto_momento?'':' Tire a foto primeiro.'}</p></div>
    <button class="lvEntregue" data-a="entregue" ${telOk&&e.foto_momento?'':'disabled'}>✅ Carro entregue · tirar do estoque</button>
    ${telOk&&e.foto_momento?'':'<p class="lvMuted">Para finalizar: WhatsApp e foto do cliente.</p>'}`;
@@ -146,7 +147,9 @@
      <p class="lvMuted">Carros vendidos sem agendamento: ${D.sem_agenda.length}</p>
      ${lista.slice(0,40).map(x=>`<button class="lvEscolha" data-a="escolherCarro" data-vid="${x.veiculo_id}"><div class="lvCard"><div class="lvCli">${esc(x.cliente||'—')}</div><div class="lvLinha">Chassi <b>${esc(fim7(x.chassi))}</b> · ${esc(x.modelo||'')} ${esc(x.cor||'')}</div><div class="lvLinha">Vendedor ${esc(x.vendedor||'—')} · Pedido ${esc(x.pedido||'—')} · Na loja: ${x.na_loja?'<b class="sim">SIM</b>':'<b class="nao">NÃO</b>'}</div></div></button>`).join('')||'<p class="lvMuted">Nenhum carro encontrado.</p>'}`}`;
  }
- function desenhar(){
+ function prepararFoto(){try{const e=tela&&tela.id&&achar(tela.id);if(!e||!e.foto_momento||(tela.fotoBlobDe===e.foto_momento))return;const de=e.foto_momento;tela.fotoBlobDe=de;
+  (async()=>{const u=tela.fotoUrl||await urlFoto(de);const b=await (window.azzMarca||(x=>x))(await (await fetch(u)).blob());if(tela.fotoBlobDe===de)tela.fotoBlob=b;})().catch(()=>{if(tela.fotoBlobDe===de)tela.fotoBlobDe=null;});}catch{}}
+ function desenhar(){setTimeout(prepararFoto,50);
   const box=document.getElementById('levyApp');if(!box)return;
   const t=tela.nome;
   box.innerHTML=(aviso?`<div class="lvAviso">${esc(aviso)}</div>`:'')+(t==='buscar'?telaBuscar():t==='entrega'?telaEntrega():t==='mover'?telaMover():t==='encaixe'?telaEncaixe():t==='agenda'?telaAgenda():t==='acess'?telaAcess():t==='saida'?telaSaida():t==='receber'?telaReceber():telaLista());
@@ -207,16 +210,20 @@
    }catch(err){avisar('Não consegui abrir a foto para enviar.');}
    return;}
   if(a==='zapFoto'){
-   try{const u=tela.fotoUrl||await urlFoto(e.foto_momento);const blob=await (window.azzMarca||(x=>x))(await (await fetch(u)).blob());const file=new File([blob],'entrega-renault.jpg',{type:'image/jpeg'});
-    const leg=tela.msg||msgPadrao(e);
-    if(navigator.canShare?.({files:[file],text:leg}))await navigator.share({files:[file],text:leg});
-    else{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='entrega-renault.jpg';l.click();
-     try{await navigator.clipboard.writeText(leg);}catch{}
-     const n=String(e.telefone||'').replace(/\D/g,'');window.open('https://wa.me/'+(n.length>=10?(n.length<=11?'55'+n:n):''),'_blank');
-     avisar('Foto baixada e mensagem copiada: no WhatsApp, anexe a foto (📎) e cole o texto como legenda.');}
+   /* Celular (gerente 17/12): sem salvar o contato. Abre a conversa do cliente pelo número já com a mensagem
+      (agradecimento + link da avaliação) e deixa a foto salva no celular → no WhatsApp: 📎 → Galeria → escolhe a foto → envia. */
+   const n=String(e.telefone||'').replace(/\D/g,'');if(n.length<10){avisar('Digite e salve o WhatsApp do cliente primeiro.');return;}
+   const num=n.length<=11?'55'+n:n,leg=tela.msg||msgPadrao(e);
+   const nomeArq='entrega-'+String(e.cliente||'cliente').trim().split(/\s+/)[0].toLowerCase()+'.jpg';
+   const baixar=blob=>{try{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=nomeArq;document.body.appendChild(l);l.click();l.remove();}catch{}};
+   const pronta=tela.fotoBlob&&tela.fotoBlobDe===e.foto_momento?tela.fotoBlob:null;
+   if(pronta)baixar(pronta);
+   window.open('https://wa.me/'+num+'?text='+encodeURIComponent(leg),'_blank');
+   avisar('No WhatsApp: toque no 📎 → Galeria → escolha a foto do cliente e envie.');
+   try{if(!pronta){const u=tela.fotoUrl||await urlFoto(e.foto_momento);baixar(await (window.azzMarca||(x=>x))(await (await fetch(u)).blob()));}
     const r=await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'});const r2=await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'});
     Object.assign(e,{foto_enviada_em:r.foto_enviada_em,agradecimento_em:r2.agradecimento_em,versao:r2.versao});desenhar();
-   }catch(err){if(err?.name!=='AbortError')avisar('Não consegui abrir a foto para enviar.');}
+   }catch(err){}
    return;
   }
   if(a==='excluirFoto'){if(!confirm('Excluir a foto anexada? Depois é só tirar ou escolher outra.'))return;

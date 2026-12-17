@@ -580,9 +580,11 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    const blobP=(async()=>(window.azzMarca||(x=>x))(await (await fetch(await urlFoto(e.foto_momento))).blob()))();
    try{
     if(azzEhPC())await azzZapFotoPC(blobP,num,txt,m=>aviso(m));
-    else{const file=new File([await blobP],'entrega-renault.jpg',{type:'image/jpeg'});
-     if(navigator.canShare?.({files:[file],text:txt}))await navigator.share({files:[file],text:txt});
-     else await azzZapFotoPC(blobP,num,txt,m=>aviso(m));}
+    else{/* celular (gerente 17/12): abre a conversa pelo número, sem salvar o contato, com a mensagem; a foto fica salva → 📎 → Galeria */
+     if(!num){aviso('Digite o WhatsApp do cliente primeiro.','erro');return;}
+     window.open('https://wa.me/'+num+'?text='+encodeURIComponent(txt),'_blank');
+     aviso('No WhatsApp: toque no 📎 → Galeria → escolha a foto do cliente e envie.');
+     try{const b=await blobP;const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='entrega-'+String(e.cliente||'cliente').trim().split(/\s+/)[0].toLowerCase()+'.jpg';document.body.appendChild(l);l.click();l.remove();}catch{}}
     trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}));trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'}));desenhar();
    }catch(err){if(err?.name!=='AbortError')aviso('Não consegui abrir a foto para enviar.','erro');}
    return;}
