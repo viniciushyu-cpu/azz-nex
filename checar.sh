@@ -9,6 +9,7 @@ tem painel.html 'galeria.js' 'Galeria: botão 🖼 Galeria em toda foto (câmera
 tem pedir-rapido.js 'On Demand' 'On Demand: 0 km emplacado (chassi + placa + itens) ao lado do pedido ao galpão'
 tem receber-rapido.js 'azz_on_demand_conferir\|conferirOnDemand' 'On Demand: conferência do que veio no carro é no Receber (com a foto)'
 tem receber-rapido.js 'cadTipo0' 'Cadastrar 0 km que não está na lista: O que é? Galpão/loja · On Demand (placa) · Compra'
+tem receber-rapido.js 'Simples compra' 'Simples compra: usado comprado do cliente na porta (placa, marca, modelo, ano, cor à mão)'
 tem painel.html 'leads.js'           'Faixa de leads do Syonet'
 tem painel.html 'troca.js'           'Carro da troca (recebimento rápido + rastreador)'
 tem painel.html 'localizar.js'       'Onde está? + botão 👥 Equipe e senhas'

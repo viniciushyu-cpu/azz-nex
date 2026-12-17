@@ -140,6 +140,7 @@ function createOperationalClient(config,{fetchImpl=globalThis.fetch,timeout=1500
   atualizarNF:r=>rpc('azz_teste_v2_nf',{p_id:validId(r.id),p_versao:r.version,p_status:r.status,p_observacao:r.observation||'',p_foto:r.photo||null}),
   listarVeiculos:()=>list('azz_teste_v1_veiculos'),listarArquivos:()=>list('azz_teste_v1_arquivos'),listarAuditoria:()=>list('azz_teste_v1_auditoria'),
   conferirOnDemand:(id,itens)=>rpc('azz_on_demand_conferir',{p_id:validId(id),p_itens:itens||{}}),
+  criarSimplesCompra:o=>rpc('azz_simples_compra_criar',{p_placa:String(o.plate||'').toUpperCase(),p_marca:o.brand,p_modelo:o.model,p_ano:o.year,p_cor:o.color}),
   criarOnDemand:o=>rpc('azz_on_demand_criar',{p_chassi:String(o.chassis||'').toUpperCase(),p_placa:String(o.plate||'').toUpperCase(),p_modelo:o.model,p_cor:o.color,p_versao:o.version||'',p_itens:o.itens||{}}),
   criarPedido:order=>rpc('azz_teste_v1_criar',{p_chassi:String(order.chassis||'').toUpperCase(),p_modelo:order.model,p_cor:order.color,p_versao:order.version||'',p_origem:order.origin}),
   enviarFoto:upload,

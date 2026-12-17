@@ -14,7 +14,9 @@
   'Duster':['DUSTER ZEN','DUSTER INTENSE MT','DUSTER INTENSE AUT','DUSTER ICONIC 1.6','DUSTER ICONIC 1.3'],'Niagara':['NIAGRA EVOLUTION MT','NIAGRA EVOLUTION AT','NIAGRA ICONIC'],
   'Boreal':['BOREAL EVO','BOREAL TECHNO','BOREAL ICONIC'],'Outros':['MASTER','KANGOO ADVANCE','MEGANE','OROCH']};
  const CORES=['BRANCO','PRETO','CINZA','PRATA','VERMELHO','AZUL','OUTRA'];
- const ORIG0=['Galpão Pirangi','Campo Grande','Barra','Outra loja'],ORIGU=['Troca','Compra','Outra loja'];
+ const ORIG0=['Galpão Pirangi','Campo Grande','Barra','Outra loja'],ORIGU=['Troca','Simples compra','Outra loja'];
+ /* 🛒 Simples compra (gerente 17/12): usado comprado do cliente na porta da loja. Não tem pedido, o sistema não integra → marca/modelo/ano/cor à mão. */
+ const simples=()=>cad&&cad.tipo!=='0km'&&cad.origin==='Simples compra';
  let cad=null; // {tipo:'0km'|'usado', id, fam, model, color, corOutra, origin, enviando}
  const placaOk=p=>/^[A-Z]{3}(?:[0-9][A-Z][0-9]{2}|[0-9]{4})$/.test(p);
  const novoEstado=()=>({sel:null,busca:'',bres:'',foto:null,fotoUrl:'',avaria:null,desc:'',avFotos:[],itens:{},obs:'',enviando:false});
@@ -111,6 +113,7 @@
   if(a==='cadMod'){cad.model=b.dataset.v;pintar();return;}
   if(a==='cadCor'){cad.color=b.dataset.v;pintar();if(cad.color==='OUTRA')setTimeout(()=>document.querySelector('#rrBox [data-rr=cadCorOutra]')?.focus(),50);return;}
   if(a==='cadOri'){cad.origin=b.dataset.v;pintar();return;}
+  if(a==='cadTipo0'&&b.dataset.v==='compra'){cad={tipo:'usado',tipo0:'',placa:'',id:'',fam:'',model:'',marca:'',ano:'',color:'',corOutra:'',origin:'Simples compra',fromCompra:true,enviando:false};pintar();setTimeout(()=>document.querySelector('#rrBox [data-rr=cadId]')?.focus(),50);return;}
   if(a==='cadTipo0'){cad.tipo0=b.dataset.v;cad.origin=b.dataset.v==='od'?'On Demand':b.dataset.v==='compra'?'Compra':(ORIG0.includes(cad.origin)?cad.origin:'Galpão Pirangi');pintar();return;}
   if(a==='cadOk'){cadastrar();return;}
   if(a==='usado'){window.AzzTroca?.receber(b.dataset.pl);return;}
@@ -125,6 +128,8 @@
  document.addEventListener('input',ev=>{
   const t=ev.target.closest('#rrBox [data-rr]');if(!t)return;
   const a=t.dataset.rr;
+  if(a==='cadMarca'){cad.marca=t.value.toUpperCase();cadBotao();return;}
+  if(a==='cadAno'){cad.ano=t.value.replace(/\D/g,'').slice(0,4);if(t.value!==cad.ano)t.value=cad.ano;cadBotao();return;}
   if(a==='cadPlaca'){cad.placa=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7);if(t.value!==cad.placa)t.value=cad.placa;cadBotao();return;}
   if(a==='cadId'||a==='cadModTxt'||a==='cadCorOutra'){const k={cadId:'id',cadModTxt:'model',cadCorOutra:'corOutra'}[a];cad[k]=a==='cadId'?t.value.toUpperCase().replace(/[^A-Z0-9]/g,''):t.value.toUpperCase();if(a==='cadId'&&t.value!==cad.id){const p=t.selectionStart;t.value=cad.id;try{t.setSelectionRange(p,p);}catch{}}cadBotao();return;}
   if(a==='busca'){st.busca=t.value;const pos=t.selectionStart;pintar();const n=document.querySelector('#rrBox .rrBusca');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch{}}return;}
@@ -152,7 +157,9 @@
    if(!placaOk(cad.id))return 'Digite a placa (ex.: ABC1D23).';
    if((db.vuOrders||[]).some(o=>o.plate===cad.id)||(db.cars||[]).some(c=>c.plate===cad.id))return 'Essa placa já está no sistema — procure na lista.';
   }
+  if(simples()&&String(cad.marca||'').trim().length<2)return 'Digite a marca.';
   if(String(cad.model||'').trim().length<2)return 'Escolha o modelo.';
+  if(simples()){const y=+cad.ano,ag=new Date().getFullYear();if(!(y>=1950&&y<=ag+1))return 'Digite o ano do modelo (ex.: 2019).';}
   if(cadCor().length<2)return 'Escolha a cor.';
   if(!cad.origin)return 'Escolha de onde veio.';
   return '';
@@ -160,21 +167,21 @@
  function cadBotao(){const b=document.querySelector('#rrBox .rrOk');if(b)b.disabled=!!cadFalta()||cad.enviando;const f=document.querySelector('#rrBox .rrFalta');if(f)f.textContent=cad.enviando?'':cadFalta();}
  function telaCad(){
   const z=cad.tipo==='0km',bt=(acao,v,on,txt)=>`<button type="button" data-rr="${acao}" data-v="${e(v)}" class="${on?'on':''}">${e(txt||v)}</button>`;
-  return `<div class="rrTopo"><button type="button" class="rrTroca" data-rr="cadSair">← Voltar</button><h2>${z?'➕ Cadastrar 0 km':'➕ Cadastrar usado'}</h2></div>
-   <p class="rrSub">Carro que chegou e ainda não estava no sistema. Depois de cadastrar, já abre o recebimento${z?'':' (checklist do seminovo)'}.</p>
+  return `<div class="rrTopo"><button type="button" class="rrTroca" data-rr="cadSair">← Voltar</button><h2>${z?'➕ Cadastrar 0 km':simples()?'🛒 Simples compra':'➕ Cadastrar usado'}</h2></div>
+   <p class="rrSub">${simples()?'Usado comprado do cliente na porta da loja (não tem pedido, por isso preencha tudo à mão).':'Carro que chegou e ainda não estava no sistema.'} Depois de cadastrar, já abre o recebimento${z?'':' (checklist do seminovo)'}.</p>
    ${z?`<div class="rrPasso"><span class="rrNum ${cad.tipo0?'ok':''}">0</span><div><b>O que é?</b>
-    <div class="rrGrade">${bt('cadTipo0','galpao',cad.tipo0==='galpao','📦 Galpão / outra loja')}${bt('cadTipo0','od',cad.tipo0==='od','🚘 On Demand (emplacado)')}${bt('cadTipo0','compra',cad.tipo0==='compra','🛒 Compra')}</div></div></div>`:''}
+    <div class="rrGrade">${bt('cadTipo0','galpao',cad.tipo0==='galpao','📦 Galpão / outra loja')}${bt('cadTipo0','od',cad.tipo0==='od','🚘 On Demand (emplacado)')}${bt('cadTipo0','compra',false,'🛒 Simples compra (usado do cliente)')}</div></div></div>`:''}
    <div class="rrPasso"><span class="rrNum ${(z?/^[A-Z0-9]{7}$/.test(cad.id)&&(cad.tipo0!=='od'||placaOk(cad.placa)):placaOk(cad.id))?'ok':''}">1</span><div><b>${z?'Chassi (7 últimos)':'Placa'}</b>
     <input class="rrBres" data-rr="cadId" maxlength="${z?7:8}" placeholder="${z?'Ex.: J768258':'Ex.: ABC1D23'}" value="${e(cad.id)}" autocapitalize="characters" autocomplete="off" spellcheck="false">
     ${z&&cad.tipo0==='od'?`<b style="display:block;margin-top:8px">Placa</b><input class="rrBres" data-rr="cadPlaca" maxlength="7" placeholder="Ex.: ABC1D23" value="${e(cad.placa)}" autocapitalize="characters" autocomplete="off" spellcheck="false">`:''}</div></div>
    <div class="rrPasso"><span class="rrNum ${cad.model?'ok':''}">2</span><div><b>Modelo</b>
     ${z?`<div class="rrGrade">${Object.keys(MODELOS).map(f=>bt('cadFam',f,cad.fam===f)).join('')}</div>
      ${cad.fam?`<div class="rrGrade sub">${MODELOS[cad.fam].map(m=>bt('cadMod',m,cad.model===m)).join('')}</div>`:''}`
-    :`<input class="rrBres" data-rr="cadModTxt" placeholder="Ex.: ONIX LT 1.0, HB20 SENSE" value="${e(cad.model)}" autocapitalize="characters" autocomplete="off">`}</div></div>
+    :`${simples()?`<input class="rrBres" data-rr="cadMarca" placeholder="Marca (ex.: CHEVROLET, HYUNDAI)" value="${e(cad.marca||'')}" autocapitalize="characters" autocomplete="off">`:''}<input class="rrBres" data-rr="cadModTxt" placeholder="Ex.: ONIX LT 1.0, HB20 SENSE" value="${e(cad.model)}" autocapitalize="characters" autocomplete="off">${simples()?`<input class="rrBres" data-rr="cadAno" inputmode="numeric" maxlength="4" placeholder="Ano do modelo (ex.: 2019)" value="${e(cad.ano||'')}">`:''}`}</div></div>
    <div class="rrPasso"><span class="rrNum ${cadCor().length>=2?'ok':''}">3</span><div><b>Cor</b>
     <div class="rrGrade">${CORES.map(c=>bt('cadCor',c,cad.color===c,c==='OUTRA'?'Outra':c)).join('')}</div>
     ${cad.color==='OUTRA'?`<input class="rrBres" data-rr="cadCorOutra" placeholder="Qual cor?" value="${e(cad.corOutra)}" autocapitalize="characters">`:''}</div></div>
-   ${z&&cad.tipo0!=='galpao'?'':`<div class="rrPasso"><span class="rrNum ${cad.origin?'ok':''}">4</span><div><b>De onde veio?</b>
+   ${(z&&cad.tipo0!=='galpao')||(simples()&&cad.fromCompra)?'':`<div class="rrPasso"><span class="rrNum ${cad.origin?'ok':''}">4</span><div><b>De onde veio?</b>
     <div class="rrGrade">${(z?ORIG0:ORIGU).map(o=>bt('cadOri',o,cad.origin===o)).join('')}</div></div></div>`}
    <button type="button" class="rrOk" data-rr="cadOk" ${cadFalta()||cad.enviando?'disabled':''}>${cad.enviando?'Salvando…':'✅ Cadastrar e receber'}</button>
    <p class="rrFalta">${cad.enviando?'':cadFalta()}</p>`;
@@ -186,6 +193,7 @@
   try{
    if(c.tipo==='0km'&&c.tipo0==='od')ok=await operationalAction(()=>operacional.criarOnDemand({chassis:c.id,plate:c.placa,model:c.model,color:c.color,version:'',itens:{}}),{message:'🚘 On Demand '+c.id+' · '+c.placa+' cadastrado. Agora complete o recebimento e a conferência.'});
    else if(c.tipo==='0km')ok=await operationalAction(()=>operacional.criarPedido({chassis:c.id,model:c.model,color:c.color,version:'',origin:c.origin}),{message:'✅ '+c.id+' cadastrado. Agora complete o recebimento.'});
+   else if(c.origin==='Simples compra')ok=await operationalAction(()=>operacional.criarSimplesCompra({plate:c.id,brand:c.marca,model:c.model,year:+c.ano,color:c.color}),{message:'🛒 '+c.id+' cadastrado (simples compra). Agora faça o checklist do recebimento.'});
    else ok=await operationalAction(()=>operacional.criarVU({plate:c.id,model:c.model,color:c.color,origin:c.origin}),{message:'✅ '+c.id+' cadastrado. Agora faça o checklist do recebimento.'});
   }finally{
    if(ok){cad=null;
