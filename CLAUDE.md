@@ -52,9 +52,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Local), baixa "Pedido galpao dd-mm-aaaa.pdf" e abre para conferir → ele anexa no e-mail do escritório. Gerador **jsPDF guardado no
   site** (`lib/jspdf.umd.min.js` + `lib/jspdf.plugin.autotable.min.js`; não usar CDN).
 - **🚘 On Demand · 0 km emplacado (17/12, gerente)** — aba ao lado de "📦 Pedido ao galpão" (`pedir-rapido.js`): chassi (17 ou 7 últimos) + **placa**
-  + modelo/cor (mesma gama do galpão) + **o que veio no carro** (Manual, Calotas/roda de liga, Chave reserva, Tapetes: Veio/Não veio) + Obs →
-  ✅ Cadastrar e receber → RPC `azz_on_demand_criar` (gerente/Allan/Alex/Levy; origem "On Demand", `azz_teste_v1_veiculos.on_demand=true`,
-  `placa`, `on_demand_itens` jsonb com itens/obs/chassi completo) → abre o **Receber rápido** do carro (`AzzReceber.abrir0km`: BRES + foto do chassi).
+  + modelo/cor (mesma gama do galpão) → ✅ Cadastrar e ir para o Receber → RPC `azz_on_demand_criar` (gerente/Allan/Alex/Levy; origem "On Demand",
+  `azz_teste_v1_veiculos.on_demand=true`, `placa`, `on_demand_itens` com o chassi completo) → abre o **Receber rápido** (`AzzReceber.abrir0km`).
+  **A conferência do que veio no carro é no RECEBER, junto com a foto (gerente 17/12)**: carro com origem On Demand ganha o passo
+  "🚘 o que veio no carro?" (Manual, Calotas/roda de liga, Chave reserva, Tapetes: Veio/Não veio + Obs; obrigatório) → `azz_on_demand_conferir`
+  grava em `on_demand_itens` (+ conferido_em/por) logo depois do `receber`.
   Depois segue o fluxo normal (complemento automático, entrega, saída). "Onde está?" acha pela placa.
 - **🖼 Galeria em toda foto (17/12, gerente)** — `galeria.js` (painel.html): em cada campo de foto que abre a câmera (`capture="environment"`:
   recebimento, saída, entrega, preparação, NF…) aparece o botão **🖼 Galeria** que abre o mesmo campo sem a câmera (foto já tirada). Só no

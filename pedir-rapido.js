@@ -17,14 +17,14 @@
  let pdfSel=null,pdfExtra={},pdfVendas={},pdfBuscando=false;
  const hoje=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
  /* 🚘 ON DEMAND (gerente 17/12): carro 0 km que já chega EMPLACADO. Cadastra chassi + placa + modelo/cor (mesma gama do galpão)
-    + o que veio no carro (manual, calotas, chave reserva, tapetes, obs) → azz_on_demand_criar → abre o Receber rápido (BRES + foto do chassi). */
+    → azz_on_demand_criar → abre o Receber rápido (BRES + foto do chassi + conferência do que veio no carro — 17/12, gerente: conferência é no Receber). */
  let aba='galpao',od=null;
  const novoOD=()=>({ch:'',placa:'',fam:'',model:'',color:'',corOutra:'',version:'',itens:{manual:'',calotas:'',chave:'',tapetes:''},obs:'',enviando:false});
  const ITENS=[['manual','📘 Manual',['Veio','Não veio']],['calotas','🛞 Calotas',['Veio','Não veio','Roda de liga']],['chave','🔑 Chave reserva',['Veio','Não veio']],['tapetes','🧽 Tapetes',['Veio','Não veio']]];
  const odPlacaOk=p=>/^[A-Z]{3}([0-9][A-Z][0-9]{2}|[0-9]{4})$/.test(p);
  const odCor=()=>od.color==='OUTRA'?od.corOutra.trim().toUpperCase():od.color;
  function odFalta(){if(!od)return'';const f=[];if(od.ch.length<7)f.push('chassi');if(!odPlacaOk(od.placa))f.push('placa');if(!od.model)f.push('modelo');if(!odCor()||odCor().length<2)f.push('cor');
-  ITENS.forEach(([k,n])=>{if(!od.itens[k])f.push(n.replace(/^\S+ /,'').toLowerCase());});return f.length?'Falta: '+f.join(', '):'';}
+  return f.length?'Falta: '+f.join(', '):'';}
  function odHtml(){
   const bt=(a,v,on)=>`<button type="button" data-od="${a}" data-v="${e(v)}" class="${on?'on':''}">${e(v)}</button>`;
   return `<h2 class="ppTit">🚘 On Demand · 0 km emplacado</h2>
@@ -35,19 +35,15 @@
    <div class="ppPasso"><b>4 · Cor</b><div class="ppBts">${CORES.map(c=>bt('color',c,od.color===c)).join('')}</div>
     ${od.color==='OUTRA'?`<input class="ppVer" data-od="corOutra" placeholder="Qual cor?" value="${e(od.corOutra)}">`:''}
     <input class="ppVer" data-od="version" placeholder="Versão / complemento (opcional)" value="${e(od.version)}"></div>
-   <div class="ppPasso"><b>5 · O que veio no carro</b>
-    ${ITENS.map(([k,n,ops])=>`<div class="odItem"><span>${n}</span><div class="ppBts">${ops.map(o=>`<button type="button" data-od="item" data-k="${k}" data-v="${e(o)}" class="${od.itens[k]===o?'on':''}">${e(o)}</button>`).join('')}</div></div>`).join('')}
-    <textarea class="ppVer" data-od="obs" rows="2" placeholder="Obs.: veio mais alguma coisa? (ex.: triângulo, macaco, documento, kit…)">${e(od.obs)}</textarea></div>
-   <button type="button" class="ppOk" data-od="salvar" ${odFalta()||od.enviando?'disabled':''}>${od.enviando?'Salvando…':'✅ Cadastrar e receber'}</button>
+   <button type="button" class="ppOk" data-od="salvar" ${odFalta()||od.enviando?'disabled':''}>${od.enviando?'Salvando…':'✅ Cadastrar e ir para o Receber'}</button>
    <p class="ppMuted odFalta">${od.enviando?'':odFalta()}</p>
-   <p class="ppMuted">Depois de cadastrar abre o <b>Receber</b> do carro (BRES + foto do chassi), igual ao 0 km do galpão.</p>`;
+   <p class="ppMuted">Depois de cadastrar abre o <b>Receber</b>: BRES, foto do chassi, avaria e a <b>conferência do que veio no carro</b> (manual, calotas, chave reserva, tapetes).</p>`;
  }
  async function odSalvar(){
   if(!od||od.enviando||odFalta())return;
   const ch7=od.ch.slice(-7);
   if((db.orders||[]).some(o=>o.chassis===ch7)||(typeof findcar==='function'&&findcar(ch7)))return msg('Esse chassi já está cadastrado.');
-  const itens={...od.itens,obs:od.obs.trim()};
-  const o={chassis:od.ch,plate:od.placa,model:od.model,color:odCor(),version:od.version.trim(),itens};
+  const o={chassis:od.ch,plate:od.placa,model:od.model,color:odCor(),version:od.version.trim(),itens:{}};
   od.enviando=true;pintar();let ok=false;
   try{ok=await operationalAction(()=>operacional.criarOnDemand(o),{message:'🚘 On Demand '+ch7+' · '+o.plate+' cadastrado. Agora complete o recebimento.'});}
   finally{if(ok){od=null;aba='galpao';if(window.AzzReceber&&AzzReceber.abrir0km)AzzReceber.abrir0km(ch7);else go('receber');}else if(od){od.enviando=false;pintar();}}

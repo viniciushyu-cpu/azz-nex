@@ -17,7 +17,11 @@
  const ORIG0=['Galpão Pirangi','Campo Grande','Barra','Outra loja'],ORIGU=['Troca','Compra','Outra loja'];
  let cad=null; // {tipo:'0km'|'usado', id, fam, model, color, corOutra, origin, enviando}
  const placaOk=p=>/^[A-Z]{3}(?:[0-9][A-Z][0-9]{2}|[0-9]{4})$/.test(p);
- const novoEstado=()=>({sel:null,busca:'',bres:'',foto:null,fotoUrl:'',avaria:null,desc:'',avFotos:[],enviando:false});
+ const novoEstado=()=>({sel:null,busca:'',bres:'',foto:null,fotoUrl:'',avaria:null,desc:'',avFotos:[],itens:{},obs:'',enviando:false});
+ /* 🚘 On Demand (gerente 17/12): a conferência do que veio no carro é no RECEBER, junto com a foto (o cadastro é só chassi/placa/modelo/cor). */
+ const OD_ITENS=[['manual','📘 Manual',['Veio','Não veio']],['calotas','🛞 Calotas',['Veio','Não veio','Roda de liga']],['chave','🔑 Chave reserva',['Veio','Não veio']],['tapetes','🧽 Tapetes',['Veio','Não veio']]];
+ const ehOD=o=>!!o&&/on ?demand/i.test(String(o.origin||''));
+ const odOk=()=>OD_ITENS.every(([k])=>st.itens[k]);
  let st=novoEstado();
  const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pendentes=()=>(db.orders||[]).filter(o=>o.status==='pedido');
@@ -43,8 +47,8 @@
  const goAntes=go;
  go=function(t){if(t!=='receber'){modo='rapido';tipoRec=null;}return goAntes.apply(this,arguments);};
 
- function completo(){return !!(pedido()&&st.bres.trim()&&st.foto&&st.avaria&&(st.avaria==='Não'||(st.desc.trim().length>=2&&st.avFotos.length)));}
- function falta(){return !st.bres.trim()?'Falta o BRES.':!st.foto?'Falta a foto do chassi.':!st.avaria?'Marque se tem avaria.':st.avaria==='Sim'&&st.desc.trim().length<2?'Escreva qual é a avaria.':st.avaria==='Sim'&&!st.avFotos.length?'Tire ao menos 1 foto da avaria.':'';}
+ function completo(){return !!(pedido()&&(!ehOD(pedido())||odOk())&&st.bres.trim()&&st.foto&&st.avaria&&(st.avaria==='Não'||(st.desc.trim().length>=2&&st.avFotos.length)));}
+ function falta(){return ehOD(pedido())&&!odOk()?'Marque o que veio no carro (manual, calotas, chave reserva, tapetes).':!st.bres.trim()?'Falta o BRES.':!st.foto?'Falta a foto do chassi.':!st.avaria?'Marque se tem avaria.':st.avaria==='Sim'&&st.desc.trim().length<2?'Escreva qual é a avaria.':st.avaria==='Sim'&&!st.avFotos.length?'Tire ao menos 1 foto da avaria.':'';}
  function atualizarBotao(){const b=document.querySelector('#rrBox .rrOk');if(b){b.disabled=!completo()||st.enviando;}const f=document.querySelector('#rrBox .rrFalta');if(f)f.textContent=st.enviando?'':falta();}
 
  function pintar(){
@@ -90,6 +94,9 @@
      ${st.avaria==='Sim'?`<textarea class="rrTxt" data-rr="desc" placeholder="Qual é a avaria? Ex.: risco na porta traseira esquerda">${e(st.desc)}</textarea>
        <label class="rrFotoBt ${st.avFotos.length?'ok':''}">📷 Foto da avaria${st.avFotos.length?` (${st.avFotos.length}) · tirar mais`:''}<input type="file" accept="image/*" capture="environment" hidden data-rr="avfoto"></label>
        ${st.avFotos.length?`<button type="button" class="rrLink" data-rr="limpaAv">Apagar fotos da avaria</button>`:''}`:''}</div></div>
+   ${ehOD(pedido())?`<div class="rrPasso"><span class="rrNum ${odOk()?'ok':''}">4</span><div><b>🚘 On Demand · o que veio no carro?</b>
+     ${OD_ITENS.map(([k,n,ops])=>`<div class="rrOdItem"><span>${n}</span><div class="rrBts">${ops.map(v=>`<button type="button" data-rr="odItem" data-k="${k}" data-v="${e(v)}" class="${st.itens[k]===v?'on':''}">${e(v)}</button>`).join('')}</div></div>`).join('')}
+     <textarea class="rrTxt" data-rr="odObs" placeholder="Obs.: veio mais alguma coisa? (triângulo, macaco, documento, kit…)">${e(st.obs)}</textarea></div></div>`:''}
    <button type="button" class="rrOk" data-rr="ok" ${completo()&&!st.enviando?'':'disabled'}>${st.enviando?'Salvando…':'✅ Recebido'}</button>
    <p class="rrFalta">${st.enviando?'':falta()}</p>`;
  }
@@ -109,6 +116,7 @@
   if(a==='sel'){st=novoEstado();st.sel=b.dataset.ch;pintar();setTimeout(()=>document.querySelector('#rrBox .rrBres')?.focus(),50);return;}
   if(a==='trocar'){if(st.enviando)return;st=novoEstado();pintar();return;}
   if(a==='av'){st.avaria=b.dataset.v;pintar();return;}
+  if(a==='odItem'){st.itens[b.dataset.k]=b.dataset.v;pintar();return;}
   if(a==='limpaAv'){st.avFotos=[];pintar();return;}
   if(a==='legado'){modo='legado';go('receber');return;}
   if(a==='ok')salvar();
@@ -120,6 +128,7 @@
   if(a==='busca'){st.busca=t.value;const pos=t.selectionStart;pintar();const n=document.querySelector('#rrBox .rrBusca');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch{}}return;}
   if(a==='bres'){st.bres=t.value;document.querySelector('#rrBox .rrPasso .rrNum')?.classList.toggle('ok',!!st.bres.trim());atualizarBotao();return;}
   if(a==='desc'){st.desc=t.value;atualizarBotao();return;}
+  if(a==='odObs'){st.obs=t.value;return;}
  });
  document.addEventListener('change',ev=>{
   const t=ev.target.closest('#rrBox input[type=file][data-rr]');if(!t)return;
@@ -185,6 +194,7 @@
   if(!completo()){atualizarBotao();return;}
   st.enviando=true;atualizarBotao();
   const b=document.querySelector('#rrBox .rrOk');if(b)b.textContent='Salvando…';
+  const od=ehOD(o)?{...st.itens,obs:st.obs.trim()}:null;
   const dados={bres:st.bres.trim(),hasDamage:st.avaria==='Sim',details:st.avaria==='Sim'?st.desc.trim():'',foto:st.foto,av:[...st.avFotos]};
   try{
    await operationalAction(async()=>{
@@ -192,6 +202,7 @@
     const photo=await operacional.enviarFoto(o.remoteId,image);
     const damagePhotos=[];for(const f of dados.av){const blob=await fetch(await optimizedImage(f)).then(r=>r.blob());damagePhotos.push(await operacional.enviarFoto(o.remoteId,blob));}
     await operacional.receber({id:o.remoteId,version:o.remoteVersion,bres:dados.bres,hasDamage:dados.hasDamage,details:dados.details,photo,damagePhotos});
+    if(od)await operacional.conferirOnDemand(o.remoteId,od);
    },{message:'✅ '+o.chassis+' recebido.',next:'inicio'});
   }finally{
    if(!pedido()){st=novoEstado();}else st.enviando=false;
@@ -206,6 +217,7 @@
  const css=document.createElement('style');css.textContent=`
  #tabs button[onclick*="seminovo_troca"],#tabs button[onclick*="'allan'"]{display:none!important}
  .rrCard{max-width:640px}
+ .rrOdItem{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:5px 0}.rrOdItem>span{min-width:130px;font-weight:700}
  .rrTopo{display:flex;align-items:center;gap:10px}.rrTopo h2{margin:0}.rrN{background:#2758df;color:#fff;border-radius:999px;padding:2px 11px;font-weight:900}
  .rrSub{color:#5b6b82;margin:6px 0 12px}
  .rrBusca,.rrBres,.rrTxt{width:100%;box-sizing:border-box;border:2px solid #cfd7e6;border-radius:12px;padding:12px 14px;font:inherit;font-size:17px;margin:6px 0}
