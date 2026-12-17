@@ -51,6 +51,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   A4 deitado no formato da planilha dele ("Data : dd/mm/aaaa" · Veículo · Cor · Chassi · NOME CLIENTE · Vendedor · OBS · Insulfime ·
   Local), baixa "Pedido galpao dd-mm-aaaa.pdf" e abre para conferir → ele anexa no e-mail do escritório. Gerador **jsPDF guardado no
   site** (`lib/jspdf.umd.min.js` + `lib/jspdf.plugin.autotable.min.js`; não usar CDN).
+- **🚘 On Demand · 0 km emplacado (17/12, gerente)** — aba ao lado de "📦 Pedido ao galpão" (`pedir-rapido.js`): chassi (17 ou 7 últimos) + **placa**
+  + modelo/cor (mesma gama do galpão) + **o que veio no carro** (Manual, Calotas/roda de liga, Chave reserva, Tapetes: Veio/Não veio) + Obs →
+  ✅ Cadastrar e receber → RPC `azz_on_demand_criar` (gerente/Allan/Alex/Levy; origem "On Demand", `azz_teste_v1_veiculos.on_demand=true`,
+  `placa`, `on_demand_itens` jsonb com itens/obs/chassi completo) → abre o **Receber rápido** do carro (`AzzReceber.abrir0km`: BRES + foto do chassi).
+  Depois segue o fluxo normal (complemento automático, entrega, saída). "Onde está?" acha pela placa.
 - **Receber 0 km rápido (05/12, pedido do gerente)** — `receber-rapido.js` substitui o formulário da aba Receber:
   toca no carro da fila → BRES → 📷 foto do chassi → ✅ Sem avaria / ⚠️ Tem avaria (texto + foto) → ✅ Recebido
   (mesmo caminho: `operacional.enviarFoto` + `operacional.receber`). Seminovo cadastrado à mão: link "formulário antigo".

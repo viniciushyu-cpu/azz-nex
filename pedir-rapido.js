@@ -16,6 +16,42 @@
     Data · Veículo · Cor · Chassi · Nome cliente · Vendedor · OBS · Insulfime · Local. */
  let pdfSel=null,pdfExtra={},pdfVendas={},pdfBuscando=false;
  const hoje=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
+ /* 🚘 ON DEMAND (gerente 17/12): carro 0 km que já chega EMPLACADO. Cadastra chassi + placa + modelo/cor (mesma gama do galpão)
+    + o que veio no carro (manual, calotas, chave reserva, tapetes, obs) → azz_on_demand_criar → abre o Receber rápido (BRES + foto do chassi). */
+ let aba='galpao',od=null;
+ const novoOD=()=>({ch:'',placa:'',fam:'',model:'',color:'',corOutra:'',version:'',itens:{manual:'',calotas:'',chave:'',tapetes:''},obs:'',enviando:false});
+ const ITENS=[['manual','📘 Manual',['Veio','Não veio']],['calotas','🛞 Calotas',['Veio','Não veio','Roda de liga']],['chave','🔑 Chave reserva',['Veio','Não veio']],['tapetes','🧽 Tapetes',['Veio','Não veio']]];
+ const odPlacaOk=p=>/^[A-Z]{3}([0-9][A-Z][0-9]{2}|[0-9]{4})$/.test(p);
+ const odCor=()=>od.color==='OUTRA'?od.corOutra.trim().toUpperCase():od.color;
+ function odFalta(){if(!od)return'';const f=[];if(od.ch.length<7)f.push('chassi');if(!odPlacaOk(od.placa))f.push('placa');if(!od.model)f.push('modelo');if(!odCor()||odCor().length<2)f.push('cor');
+  ITENS.forEach(([k,n])=>{if(!od.itens[k])f.push(n.replace(/^\S+ /,'').toLowerCase());});return f.length?'Falta: '+f.join(', '):'';}
+ function odHtml(){
+  const bt=(a,v,on)=>`<button type="button" data-od="${a}" data-v="${e(v)}" class="${on?'on':''}">${e(v)}</button>`;
+  return `<h2 class="ppTit">🚘 On Demand · 0 km emplacado</h2>
+   <div class="ppPasso"><b>1 · Chassi (17 ou os 7 últimos)</b><input class="ppCh" data-od="ch" maxlength="17" placeholder="Ex.: 93Y...J768258" value="${e(od.ch)}" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
+   <div class="ppPasso"><b>2 · Placa</b><input class="ppCh" data-od="placa" maxlength="8" placeholder="Ex.: ABC1D23" value="${e(od.placa)}" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
+   <div class="ppPasso"><b>3 · Modelo</b><div class="ppBts">${Object.keys(MODELOS).map(f=>bt('fam',f,od.fam===f)).join('')}</div>
+    ${od.fam?`<div class="ppBts sub">${MODELOS[od.fam].map(m=>bt('model',m,od.model===m)).join('')}</div>`:''}</div>
+   <div class="ppPasso"><b>4 · Cor</b><div class="ppBts">${CORES.map(c=>bt('color',c,od.color===c)).join('')}</div>
+    ${od.color==='OUTRA'?`<input class="ppVer" data-od="corOutra" placeholder="Qual cor?" value="${e(od.corOutra)}">`:''}
+    <input class="ppVer" data-od="version" placeholder="Versão / complemento (opcional)" value="${e(od.version)}"></div>
+   <div class="ppPasso"><b>5 · O que veio no carro</b>
+    ${ITENS.map(([k,n,ops])=>`<div class="odItem"><span>${n}</span><div class="ppBts">${ops.map(o=>`<button type="button" data-od="item" data-k="${k}" data-v="${e(o)}" class="${od.itens[k]===o?'on':''}">${e(o)}</button>`).join('')}</div></div>`).join('')}
+    <textarea class="ppVer" data-od="obs" rows="2" placeholder="Obs.: veio mais alguma coisa? (ex.: triângulo, macaco, documento, kit…)">${e(od.obs)}</textarea></div>
+   <button type="button" class="ppOk" data-od="salvar" ${odFalta()||od.enviando?'disabled':''}>${od.enviando?'Salvando…':'✅ Cadastrar e receber'}</button>
+   <p class="ppMuted odFalta">${od.enviando?'':odFalta()}</p>
+   <p class="ppMuted">Depois de cadastrar abre o <b>Receber</b> do carro (BRES + foto do chassi), igual ao 0 km do galpão.</p>`;
+ }
+ async function odSalvar(){
+  if(!od||od.enviando||odFalta())return;
+  const ch7=od.ch.slice(-7);
+  if((db.orders||[]).some(o=>o.chassis===ch7)||(typeof findcar==='function'&&findcar(ch7)))return msg('Esse chassi já está cadastrado.');
+  const itens={...od.itens,obs:od.obs.trim()};
+  const o={chassis:od.ch,plate:od.placa,model:od.model,color:odCor(),version:od.version.trim(),itens};
+  od.enviando=true;pintar();let ok=false;
+  try{ok=await operationalAction(()=>operacional.criarOnDemand(o),{message:'🚘 On Demand '+ch7+' · '+o.plate+' cadastrado. Agora complete o recebimento.'});}
+  finally{if(ok){od=null;aba='galpao';if(window.AzzReceber&&AzzReceber.abrir0km)AzzReceber.abrir0km(ch7);else go('receber');}else if(od){od.enviando=false;pintar();}}
+ }
  let modo='rapido',st={ch:'',fam:'',model:'',color:'',origin:'Galpão Pirangi',version:'',enviando:false};
  ordersPage=function(){
   if(modo==='antiga')return `<button type="button" class="ppLink" onclick="AzzPedir.rapido()">← Voltar para Pedir carro</button>`+antiga.apply(this,arguments);
@@ -26,8 +62,10 @@
  const ok=()=>/^[A-Z0-9]{7}$/.test(st.ch)&&st.model&&st.color&&st.origin;
  function pintar(){
   const b=document.getElementById('ppBox');if(!b)return;
+  const abas=`<div class="odAbas"><button type="button" data-od="aba" data-v="galpao" class="${aba==='galpao'?'on':''}">📦 Pedido ao galpão</button><button type="button" data-od="aba" data-v="od" class="${aba==='od'?'on':''}">🚘 On Demand · 0 km emplacado</button></div>`;
+  if(aba==='od'){if(!od)od=novoOD();b.innerHTML=abas+odHtml();return;}
   const vindo=(db.orders||[]).filter(o=>o.status==='pedido');
-  b.innerHTML=`<h2 class="ppTit">📦 Pedir carro ao galpão</h2>
+  b.innerHTML=abas+`<h2 class="ppTit">📦 Pedir carro ao galpão</h2>
    <div class="ppPasso"><b>1 · Chassi (7 últimos)</b><input class="ppCh" data-pp="ch" maxlength="7" placeholder="Ex.: J768258" value="${e(st.ch)}" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
    <div class="ppPasso"><b>2 · Modelo</b><div class="ppBts">${Object.keys(MODELOS).map(f=>`<button type="button" data-pp="fam" data-v="${f}" class="${st.fam===f?'on':''}">${f}</button>`).join('')}</div>
     ${st.fam?`<div class="ppBts sub">${MODELOS[st.fam].map(m=>`<button type="button" data-pp="model" data-v="${e(m)}" class="${st.model===m?'on':''}">${e(m)}</button>`).join('')}</div>`:''}</div>
@@ -47,6 +85,23 @@
   if(a==='pedir')pedir();
   if(a==='pdf')gerarPdf();
   if(a==='pdfTodos'){const v=(db.orders||[]).filter(o=>o.status==='pedido');pdfSel=new Set(pdfSel&&pdfSel.size===v.length?[]:v.map(o=>o.chassis));pintar();}
+ });
+ document.addEventListener('click',ev=>{
+  const b=ev.target.closest('#ppBox button[data-od]');if(!b)return;const a=b.dataset.od,v=b.dataset.v;
+  if(a==='aba'){aba=v;return pintar();}
+  if(!od)return;
+  if(a==='fam'){od.fam=v;if(!MODELOS[v].includes(od.model))od.model='';if(MODELOS[v].length===1)od.model=MODELOS[v][0];return pintar();}
+  if(a==='model'||a==='color'){od[a]=v;return pintar();}
+  if(a==='item'){od.itens[b.dataset.k]=v;return pintar();}
+  if(a==='salvar')odSalvar();
+ });
+ document.addEventListener('input',ev=>{
+  const t=ev.target.closest('#ppBox [data-od]');if(!t||!od||t.tagName==='BUTTON')return;const k=t.dataset.od;
+  if(k==='ch'){t.value=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,17);od.ch=t.value;}
+  else if(k==='placa'){t.value=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7);od.placa=t.value;}
+  else od[k]=t.value;
+  const bt=document.querySelector('#ppBox [data-od="salvar"]'),f=document.querySelector('#ppBox .odFalta');
+  if(bt)bt.disabled=!!odFalta();if(f)f.textContent=odFalta();
  });
  document.addEventListener('change',ev=>{
   const t=ev.target.closest('#ppBox [data-pdf]');if(!t)return;const ch=t.dataset.ch,k=t.dataset.pdf;
@@ -137,6 +192,8 @@
  .ppSub{margin:18px 0 6px}.ppItem{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid #e4e9f1;border-radius:12px;padding:9px 12px;margin:6px 0}
  .ppItem b{color:#2758df;font-size:17px}.ppItem small{color:#5b6b82}.ppMuted{color:#5b6b82}
  .ppPdf{margin-top:18px;border-top:2px solid #eef1f5;padding-top:6px}.ppTab{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}.ppTab th,.ppTab td{border-bottom:1px solid #e6eaf1;padding:6px 5px;text-align:left;vertical-align:middle}.ppTab th{font-size:11px;color:#5b6b82;text-transform:uppercase}.ppTab tr.on td{background:#f0fdf4}.ppTab input:not([type]){width:100%;box-sizing:border-box;border:1px solid #cfd7e6;border-radius:8px;padding:5px 7px;font:inherit;font-size:13px;min-width:70px}.ppTab input[type=checkbox]{width:18px;height:18px}.ppMini{border:1px solid #cfd7e6;background:#fff;border-radius:7px;font:inherit;font-size:11px;padding:2px 6px;cursor:pointer}.ppPdfBt{background:#2758df}
+ .odAbas{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}.odAbas button{flex:1;min-width:180px;border:2px solid #cfd7e6;background:#fff;border-radius:12px;padding:10px 12px;font:inherit;font-weight:900;cursor:pointer;color:#16324f}.odAbas button.on{background:#16324f;border-color:#16324f;color:#fff}
+ .odItem{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0}.odItem>span{min-width:140px;font-weight:700}
  .ppLink{border:0;background:none;color:#5b6b82;text-decoration:underline;font:inherit;font-size:13px;margin:14px 0 6px;cursor:pointer;padding:0}`;
  document.head.appendChild(css);
 })();

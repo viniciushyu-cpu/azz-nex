@@ -5,6 +5,7 @@ falha=0
 tem(){ if grep -q -- "$2" "$1"; then echo "ok    $3"; else echo "FALHA $3  ($1 sem: $2)"; falha=1; fi; }
 tem painel.html 'receber-rapido.js'  'Receber 0 km rápido (botões)'
 tem painel.html 'pedir-rapido.js'    'Pedidos ao galpão rápido (botões)'
+tem pedir-rapido.js 'On Demand' 'On Demand: 0 km emplacado (chassi + placa + itens) ao lado do pedido ao galpão'
 tem painel.html 'leads.js'           'Faixa de leads do Syonet'
 tem painel.html 'troca.js'           'Carro da troca (recebimento rápido + rastreador)'
 tem painel.html 'localizar.js'       'Onde está? + botão 👥 Equipe e senhas'

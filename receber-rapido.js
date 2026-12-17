@@ -178,7 +178,7 @@
   }
  }
  // Levy (11/12): o app dele mostra esta mesma tela (levy.js → tela 'receber' com #rrBox)
- window.AzzReceber={pintar(){pintar();},limpar(){modo='rapido';tipoRec=null;cad=null;st=novoEstado();}};
+ window.AzzReceber={pintar(){pintar();},abrir0km(ch){modo='rapido';cad=null;tipoRec='0km';st=novoEstado();st.sel=ch;if(typeof tab!=='undefined'&&tab!=='receber')go('receber');pintar();setTimeout(()=>document.querySelector('#rrBox .rrBres')?.focus(),80);},limpar(){modo='rapido';tipoRec=null;cad=null;st=novoEstado();}};
 
  async function salvar(){
   const o=pedido();if(!o||st.enviando)return;
