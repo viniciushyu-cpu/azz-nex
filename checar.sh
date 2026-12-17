@@ -66,7 +66,7 @@ tem vendas.html 'vendas-celular.js' 'Vendas no celular do gerente: cartões em v
 tem entregas.js 'const ehQuadro=' 'Allan usa o quadro + ficha do gerente em Entregas'
 tem entregas.js 'function abrirAgendados' 'Botão 📋 Agendados (lista por dia e hora)'
 tem entregas.js 'function faixaAtrasadas' 'Faixa vermelha de entrega que passou do horário (com Reagendar)'
-tem entregas.js '120*60000' 'Aviso de entrega atrasada só depois de 2 h do horário'
+tem entregas.js 'passou mais de 2 h do horário' 'Aviso de entrega atrasada só depois de 2 h do horário'
 tem entregas.js 'data-ag-sem' 'Agendados em tela cheia com abas por semana'
 tem vendas.html 'data-nfop="zap"' 'Nota fiscal: 📤 Enviar no WhatsApp'
 tem vendas.html 'robo-ponte.js' 'Ponte do robô de notas (vendas.html)'
