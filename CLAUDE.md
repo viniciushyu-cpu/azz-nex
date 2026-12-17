@@ -187,7 +187,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (seg–sex, "Esta semana" + as anteriores das últimas 8 semanas e as próximas), **uma linha por dia** (HOJE/AMANHÃ) com os **cartões lado a lado**
   (hora · pedido · cliente · vendedor · modelo·chassi · Preparação | Acessórios). **Entregue** (Levy/gerente/Allan marcam) = cartão **verde "✅ ENTREGUE"**
   com ✓ Foto enviada (`foto_enviada_em`) · ✓ Mensagem · ✓ Avaliação enviada (`agradecimento_em` — a mensagem já leva o link da avaliação).
-  **Passou 30 min do horário sem entregue** = cartão vermelho "⚠ PASSOU DO HORÁRIO" + **🕐 Reagendar** (cliente faltou/trocou o dia). Atualiza a cada 1 min.
+  **Passou 2 h do horário sem entregue** (era 30 min; gerente 17/12: a entrega leva 1 h ou mais) = cartão vermelho "⚠ PASSOU DO HORÁRIO" + **🕐 Reagendar** (cliente faltou/trocou o dia). Atualiza a cada 1 min.
   Tocar no cartão abre a ficha; ao fechar Entregas volta para a tela de Agendados (`abrirAgendados`/`agDesenhar`/`agAtrasada`).
   **Faixa vermelha de pendência (16/12)**: entrega atrasada aparece no topo da tela inicial de **toda a equipe (menos vendedores)** com 🕐 Reagendar
   (quem pode agendar) e 📋 Ver agendados (`faixaAtrasadas`, confere a cada 5 min).

@@ -684,9 +684,9 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  /* 16/12 (gerente, desenho no papel): 📋 Agendados em TELA CHEIA — uma linha por dia, cartões lado a lado, abas por semana.
     Entregue = cartão verde com foto / mensagem / avaliação; passou do horário = vermelho com Reagendar. Atualiza sozinho a cada 1 min. */
  let agSemana=null,agDados=null,agTimer=null;
- function agAtrasada(e){ // não entregue e passou mais de 30 min do horário
+ function agAtrasada(e){ // não entregue e passou mais de 2 h do horário (gerente 17/12: entrega leva 1 h ou mais)
   if(!['agendada','pendencia','pronto'].includes(e.etapa))return false;const h=hojeISO();if(e.dia<h)return true;if(e.dia>h)return false;
-  const t=new Date(Date.now()-30*60000);return String(e.hora||'').slice(0,5)<String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+  const t=new Date(Date.now()-120*60000);return String(e.hora||'').slice(0,5)<String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
  }
  const agSeg=d=>{const [a,m,dd]=d.split('-').map(Number);const x=new Date(a,m-1,dd);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
  const agMais=(d,n)=>{const [a,m,dd]=d.split('-').map(Number);const x=new Date(a,m-1,dd+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
