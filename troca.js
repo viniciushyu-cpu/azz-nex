@@ -2,7 +2,7 @@
    O banco cria o seminovo "a receber" sozinho quando a venda (competência a partir de 12/2026) tem placa de troca.
    Quem recebe de praxe é o vendedor; gerente, Allan, Alex e Levy também podem.
    Conferência curta (a vistoria cautelar já olha tudo): chave reserva, manual, kit, avaria (só se sim: texto + foto),
-   elétrico/blindado (sim/não), Revenda/Salão opcional. Fotos sempre opcionais (funciona no computador). */
+   elétrico/blindado (sim/não), Revenda/Salão opcional. Foto do carro obrigatória (só o gerente recebe sem); as demais fotos são opcionais. */
 'use strict';
 (function(){
  const RECEBE=['gerente','allan','alex','vendedor','entregador'];
@@ -56,12 +56,13 @@
  }
 
  /* ---------- recebimento rápido ---------- */
- let atual=null,resp={},fotos={chave:[],manual:[],avaria:[]},enviando=false;
+ let atual=null,resp={},fotos={carro:[],chave:[],manual:[],avaria:[]},enviando=false;
  const BT=(campo,valores)=>`<div class="trBts">${valores.map(v=>`<button type="button" data-tr="${campo}" data-val="${esc(v)}" class="${resp[campo]===v?'on':''}">${esc(v)}</button>`).join('')}</div>`;
- const FOTO=(tipo,rot)=>`<label class="trFoto">📷 ${rot}${fotos[tipo].length?` <b>(${fotos[tipo].length})</b>`:''}<input type="file" accept="image/*" ${tipo==='avaria'?'multiple':''} hidden data-foto="${tipo}"></label>`;
+ const FOTO=(tipo,rot)=>`<label class="trFoto">📷 ${rot}${fotos[tipo].length?` <b>(${fotos[tipo].length})</b>`:''}<input type="file" accept="image/*" ${tipo==='avaria'?'multiple':''} ${tipo==='carro'?'capture="environment"':''} hidden data-foto="${tipo}"></label>`;
  function corpo(){
   const o=atual;
   return `<div class="trHead"><div><b style="font-size:20px">${esc(o.plate)}</b> · ${nomeCarro(o)}<br><small>${o.client?esc(o.client)+' · ':''}pedido ${esc(o.pedido||'')}${o.seller?' · '+esc(o.seller):''}</small></div><button type="button" data-trx="fechar" class="trX">✕</button></div>
+  <div class="trLinha"><span>🚗 Foto do carro</span>${FOTO('carro',role()==='gerente'?'Foto do carro (opcional)':'Foto do carro (obrigatória)')}</div>
   <div class="trLinha"><span>🔑 Chave reserva</span>${BT('chave',['Testada','Não tem'])}</div>${resp.chave==='Testada'?FOTO('chave','Foto da chave (opcional)'):''}
   <div class="trLinha"><span>📘 Manual</span>${BT('manual',['Tem','Não tem'])}</div>${resp.manual==='Tem'?FOTO('manual','Foto do manual (opcional)'):''}
   <div class="trLinha"><span>🧰 Kit (macaco, triângulo, chave de roda)</span>${BT('kit',['Tudo ok','Falta algo'])}</div>
@@ -82,7 +83,7 @@
  function desenhar(){const d=document.getElementById('trDlg');if(d)d.innerHTML=corpo();}
  function receber(placa){
   const o=(db.vuOrders||[]).find(v=>v.plate===placa&&v.status==='pedido');if(!o)return msg('Este carro já foi recebido ou não foi encontrado. Toque em Atualizar.');
-  atual=o;resp={eletrico:'Não',blindado:'Não'};fotos={chave:[],manual:[],avaria:[]};enviando=false;
+  atual=o;resp={eletrico:'Não',blindado:'Não'};fotos={carro:[],chave:[],manual:[],avaria:[]};enviando=false;
   let d=document.getElementById('trDlg');
   if(!d){d=document.createElement('dialog');d.id='trDlg';document.body.appendChild(d);
    d.addEventListener('click',clique);d.addEventListener('change',mudou);d.addEventListener('input',ev=>{const c=ev.target.dataset.trt;if(c)resp[c]=ev.target.value;});}
@@ -114,11 +115,11 @@
  function erro(m){const p=document.getElementById('trMsg');if(p){p.textContent=m;p.scrollIntoView({block:'center',behavior:'smooth'});}}
  async function salvar(){
   if(enviando)return;
-  const falta=!resp.chave?'Marque a chave reserva.':!resp.manual?'Marque o manual.':!resp.kit?'Marque o kit.':!resp.avaria?'Marque se tem avaria.':resp.avaria==='Sim'&&String(resp.descricao||'').trim().length<2?'Escreva qual é a avaria.':resp.eletrico==='Sim'&&!resp.carregador?'Marque se tem carregador.':resp.blindado==='Sim'&&!resp.delaminacao?'Marque se tem delaminação.':!resp.rastreador?'Marque se tem rastreador.':resp.rastreador==='Sim'&&!resp.rastreador_aviso?'Imprima o aviso do rastreador antes de finalizar.':'';
+  const falta=!fotos.carro.length&&role()!=='gerente'?'Tire a foto do carro (ou escolha na galeria).':!resp.chave?'Marque a chave reserva.':!resp.manual?'Marque o manual.':!resp.kit?'Marque o kit.':!resp.avaria?'Marque se tem avaria.':resp.avaria==='Sim'&&String(resp.descricao||'').trim().length<2?'Escreva qual é a avaria.':resp.eletrico==='Sim'&&!resp.carregador?'Marque se tem carregador.':resp.blindado==='Sim'&&!resp.delaminacao?'Marque se tem delaminação.':!resp.rastreador?'Marque se tem rastreador.':resp.rastreador==='Sim'&&!resp.rastreador_aviso?'Imprima o aviso do rastreador antes de finalizar.':'';
   if(falta)return erro(falta);
   enviando=true;desenhar();
   try{
-   const lista=[];const todas=[...(resp.chave==='Testada'?fotos.chave.map(f=>['chave',f]):[]),...(resp.manual==='Tem'?fotos.manual.map(f=>['manual',f]):[]),...(resp.avaria==='Sim'?fotos.avaria.map(f=>['avaria',f]):[])];
+   const lista=[];const todas=[...fotos.carro.map(f=>['principal',f]),...(resp.chave==='Testada'?fotos.chave.map(f=>['chave',f]):[]),...(resp.manual==='Tem'?fotos.manual.map(f=>['manual',f]):[]),...(resp.avaria==='Sim'?fotos.avaria.map(f=>['avaria',f]):[])];
    let i=0;for(const [tipo,f] of todas){i++;erro('Enviando foto '+i+' de '+todas.length+'…');
     const blob=typeof optimizedImage==='function'?await fetch(await optimizedImage(f)).then(r=>r.blob()):f;
     lista.push({tipo,caminho:await operacional.enviarFoto(atual.remoteId,blob)});}

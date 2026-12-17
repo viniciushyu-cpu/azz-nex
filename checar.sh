@@ -80,5 +80,6 @@ tem localizar.js 'data-acao="saida"' 'Onde está?: ações no carro (saída/tran
 tem vendas.html 'function temTroca' 'Carro na troca conta pela placa do pedido no Dealernet'
 tem vendas.html 'function dataFat' 'Placar Parcial: carros na troca pela data da nota (faturados no mês)'
 tem robo-notas.js 'Placa errada NÃO é aceita' 'Robô de notas: placa só se bater (sem tolerância)'
+tem troca.js 'Tire a foto do carro' 'Carro da troca: foto obrigatória (só o gerente recebe sem) + galeria'
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }
