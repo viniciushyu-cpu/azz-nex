@@ -82,6 +82,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Liga a venda ao carro pelo chassi da planilha **ou** pelo chassi do pedido no Dealernet (o da planilha tem preferência; o do
   pedido não vale se outra venda tem aquele chassi na planilha — caso Fernanda/Alexandre, pedido 245363 trocou de carro) (`dealernet_pedidos`, trigger
   `azz_auto_ao_pedido_dn`) — assim um chassi digitado errado na planilha não impede o carro de ir para Vendido.
+- **✏️ Editar no jeito novo (17/12, gerente: "o EDITAR está muito desatualizado")** — `editar-moderno.js` (por cima de `AzzCadastro.open`):
+  mesma janela e mesma gravação automática, mas com **botões** como nas telas rápidas — modelo (família → versão), cor (+ outra escrita),
+  origem (0 km: Galpão Pirangi/Campo Grande/Barra/On Demand/Outra loja · usado: Troca/Simples compra/Outra loja), classificação, vendedor,
+  avaria Sim/Não, classificação do seminovo e conferência. Os campos mantêm os ids `ed_*` (o que grava é o mesmo).
+  Banco: `azz_teste_v2_vus.origem` aceita também **Simples compra** e Compra (antes só Troca/Outra loja — o cadastro de simples compra falhava).
 - **Editar carro do estoque (07/12, gerente)**: em toda edição, ao salvar aparece **"✅ Alteração feita com sucesso"** e a janela fecha
   (`cadastros-gerente.js`: botão **💾 Salvar e fechar** no Editar cadastro + `azzToastOk`; `saveComplement`/`saveClassification` também fecham).
 - **Saída rápida (11/12, gerente)** — `saida-rapida.js` substitui o formulário da aba Saída (para todos: gerente, Allan, Alex):

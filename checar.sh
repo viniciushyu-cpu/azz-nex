@@ -6,6 +6,7 @@ tem(){ if grep -q -- "$2" "$1"; then echo "ok    $3"; else echo "FALHA $3  ($1 s
 tem painel.html 'receber-rapido.js'  'Receber 0 km rápido (botões)'
 tem painel.html 'pedir-rapido.js'    'Pedidos ao galpão rápido (botões)'
 tem painel.html 'galeria.js' 'Galeria: botão 🖼 Galeria em toda foto (câmera ou foto já tirada)'
+tem painel.html 'editar-moderno.js' 'Editar cadastro no jeito novo (botões: modelo, cor, origem, classificação, vendedor, avaria)'
 tem pedir-rapido.js 'On Demand' 'On Demand: 0 km emplacado (chassi + placa + itens) ao lado do pedido ao galpão'
 tem receber-rapido.js 'azz_on_demand_conferir\|conferirOnDemand' 'On Demand: conferência do que veio no carro é no Receber (com a foto)'
 tem receber-rapido.js 'cadTipo0' 'Cadastrar 0 km que não está na lista: O que é? Galpão/loja · On Demand (placa) · Compra'
