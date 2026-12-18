@@ -142,6 +142,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   bloqueios). Lista de carros = `azz_ent_carros_vendedor()`; `azz_ent_agendar`/`azz_ent_reagendar` aceitam `vendedor` só se
   `azz_ent_do_vendedor(veiculo)` (venda dele pelo chassi da planilha ou do pedido). Vendedor não faz encaixe, não edita
   nem cancela (só Reagendar). Nomes do vendedor: `azz_vendedor_meus_nomes()`.
+- **🕐 Vendedor reagenda (18/12, gerente: "cliente desmarcou")**: em 📅 Entregas agendadas (tela do vendedor, `meu-vendas.js`) cada carro tem
+  **🕐 Reagendar** → postMessage `azz-reagendar` → `AzzEntregas.reagendarChassi` abre o passo "Dia e hora" com **só os horários livres**
+  (`azz_ent_agenda` com `p_ignorar` = a própria entrega) → `azz_ent_reagendar` (já aceitava vendedor dono da venda).
 - **📨 Autorização do gerente (18/12, gerente)**: vendedor **não agenda direto** carro que ainda não chegou — no fim do Agendar o botão vira
   **📨 Enviar autorização para o gerente** (`azz_ent_pedir_autorizacao`, mesma validação de 48 h/vagas/bloqueios; tabela `azz_ent_autorizacoes`,
   1 pendente por carro). O gerente vê uma **faixa azul** no topo da tela inicial (`autorizacoesGerente`, confere a cada 2 min) com
@@ -406,6 +409,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     (`nf_emissao`; REFAT pela competência); vendedor marca **Seguro** (o corretor avisa) e **EGVN** em cada venda
     (`vendas.seguro_em/egvn_em`, RPC `azz_vendas_premiacao_marcar` — só nas vendas dele; gerente também). Mostra faixa,
     EGVN ×150, troca ×200, emplacamento, total e "falta X para a próxima faixa". VNF já pode marcar seguro.
+  - **Correção 18/12 (gerente: "em todas as telas está dizendo que ganhou")**: o desafio/roleta garantida na tela do vendedor conta **só as vendas
+    dele** (`VENDAS.filter(ehMeu)`); antes podia contar a loja toda e todo mundo aparecia como se tivesse batido 4.
   - ✅ **🎰 Desafio da semana + Roleta (05/12)** — `roleta.js`: vendeu **4 carros na semana** (**segunda a sábado**, pela data do
     pedido tirado = `data_venda`) → gira a roleta 1 vez, **na tela do gerente** (botão 🎰 Roleta no Vendas; escolhe a semana, vendedor que bateu,
     GIRAR com animação). 12 fatias: Pack Heineken, Barril de chopp Heineken, Garrafa térmica, Caixinha de som, Headphone,

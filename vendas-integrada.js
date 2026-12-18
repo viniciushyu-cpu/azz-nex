@@ -77,6 +77,7 @@
  window.addEventListener('azz-troca-recebida',()=>{try{frame?.contentWindow?.postMessage({tipo:'azz-atualizar'},'*');}catch{}});
  // vendedor: agendar a entrega dos carros dele abre o agendamento do AZZ NEX (mesma agenda do gerente/Allan/Levy, com bloqueios)
  window.addEventListener('message',e=>{if(e.source!==frame?.contentWindow||e.data?.tipo!=='azz-agendar')return;window.AzzEntregas?.agendar(e.data.carro||null);});
+ window.addEventListener('message',e=>{if(e.source!==frame?.contentWindow||e.data?.tipo!=='azz-reagendar')return;window.AzzEntregas?.reagendarChassi(e.data.chassi||'');});
  document.addEventListener('azz-entregas-fechou',()=>{try{frame?.contentWindow?.postMessage({tipo:'azz-atualizar'},'*');}catch{}});
  window.AzzVendas={abrir:()=>abrirVendas(),aberto:()=>vendasAberto};
 

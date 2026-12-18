@@ -11,6 +11,8 @@ tem vendas.html 'azz_homes_pedido_situacao' 'HOMES aprovado manda o carro para P
 tem levy.js 'sem salvar o contato' 'Levy no celular: Enviar no WhatsApp abre a conversa pelo número (sem salvar contato) e deixa a foto na galeria'
 tem entregas.js 'Agenda · hoje e próximos' 'Agendados: abre na Agenda (hoje + próximos + atrasados); entregues de dias anteriores só no relatório da semana'
 tem entregas.js 'azz_ent_pedir_autorizacao' 'Vendedor com carro que não chegou: Enviar autorização para o gerente (faixa azul no gerente)'
+tem meu-vendas.js 'data-reagendar' 'Vendedor reagenda a entrega do carro dele (só horários livres)'
+tem meu-vendas.js 'VENDAS.filter(ehMeu)' 'Desafio da semana conta só as vendas do próprio vendedor (não a loja toda)'
 tem pedir-rapido.js 'On Demand' 'On Demand: 0 km emplacado (chassi + placa + itens) ao lado do pedido ao galpão'
 tem receber-rapido.js 'azz_on_demand_conferir\|conferirOnDemand' 'On Demand: conferência do que veio no carro é no Receber (com a foto)'
 tem receber-rapido.js 'cadTipo0' 'Cadastrar 0 km que não está na lista: O que é? Galpão/loja · On Demand (placa) · Compra'

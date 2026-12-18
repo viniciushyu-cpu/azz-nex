@@ -97,7 +97,14 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  function fechar(){aberto=false;setTimeout(()=>document.dispatchEvent(new Event('azz-entregas-fechou')),0);if(box)box.hidden=true;document.documentElement.style.overflow='';if(signedIn&&box){resumo=lista.slice();contagem=lista.length;cardAgenda();painelInicio();}}
  function abrirCarro(id){abrir();tela={nome:'carro',id};}
  function agendar(carro){abrir();novoAg();if(carro&&carro.id){ag.carro=carro;ag.passo=2;}tela={nome:'agendar'};desenhar();}
- window.AzzEntregas={abrir,fechar,abrirCarro,agendar};
+ /* 18/12 (gerente): vendedor reagenda a entrega do carro dele (cliente desmarcou) — só aparecem dia/horários LIVRES (azz_ent_agenda com p_ignorar). */
+ async function reagendarChassi(chassi){
+  abrir();await carregar();
+  const e=lista.find(x=>fim7(x.chassi)===fim7(chassi)&&x.etapa!=='entregue');
+  if(!e){aviso('Não achei a entrega desse carro para reagendar.','erro');return;}
+  novoAg(e.id);ag.carro={modelo:e.modelo,chassi:e.chassi};tela={nome:'agendar',reagendar:true};desenhar();
+ }
+ window.AzzEntregas={abrir,fechar,abrirCarro,agendar,reagendarChassi};
  function aviso(t,tipo='ok'){let el=document.getElementById('entToast');if(!el){el=document.createElement('div');el.id='entToast';document.body.appendChild(el);}el.textContent=t;el.className=tipo;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,tipo==='erro'?7000:3500);}
  async function agir(fn,okMsg){try{const r=await fn();if(okMsg)aviso(okMsg);return r;}catch(e){aviso(e.message,'erro');throw e;}}
  const achar=id=>lista.find(e=>e.id===id);

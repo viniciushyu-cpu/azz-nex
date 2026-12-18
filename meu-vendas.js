@@ -27,11 +27,16 @@
  function desafio(){const r0=desafio0();return (window.__pendTxt||'')+r0;}
  function desafio0(){
   const R=window.AzzRoleta;if(!R)return '';
-  const sem=R.semana(0),n=VENDAS.filter(v=>R.daSemana(v,sem)).length,falta=Math.max(0,R.META-n);
-  if(GIRO_SEM!==sem.ini){GIRO_SEM=sem.ini;GIRO=undefined;const eu=[...NOMES][0]||'';
+  /* 18/12 (gerente: "em todas as telas está dizendo que ganhou"): conta SÓ as vendas do próprio vendedor — a conta e a roleta garantida
+     chegaram a ser feitas com a lista da loja toda (antes de filtrar), e aí todo mundo aparecia como se tivesse batido 4. */
+  if(!NOMES.size)return '';
+  const MINHAS=VENDAS.filter(ehMeu);
+  const sem=R.semana(0),n=MINHAS.filter(v=>R.daSemana(v,sem)).length,falta=Math.max(0,R.META-n);
+  const chaveCalc=sem.ini+'|'+MINHAS.length;
+  if(GIRO_SEM!==chaveCalc){GIRO_SEM=chaveCalc;GIRO=undefined;const eu=[...NOMES][0]||'';
    const vend=(VENDEDORES||[]).find(x=>NOMES.has(sa(x.nome)))?.nome||eu;
    R.giro(sem.ini,vend).then(g=>{GIRO=g;desenharAcomp();});
-   R.pendentes&&R.pendentes(VENDAS,vend).then(p=>{PEND_ROL=p;desenharAcomp();});}
+   PEND_ROL=[];R.pendentes&&R.pendentes(MINHAS,vend).then(p=>{PEND_ROL=p;desenharAcomp();});}
   const pendTxt=(PEND_ROL||[]).length?`<div class="dsf verde">🎰 Você bateu ${R.META} carros na semana ${PEND_ROL.map(x=>x.rot).join(' e ')} — <b>roleta garantida</b>, aguarde a apuração do Vinicius! (se alguma venda cair, perde)</div>`:'';
   window.__pendTxt=pendTxt;
   const icones='🍺 🛢️ 🧊 🔊 🎧 🔋 💸 🥩';
@@ -159,8 +164,9 @@
   const e=x.entrega;
   const vt=VENDAS.find(v=>v.pedido&&String(v.pedido)===String(x.pedido));   // 🚦 em trânsito no Dealernet (gerente 10/12)
   const tr=vt&&vt.transito_em&&!x.na_loja?` <span class="trTag" title="${vt.transito_info?esc(vt.transito_info):''}">🚦 Em trânsito desde ${esc(dia(String(vt.transito_em).slice(0,10)))}</span>`:'';
+  const reag=k==='agenda'&&e&&!e.entregue&&x.chassi?`<button class="btn" data-reagendar="${esc(x.chassi)}" title="Cliente desmarcou? Escolha nova data e horário livre">🕐 Reagendar</button>`:'';
   const ag=k==='loja'&&x.veiculo_id?`<button class="btn primary" data-agendar="${esc(x.veiculo_id)}" data-ch="${esc(x.chassi||'')}" data-mod="${esc(x.modelo||'')}">📅 Agendar entrega</button>`:'';
-  return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}${x.chassi?' · '+esc(x.chassi):''}${tr}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · ${esc(x.situacao||'')}${x.nf_numero?' · NF '+esc(x.nf_numero):''}${!x.nf_numero?(x.holmes_ok?' · ✅ HOMES aprovado':x.holmes?' · HOMES enviado':''):''}</small>${e?`<div style="margin-top:4px">📅 <b>${esc(dia(e.dia))} · ${esc(e.hora||'')}</b> ${etapas(e)}</div>`:''}</div>${x.nf_storage?`<a class="nota" href="#" data-nf="${esc(x.nf_storage)}" data-nfnome="NF ${esc(x.nf_numero||'')} - ${esc(x.cliente||'')}" title="Abrir a nota">📄</a>`:''}${ag}</div>`;
+  return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}${x.chassi?' · '+esc(x.chassi):''}${tr}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · ${esc(x.situacao||'')}${x.nf_numero?' · NF '+esc(x.nf_numero):''}${!x.nf_numero?(x.holmes_ok?' · ✅ HOMES aprovado':x.holmes?' · HOMES enviado':''):''}</small>${e?`<div style="margin-top:4px">📅 <b>${esc(dia(e.dia))} · ${esc(e.hora||'')}</b> ${etapas(e)}</div>`:''}</div>${x.nf_storage?`<a class="nota" href="#" data-nf="${esc(x.nf_storage)}" data-nfnome="NF ${esc(x.nf_numero||'')} - ${esc(x.cliente||'')}" title="Abrir a nota">📄</a>`:''}${ag}${reag}</div>`;
  }
  /* ---------- premiação sempre à mostra + avisos (gerente 10/12) ---------- */
  function premChip(){if(!FAIXAS)return '';const p=premiacao(month);return `<button class="vhPrem" data-prem="1" title="Toque para ver o detalhe">💰 Premiação de ${esc(labelMonth(month).split(' ')[0].toLowerCase())}: <b>${brl(p.total)}</b>${p.prox?` <small>· próxima faixa ${brl(p.prox.premio)}</small>`:''}</button>`;}
@@ -192,6 +198,7 @@
      try{const r=await api('rpc/azz_vendas_premiacao_marcar',{method:'POST',body:{p_venda:v.id,p_item:pm.dataset.pm,p_marcar:!v[campo]}});v.seguro_em=r.seguro_em;v.egvn_em=r.egvn_em;}catch(e){aviso('Não salvou: '+e.message,true);}desenharAcomp();return;}
     const t=ev.target.closest('[data-ac]');if(t){aberto=aberto===t.dataset.ac?'':t.dataset.ac;desenharAcomp();return;}
     const ag=ev.target.closest('[data-agendar],[data-agendar-novo]');if(ag){const carro=ag.dataset.agendar?{id:ag.dataset.agendar,chassi:ag.dataset.ch,modelo:ag.dataset.mod}:null;if(EMBED)window.parent.postMessage({tipo:'azz-agendar',carro},'*');else aviso('Abra pelo AZZ NEX para agendar a entrega.',true);return;}
+    const rg=ev.target.closest('[data-reagendar]');if(rg){if(EMBED)window.parent.postMessage({tipo:'azz-reagendar',chassi:rg.dataset.reagendar},'*');else aviso('Abra pelo AZZ NEX para reagendar.',true);return;}
     const tr=ev.target.closest('[data-troca]');if(tr){if(EMBED)window.parent.postMessage({tipo:'azz-troca-receber',placa:tr.dataset.troca},'*');else aviso('Abra pelo AZZ NEX para receber o carro da troca.',true);}});}
   const g=grupos();const sel=g.find(x=>x[0]===aberto);
   const mesAtual=new Date().toISOString().slice(0,7), noAtual=month===mesAtual;
