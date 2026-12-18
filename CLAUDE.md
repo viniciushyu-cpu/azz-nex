@@ -434,6 +434,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     vendedor do mês escolhido com as **mesmas colunas do Net Azzurra**: 1-EMPLACAMENTO · 2-PRÊMIO OBJETIVO · 4-VU/TROCA ·
     6-E-GVN · TOTAL (**SPF, Meta Loja e Lead não são usados**; prêmio é **só para vendedores**). Tocar no vendedor mostra as
     vendas e permite marcar Seguro/E-GVN. 🖨 Imprimir (A4 deitado).
+  - **📤 Enviar premiação + 📥 Planilha do escritório (18/12, gerente)**: o vendedor confere em 💰 Minha premiação e toca **📤 Enviar premiação para o
+    Vinicius** (`azz_premiacao_enviar` → tabela `azz_premiacao_envios`, 1 por vendedor/mês, pode reenviar; mostra "✅ Enviada" ou "⚠ mudou depois").
+    Na 📋 Premiação do gerente aparece a coluna **Vendedor enviou?** e o botão **📥 Planilha do escritório** (`premiacao-net.js`, SheetJS guardado em
+    `lib/xlsx.full.min.js`) que baixa o .xlsx no modelo dele: Planilha de pagamento · Prêmio objetivo · Emplacamento Vendas (pedidos "245440 // 245606")
+    · Vu na troca (pedido + placa) · EGVN (pedido + cliente) · Meta Loja. **E-GVN do gerente = nº de E-GVN dos vendedores × R$ 30** (`EGVN_GER`).
+    Matrícula e nome completo em `vendas_vendedores.matricula/nome_completo` (Phelype 82637 e Carlos Eduardo 82845 = os do Net Azzurra).
   - **Premiação Net Azzurra (mês cheio, dia 1 ao último dia)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
     marca se vendeu; opcional) e outros itens → relatório pronto para exportar/imprimir no fim do mês (hoje só chega dia 10).
     **Lançamento manual pelo vendedor: só o seguro do carro e a EGVN** (variam e ficam no banco, sem acesso do robô; a EGVN

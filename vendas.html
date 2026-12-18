@@ -740,7 +740,7 @@ let CANCELADAS=[];
 async function loadAll(){
   const rows=[]; for(let off=0;;off+=1000){ const p=await api(`vendas?select=*&order=competencia.asc,numero.asc.nullslast&limit=1000&offset=${off}`); rows.push(...p); if(p.length<1000) break; }
   CANCELADAS=rows.filter(v=>v.cancelada_em); VENDAS=rows.filter(v=>!v.cancelada_em);
-  VENDEDORES=(await api("vendas_vendedores?select=nome,apelidos,ativo&order=nome")).filter(v=>v.ativo);
+  VENDEDORES=(await api("vendas_vendedores?select=nome,apelidos,ativo,matricula,nome_completo&order=nome")).filter(v=>v.ativo);
   METAS={}; for(const m of await api("vendas_metas?select=competencia,meta")) METAS[m.competencia]=m.meta;
   try{
     const ult=await api("dealernet_pedidos?select=atualizado_em&order=atualizado_em.desc&limit=1");
@@ -750,7 +750,7 @@ async function loadAll(){
     const compMin="2026-11"; /* só de novembro/2026 em diante */
     ROBO={ult:ult[0]&&ult[0].atualizado_em, pend, faltam:VENDAS.filter(v=>v.pedido&&fat.has(String(v.pedido))&&!v.nf_numero&&(v.competencia||"")>=compMin).map(v=>({pedido:v.pedido,cliente:v.cliente,vendedor:v.vendedor,modelo:v.modelo,status:"faturado no Dealernet, nota ainda não ligada"})).concat(VENDAS.filter(v=>v.pedido&&v.situacao==="FAT"&&!v.nf_numero&&canc.has(String(v.pedido))&&(v.competencia||"")>=compMin).map(v=>({pedido:v.pedido,cliente:v.cliente,vendedor:v.vendedor,modelo:v.modelo,status:"pedido cancelado no Dealernet e sem nota — se for REFATURAMENTO (fábrica), mude a situação para REFAT"})))};
   }catch(e){ ROBO=null; }
-  try{ const t=await api("dealernet_pedidos?select=pedido,vu_placa&vu_placa=not.is.null"); DN_TROCA=new Set(t.filter(x=>String(x.vu_placa||"").trim().length>=7).map(x=>String(x.pedido))); }catch(e){}
+  try{ const t=await api("dealernet_pedidos?select=pedido,vu_placa&vu_placa=not.is.null"); DN_TROCA=new Set(t.filter(x=>String(x.vu_placa||"").trim().length>=7).map(x=>String(x.pedido))); window.DN_PLACA=new Map(t.map(x=>[String(x.pedido),String(x.vu_placa||"").trim().toUpperCase()])); }catch(e){}
   buildData();
 }
 let ROBO=null;
@@ -1107,6 +1107,6 @@ function confirmar(titulo,texto){ return new Promise(res=>{ $("confTitulo").text
 boot();
 </script>
 <div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><input type="file" id="roboNotasVU" multiple accept="application/pdf" title="Receptor de notas de transferência do seminovo"><span id="roboNotasVUStatus"></span><input type="file" id="roboOS" multiple accept="application/pdf" title="Receptor de OS de acessórios"><textarea id="roboOSTexto" title="Solicitações das OS"></textarea><span id="roboOSStatus"></span><span id="roboNotasStatus"></span></div>
-<script src="roleta.js?v=20261206-ini"></script><script src="meu-vendas.js?v=20261218-rol"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261206-hora"></script><script src="premios.js?v=20261205-campo"></script><script src="premiacao-net.js?v=20261216-troca"></script><script src="filtro-vendedor.js?v=20261205-a"></script><script src="vendas-celular.js?v=20261215-a"></script><script src="robo-ponte.js?v=20261216-os"></script>
+<script src="roleta.js?v=20261206-ini"></script><script src="meu-vendas.js?v=20261218-env"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261206-hora"></script><script src="premios.js?v=20261205-campo"></script><script src="premiacao-net.js?v=20261218-env"></script><script src="filtro-vendedor.js?v=20261205-a"></script><script src="vendas-celular.js?v=20261215-a"></script><script src="robo-ponte.js?v=20261216-os"></script>
 </body>
 </html>

@@ -59,8 +59,30 @@
    <div class="pmResumo"><div><b>${p.carros}</b><small>carros faturados</small></div><div><b>${p.seguros}</b><small>seguros</small></div><div><b>${p.fx?brl(p.fx.premio):'—'}</b><small>prêmio objetivo</small></div><div><b>${brl(p.egvn*150)}</b><small>E-GVN (${p.egvn})</small></div><div><b>${brl(p.troca*200)}</b><small>troca (${p.troca})</small></div><div><b>${brl(p.emp)}</b><small>emplacamento</small></div><div class="pmTotal"><b>${brl(p.total)}</b><small>total do mês</small></div></div>
    ${p.prox?`<p class="pmProx">🎯 Próxima faixa: <b>${p.prox.carros} carros + ${p.prox.seguros} seguro${p.prox.seguros>1?'s':''} = ${brl(p.prox.premio)}</b>${falta?` — falta${falta.includes(' e ')||/s$/.test(falta)?'m':''} ${falta}`:''}</p>`:p.fx?'<p class="pmProx">🏆 Você está na faixa máxima!</p>':''}
    <p class="sub" style="margin:4px 0 8px">Marque <b>Seguro</b> quando o corretor avisar que vendeu e <b>EGVN</b> quando vender a extensão de garantia. Faixas: ${(FAIXAS||[]).map(f=>`${f.carros}+${f.seguros} = ${brl(f.premio)}`).join(' · ')}</p>
+   ${envioPremHtml(p)}
    <table class="pmTab"><tbody>${p.fat.map(v=>linha(v,true)).join('')||'<tr><td colspan="5" class="sub">Nenhuma venda faturada neste mês ainda.</td></tr>'}
    ${p.pend.length?`<tr><td colspan="5" class="pmSep">Ainda não faturadas (contam quando faturar) — já pode marcar o seguro:</td></tr>`+p.pend.map(v=>linha(v,false)).join(''):''}</tbody></table></div>`;
+ }
+ /* 18/12 (gerente): o vendedor confere e toca em 📤 Enviar premiação → chega na 📋 Premiação do gerente (planilha do escritório) */
+ let ENV_PREM={mes:'',e:undefined};
+ const meuNomeVend=()=>(VENDEDORES||[]).find(x=>NOMES.has(sa(x.nome)))?.nome||'';
+ function envioPremHtml(p){
+  if(ENV_PREM.mes!==month){ENV_PREM={mes:month,e:undefined};api('rpc/azz_premiacao_envios_ver',{method:'POST',body:{p_competencia:month}}).then(l=>{ENV_PREM.e=(l||[])[0]||null;desenharAcomp();}).catch(()=>{ENV_PREM.e=null;});}
+  const e=ENV_PREM.e;if(e===undefined)return '';
+  const q=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  const mud=e&&(+e.dados.total!==p.total||+e.dados.carros!==p.carros);
+  const st=!e?'<span class="pmEnvSt">Ainda não enviada.</span>':mud?`<span class="pmEnvSt mud">⚠ Você enviou em ${q(e.enviado_em)} (${brl(e.dados.total)}), mas mudou depois — envie de novo.</span>`:`<span class="pmEnvSt ok">✅ Enviada ao Vinicius em ${q(e.enviado_em)} (${brl(e.dados.total)})</span>`;
+  return `<div class="pmEnv"><button class="pmEnvBt" data-prem-enviar ${p.carros?'':'disabled'}>📤 ${e&&!mud?'Enviar de novo':'Enviar premiação'} para o Vinicius</button>${st}<small>Confira as vendas, o Seguro e o E-GVN antes de enviar.</small></div>`;
+ }
+ async function enviarPrem(){
+  const vend=meuNomeVend();if(!vend)return aviso('Não achei o seu nome de vendedor.',true);
+  const p=premiacao(month);
+  if(!confirm(`Enviar sua premiação de ${labelMonth(month)} para o Vinicius?\n\n${p.carros} carros · ${p.seguros} seguros · total ${brl(p.total)}`))return;
+  let det={};try{await window.AzzPremiacao.faixas();det=window.AzzPremiacao.detalhe(p.fat);}catch{}
+  const dados={carros:p.carros,seguros:p.seguros,obj:p.fx?+p.fx.premio:0,emp:p.emp,troca:p.troca*200,egvn:p.egvn*150,total:p.total,empL:det.empL||[],trL:det.trL||[],egL:det.egL||[]};
+  try{const r=await api('rpc/azz_premiacao_enviar',{method:'POST',body:{p_competencia:month,p_vendedor:vend,p_dados:dados}});ENV_PREM={mes:month,e:{vendedor:vend,dados,enviado_em:r.enviado_em}};aviso('📤 Premiação enviada para o Vinicius!');}
+  catch(err){aviso('Não enviou: '+err.message,true);}
+  desenharAcomp();
  }
  function meusNomes(){
   const eu=sa(PERFIL?.nome).split(/\s+/)[0];if(!eu)return new Set();
@@ -194,6 +216,7 @@
      try{await api('rpc/azz_vu_malote_marcar',{method:'POST',body:{p_id:ml.dataset.malote}});ACOMP.malote=(ACOMP.malote||[]).filter(x=>x.id!==ml.dataset.malote);aviso('Malote registrado ✓');}catch(e){aviso('Não salvou: '+e.message,true);}desenharAcomp();return;}
     if(ev.target.closest('[data-prem]')){premAberto=!premAberto;desenharAcomp();return;}
     if(ev.target.closest('[data-opor]')){oporAberto=!oporAberto;desenharAcomp();return;}
+    if(ev.target.closest('[data-prem-enviar]'))return enviarPrem();
     const pm=ev.target.closest('[data-pm]');if(pm){const v=VENDAS.find(x=>x.id===pm.dataset.id);if(!v)return;const campo=pm.dataset.pm==='seguro'?'seguro_em':'egvn_em';pm.disabled=true;
      try{const r=await api('rpc/azz_vendas_premiacao_marcar',{method:'POST',body:{p_venda:v.id,p_item:pm.dataset.pm,p_marcar:!v[campo]}});v.seguro_em=r.seguro_em;v.egvn_em=r.egvn_em;}catch(e){aviso('Não salvou: '+e.message,true);}desenharAcomp();return;}
     const t=ev.target.closest('[data-ac]');if(t){aberto=aberto===t.dataset.ac?'':t.dataset.ac;desenharAcomp();return;}
@@ -261,7 +284,7 @@
  .vhF.on{background:#16324f;color:#fff}.pmPainel{margin-bottom:12px;border:2px solid #16a34a}
  .pmResumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:4px 0 8px}.pmResumo>div{background:#f8fafc;border-radius:10px;padding:8px 10px;display:grid}.pmResumo b{font-size:20px;color:#16324f}.pmResumo small{color:#5b6b82;font-weight:600}
  .pmResumo .pmTotal{background:#16a34a}.pmResumo .pmTotal b,.pmResumo .pmTotal small{color:#fff}
- .pmProx{background:#fff7d6;border-radius:10px;padding:8px 12px;margin:6px 0;color:#5a3c00}
+ .pmEnv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 10px;padding:10px 12px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:12px}.pmEnvBt{border:0;background:#1d4ed8;color:#fff;font:inherit;font-weight:800;padding:9px 14px;border-radius:10px;cursor:pointer}.pmEnvBt:disabled{opacity:.5}.pmEnvSt{font-weight:700;color:#475569}.pmEnvSt.ok{color:#15803d}.pmEnvSt.mud{color:#b45309}.pmEnv small{flex-basis:100%;color:#64748b}.pmProx{background:#fff7d6;border-radius:10px;padding:8px 12px;margin:6px 0;color:#5a3c00}
  .pmTab{width:100%;border-collapse:collapse;font-size:14px}.pmTab td{padding:7px 6px;border-top:1px solid #eef1f5;vertical-align:middle}.pmTab small{color:#5b6b82}.pmTab .num{text-align:right;white-space:nowrap}
  .pmSep{background:#f1f5f9;font-weight:700;color:#475569;font-size:12px}
  .pmBt{border:1px solid #cfd7e6;background:#fff;border-radius:9px;padding:6px 10px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}.pmBt.on{background:#dcfce7;border-color:#16a34a;color:#166534}.acTopo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}.acTopo small{color:#5b6b82;font-weight:600}.acAgendar{border:0;border-radius:12px;background:#7c3aed;color:#fff;font:inherit;font-weight:800;font-size:16px;padding:11px 18px;cursor:pointer}.acBts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
