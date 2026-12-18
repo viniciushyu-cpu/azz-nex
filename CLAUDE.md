@@ -365,6 +365,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **Período de busca (16/12, gerente)**: só as notas dos **últimos 2 dias** (fim de semana volta até a sexta — `inicio2dias`), venda e remessa;
   alarga só se uma nota já ligada ainda falta na nuvem/pasta (até a data dela). Antes lia do dia 1º do mês anterior / 30 dias. Nunca usar `vUPDATEOS` (alterar). Pedidos (Parte 1) ainda do jeito antigo.
 
+- **Notas na pasta do PC (18/12, gerente)**: o Chrome só baixa em Downloads; nesta conversa o gerente liberou as pastas Downloads e
+  Área de Trabalho\AZZ NEX → a cada "Rode o robô" a nota é copiada para `Notas\<AAAA-MM>` (seminovo: `Notas\Seminovos\<AAAA-MM>`) e grava
+  `vendas.nf_caminho`; o trigger `azz_nota_caminho` copia para `dealernet_notas.caminho_pdf` (senão o aviso amarelo "sem PDF" no Vendas não some).
+
 ## Próximos passos combinados
 - ✅ Seminovo da troca ligado à venda: feito em 05/12 (ver "Carro da troca" no fluxo do 0 km). Falta: mostrar a troca no agendamento/tela do Levy.
 - **WhatsApp automático (segunda, 07/12)** — gerente escolheu a opção 2: chip novo + API oficial (Cloud API) com conta
