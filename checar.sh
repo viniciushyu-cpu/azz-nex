@@ -10,6 +10,7 @@ tem painel.html 'editar-moderno.js' 'Editar cadastro no jeito novo (botões: mod
 tem vendas.html 'azz_homes_pedido_situacao' 'HOMES aprovado manda o carro para Pedido ao galpão (aviso na tela)'
 tem levy.js 'sem salvar o contato' 'Levy no celular: Enviar no WhatsApp abre a conversa pelo número (sem salvar contato) e deixa a foto na galeria'
 tem entregas.js 'Agenda · hoje e próximos' 'Agendados: abre na Agenda (hoje + próximos + atrasados); entregues de dias anteriores só no relatório da semana'
+tem entregas.js 'azz_ent_pedir_autorizacao' 'Vendedor com carro que não chegou: Enviar autorização para o gerente (faixa azul no gerente)'
 tem pedir-rapido.js 'On Demand' 'On Demand: 0 km emplacado (chassi + placa + itens) ao lado do pedido ao galpão'
 tem receber-rapido.js 'azz_on_demand_conferir\|conferirOnDemand' 'On Demand: conferência do que veio no carro é no Receber (com a foto)'
 tem receber-rapido.js 'cadTipo0' 'Cadastrar 0 km que não está na lista: O que é? Galpão/loja · On Demand (placa) · Compra'

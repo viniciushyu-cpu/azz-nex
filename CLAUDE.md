@@ -142,6 +142,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   bloqueios). Lista de carros = `azz_ent_carros_vendedor()`; `azz_ent_agendar`/`azz_ent_reagendar` aceitam `vendedor` só se
   `azz_ent_do_vendedor(veiculo)` (venda dele pelo chassi da planilha ou do pedido). Vendedor não faz encaixe, não edita
   nem cancela (só Reagendar). Nomes do vendedor: `azz_vendedor_meus_nomes()`.
+- **📨 Autorização do gerente (18/12, gerente)**: vendedor **não agenda direto** carro que ainda não chegou — no fim do Agendar o botão vira
+  **📨 Enviar autorização para o gerente** (`azz_ent_pedir_autorizacao`, mesma validação de 48 h/vagas/bloqueios; tabela `azz_ent_autorizacoes`,
+  1 pendente por carro). O gerente vê uma **faixa azul** no topo da tela inicial (`autorizacoesGerente`, confere a cada 2 min) com
+  **✅ Autorizar** (agenda na hora com os dados do pedido: `azz_ent_autorizacao_decidir` → `azz_ent_agendar`) ou **✕ Não autorizar** (pede motivo).
+  O vendedor vê no carro "⏳ Aguardando o gerente" ou "✕ Gerente não autorizou (motivo)" e pode pedir de novo.
 - **Corte das 15h (10/12, gerente)**: depois das 15h **fecha só o dia que completaria as 48 h** (a "planilha" daquele dia):
   ex. quinta depois das 15h → segunda fechada; terça em diante livre **a qualquer hora**. `azz_ent_dia_fechado()` (null para o
   gerente e antes das 15h) usado em `azz_ent_validar_data` e `azz_ent_agenda` (campo `fechado`; tela mostra "depois das 15h a

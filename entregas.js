@@ -24,7 +24,9 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  const ehQuadro=()=>ehGerente()||papelTela()==='allan';   // 16/12 gerente: Allan usa o mesmo quadro + ficha (confere acessórios, preparação e entrega)
  const ehAlex=()=>papelTela()==='alex';
  const podeAgendar=()=>['gerente','allan','secretaria','entregador','vendedor'].includes(papelTela());
- const ehVend=()=>papelTela()==='vendedor';                                 // vendedor: só agenda/reagenda os carros das vendas dele
+ const ehVend=()=>papelTela()==='vendedor';
+ /* 18/12 (gerente): vendedor com carro que ainda não chegou não agenda direto — envia autorização para o gerente. */
+ const pedeAutorizacao=()=>ehVend()&&ag&&ag.carro&&ag.carro.status&&ag.carro.status!=='Recebido';                                 // vendedor: só agenda/reagenda os carros das vendas dele
  const podeEditarEnt=()=>podeAgendar()&&!ehVend();
  const podeBloquear=()=>['gerente','allan','entregador'].includes(papelTela());
  const podeEncaixe=()=>['gerente','entregador'].includes(papelTela());
@@ -393,7 +395,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(!ag)novoAg();
   const p=ag.passo;
   let h=`<div class="entPassos">${['Carro','Dia e hora','Detalhes'].map((n,i)=>`<span class="${p===i+1?'on':p>i+1?'feito':''}">${i+1}. ${n}</span>`).join('')}</div>`;
-  if(p>1&&ag.carro&&ag.carro.status&&ag.carro.status!=='Recebido')h+=`<div class="entAvisoChegar">⚠ <b>${esc(ag.carro.modelo||'')} · ${esc(fim7(ag.carro.chassi))}</b> ainda não está na loja. Pode agendar — cobre o galpão para chegar antes da entrega.</div>`;
+  if(p>1&&ag.carro&&ag.carro.status&&ag.carro.status!=='Recebido')h+=`<div class="entAvisoChegar">⚠ <b>${esc(ag.carro.modelo||'')} · ${esc(fim7(ag.carro.chassi))}</b> ainda não está na loja. ${ehVend()?'Escolha dia e hora: o pedido vai para o <b>gerente autorizar</b>.':'Pode agendar — cobre o galpão para chegar antes da entrega.'}</div>`;
   if(p===1){
    if(!ag.carros){carregarCarros();return h+'<p class="entMuted">Carregando carros…</p>';}
    const sa=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();const q=sa(ag.busca).trim();
@@ -401,7 +403,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
      .sort((a,b)=>{const vd=v=>v.classificacao==='Vendido'||(v.classificacao==='Salão'&&!!v.nome_cliente);return vd(b)-vd(a);});
    h+=`<input class="entBusca" placeholder="Buscar chassi, modelo, cliente ou vendedor" value="${esc(ag.busca)}" data-campo="busca">
     <p class="entMuted">Só aparecem carros <b>vendidos</b>. Test-drive, estoque e carro sem cadastro não são agendados.</p>
-    ${cs.slice(0,60).map(v=>`<button class="entCard" data-a="escolher" data-id="${v.id}"><div class="entLinha1"><b>${esc(v.modelo)}</b><span class="entChip ${v.status==='Recebido'?'pronto':'agendada'}">${v.status==='Recebido'?'Na loja':'⚠ Ainda não chegou'}</span></div><div class="entLinha2">${esc(v.cor||'')} · chassi <b>${esc(fim7(v.chassi))}</b>${v.status==='Recebido'?' · '+esc(v.classificacao||''):''}</div><div class="entLinha2">${esc(v.nome_cliente||'')} ${v.vendedor?'· '+esc(v.vendedor):''}</div>${v.status!=='Recebido'?'<div class="entAvisoChegar">⚠ Carro ainda não está na loja — pode agendar, mas cobre o galpão para chegar a tempo.</div>':''}</button>`).join('')||'<p class="entVazio">Nenhum carro encontrado.</p>'}`;
+    ${cs.slice(0,60).map(v=>`<button class="entCard" data-a="escolher" data-id="${v.id}"><div class="entLinha1"><b>${esc(v.modelo)}</b><span class="entChip ${v.status==='Recebido'?'pronto':'agendada'}">${v.status==='Recebido'?'Na loja':v.autorizacao&&v.autorizacao.status==='pendente'?'⏳ Aguardando o gerente':v.autorizacao&&v.autorizacao.status==='recusado'?'✕ Gerente não autorizou':'⚠ Ainda não chegou'}</span></div><div class="entLinha2">${esc(v.cor||'')} · chassi <b>${esc(fim7(v.chassi))}</b>${v.status==='Recebido'?' · '+esc(v.classificacao||''):''}</div><div class="entLinha2">${esc(v.nome_cliente||'')} ${v.vendedor?'· '+esc(v.vendedor):''}</div>${v.status!=='Recebido'?(ehVend()?(v.autorizacao&&v.autorizacao.status==='pendente'?`<div class="entAvisoChegar">⏳ Pedido enviado ao gerente para ${dataCurta(v.autorizacao.dia)} ${String(v.autorizacao.hora||'').slice(0,5)} — aguarde a autorização.</div>`:`<div class="entAvisoChegar">⚠ Carro ainda não está na loja — escolha dia e hora e envie para o gerente autorizar.${v.autorizacao&&v.autorizacao.status==='recusado'?' (Último pedido não autorizado'+(v.autorizacao.motivo?': '+esc(v.autorizacao.motivo):'')+')':''}</div>`):'<div class="entAvisoChegar">⚠ Carro ainda não está na loja — pode agendar, mas cobre o galpão para chegar a tempo.</div>'):''}</button>`).join('')||'<p class="entVazio">Nenhum carro encontrado.</p>'}`;
   }else if(p===2){
    const btEnc=podeEncaixe()?`<button class="entEncaixe ${ag.encaixe?'on':''}" data-a="encaixe">⚡ Encaixe ${ag.encaixe?'(ligado)':'— qualquer dia e horário'}</button>`:'';
    if(ag.encaixe){
@@ -433,7 +435,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
     <h3 class="entSub">Local</h3>
     <div class="entDuplo"><button data-a="local" data-v="Loja" class="${ag.local==='Loja'?'on':''}">Na loja</button><button data-a="local" data-v="Outro" class="${ag.local!=='Loja'?'on':''}">Outro local</button></div>
     ${ag.local!=='Loja'?`<input class="entBusca" placeholder="Endereço da entrega" value="${esc(ag.local==='Outro'?'':ag.local)}" data-campo="local">`:''}
-    <button class="entGrande azul" data-a="confirmar" ${ag.emplac!==null&&(ag.sem||ag.acc.length)?'':'disabled'}>Confirmar agendamento</button>`;
+    <button class="entGrande azul" data-a="confirmar" ${ag.emplac!==null&&(ag.sem||ag.acc.length)?'':'disabled'}>${pedeAutorizacao()?'📨 Enviar autorização para o gerente':'Confirmar agendamento'}</button>`;
   }
   return h;
  }
@@ -517,6 +519,12 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(a==='accOutro'){const n=(prompt('Qual acessório?')||'').trim();if(n){ag.acc.push(n);ag.sem=false;}return desenhar();}
   if(a==='sem'){ag.sem=!ag.sem;if(ag.sem)ag.acc=[];return desenhar();}
   if(a==='local'){ag.local=b.dataset.v;return desenhar();}
+  if(a==='confirmar'&&pedeAutorizacao()){
+   b.disabled=true;
+   try{await agir(()=>rpc('azz_ent_pedir_autorizacao',{p_veiculo:ag.carro.id,p_dia:ag.dia,p_hora:ag.hora,p_local:ag.local==='Outro'?'':ag.local,p_emplacamento:ag.emplac,p_acessorios:ag.acc,p_sem_acessorio:ag.sem,p_telefone:ag.tel}),'📨 Pedido enviado ao gerente. Quando ele autorizar, a entrega aparece agendada.');
+    ag=null;tela={nome:'agenda'};fechar?.();}catch{b.disabled=false;}
+   return;
+  }
   if(a==='confirmar'){
    b.disabled=true;
    let mfds='';if(ag.encaixe){mfds=motivoFds(ag.dia);if(mfds===null)return;}
@@ -785,6 +793,25 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   agCarregar();clearInterval(agTimer);agTimer=setInterval(()=>{if(!document.getElementById('azzAgendadosOv'))return clearInterval(agTimer);if(!document.hidden&&!ov.hidden)agCarregar();},60000);
  }
  /* 16/12 (gerente): entrega que passou do horário sem "entregue" → faixa vermelha para toda a equipe (menos vendedores), com Reagendar. */
+ let autPend=[];
+ async function autorizacoesGerente(){
+  if(!signedIn||papelTela()!=='gerente'){document.getElementById('azzFaixaAut')?.remove();return;}
+  try{autPend=(await rpc('azz_ent_autorizacoes_pendentes',{}))||[];}catch{return;}
+  const app=document.getElementById('app');if(!app)return;
+  let f=document.getElementById('azzFaixaAut');
+  if(!autPend.length){f?.remove();return;}
+  if(!f){f=document.createElement('div');f.id='azzFaixaAut';f.style.cssText='background:#1d4ed8;color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-weight:800;display:flex;flex-direction:column;gap:6px';
+   f.addEventListener('click',async ev=>{const b=ev.target.closest('[data-aut]');if(!b)return;const sim=b.dataset.aut==='sim';let mot=null;
+    if(!sim){mot=prompt('Motivo para não autorizar (o vendedor vai ver):','');if(mot===null)return;}
+    b.disabled=true;
+    try{await rpc('azz_ent_autorizacao_decidir',{p_id:b.dataset.id,p_autorizar:sim,p_motivo:mot});aviso(sim?'✅ Autorizado: entrega agendada':'Pedido recusado');contagemEm=0;atualizarContagem?.();}
+    catch(e){aviso(e.message||'Não consegui','erro');}
+    autorizacoesGerente();});}
+  if(f.parentElement!==app.parentElement)app.before(f);
+  const bt='border:0;border-radius:8px;padding:7px 12px;font-weight:900;cursor:pointer';
+  f.innerHTML=`<div>📨 ${autPend.length>1?autPend.length+' pedidos de agendamento':'1 pedido de agendamento'} para você autorizar (carro ainda não chegou na loja)</div>`+autPend.map(x=>`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(0,0,0,.18);border-radius:9px;padding:6px 10px"><span style="flex:1;min-width:200px"><b>${agDM(x.dia)} ${esc(String(x.hora||'').slice(0,5))}</b> · ${esc(x.cliente||'')} · ${esc(x.modelo||'')} ${esc(fim7(x.chassi))} · Vend. ${esc(x.vendedor||x.pedido_por_nome||'')}</span><button type="button" data-aut="sim" data-id="${esc(x.id)}" style="${bt};background:#fff;color:#166534">✅ Autorizar</button><button type="button" data-aut="nao" data-id="${esc(x.id)}" style="${bt};background:transparent;color:#fff;border:1px solid #fff">✕ Não autorizar</button></div>`).join('');
+ }
+ setInterval(()=>{if(!document.hidden)autorizacoesGerente();},2*60000);
  function faixaAtrasadas(){
   const app=document.getElementById('app');if(!app||!signedIn)return;
   let f=document.getElementById('azzFaixaAtraso');
@@ -843,7 +870,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   const prepPend=resumo.filter(e=>e.etapa!=='pronto'&&(!e.prep_ok_em||e.limpeza_rever||e.etapa==='pendencia')).length;
   marca('prep',Math.max(prepPend,prep),prepPend+' carro(s) aguardando preparação'+(prep?' · '+prep+' atrasado(s)/pendência':''),prep);
   chipsEntrega();
-  faixaAtrasadas();
+  faixaAtrasadas();autorizacoesGerente();
   marca('agenda',ag,ag+' entrega(s) hoje/amanhã ainda não liberada(s)');
   const ac=resumo.filter(e=>atrasoAcc(e)).length,acPend=resumo.filter(e=>(e.acessorios||[]).length&&!e.acess_ok_em).length;
   marca('acess',acPend,acPend+' carro(s) com acessório para instalar'+(ac?' · '+ac+' atrasado(s)':''),ac);
