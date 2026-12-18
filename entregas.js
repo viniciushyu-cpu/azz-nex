@@ -521,7 +521,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(a==='local'){ag.local=b.dataset.v;return desenhar();}
   if(a==='confirmar'&&pedeAutorizacao()){
    b.disabled=true;
-   try{await agir(()=>rpc('azz_ent_pedir_autorizacao',{p_veiculo:ag.carro.id,p_dia:ag.dia,p_hora:ag.hora,p_local:ag.local==='Outro'?'':ag.local,p_emplacamento:ag.emplac,p_acessorios:ag.acc,p_sem_acessorio:ag.sem,p_telefone:ag.tel}),'📨 Pedido enviado ao gerente. Quando ele autorizar, a entrega aparece agendada.');
+   try{await agir(()=>rpc('azz_ent_pedir_autorizacao',{p_veiculo:ag.carro.id,p_dia:ag.dia,p_hora:ag.hora,p_local:ag.local==='Outro'?'':ag.local,p_emplacamento:ag.emplac,p_acessorios:ag.acc,p_sem_acessorio:ag.sem,p_telefone:ag.tel}),'📨 Pedido enviado ao gerente para '+diaHoraAut(ag.dia,ag.hora)+'. Quando ele autorizar, a entrega fica agendada.');
     ag=null;tela={nome:'agenda'};fechar?.();}catch{b.disabled=false;}
    return;
   }
@@ -794,6 +794,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  }
  /* 16/12 (gerente): entrega que passou do horário sem "entregue" → faixa vermelha para toda a equipe (menos vendedores), com Reagendar. */
  let autPend=[];
+ const diaHoraAut=(d,h)=>{const [a,m,dd]=String(d).slice(0,10).split('-').map(Number);return ['dom','seg','ter','qua','qui','sex','sáb'][new Date(a,m-1,dd).getDay()]+' '+agDM(String(d).slice(0,10))+' às '+String(h||'').slice(0,5);};
  async function autorizacoesGerente(){
   if(!signedIn||papelTela()!=='gerente'){document.getElementById('azzFaixaAut')?.remove();return;}
   try{autPend=(await rpc('azz_ent_autorizacoes_pendentes',{}))||[];}catch{return;}
@@ -804,12 +805,12 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    f.addEventListener('click',async ev=>{const b=ev.target.closest('[data-aut]');if(!b)return;const sim=b.dataset.aut==='sim';let mot=null;
     if(!sim){mot=prompt('Motivo para não autorizar (o vendedor vai ver):','');if(mot===null)return;}
     b.disabled=true;
-    try{await rpc('azz_ent_autorizacao_decidir',{p_id:b.dataset.id,p_autorizar:sim,p_motivo:mot});aviso(sim?'✅ Autorizado: entrega agendada':'Pedido recusado');contagemEm=0;atualizarContagem?.();}
+    const x=autPend.find(y=>y.id===b.dataset.id)||{};try{await rpc('azz_ent_autorizacao_decidir',{p_id:b.dataset.id,p_autorizar:sim,p_motivo:mot});aviso(sim?'✅ Autorizado: entrega de '+(x.cliente||'')+' agendada para '+diaHoraAut(x.dia,x.hora):'Pedido recusado');contagemEm=0;atualizarContagem?.();}
     catch(e){aviso(e.message||'Não consegui','erro');}
     autorizacoesGerente();});}
   if(f.parentElement!==app.parentElement)app.before(f);
   const bt='border:0;border-radius:8px;padding:7px 12px;font-weight:900;cursor:pointer';
-  f.innerHTML=`<div>📨 ${autPend.length>1?autPend.length+' pedidos de agendamento':'1 pedido de agendamento'} para você autorizar (carro ainda não chegou na loja)</div>`+autPend.map(x=>`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(0,0,0,.18);border-radius:9px;padding:6px 10px"><span style="flex:1;min-width:200px"><b>${agDM(x.dia)} ${esc(String(x.hora||'').slice(0,5))}</b> · ${esc(x.cliente||'')} · ${esc(x.modelo||'')} ${esc(fim7(x.chassi))} · Vend. ${esc(x.vendedor||x.pedido_por_nome||'')}</span><button type="button" data-aut="sim" data-id="${esc(x.id)}" style="${bt};background:#fff;color:#166534">✅ Autorizar</button><button type="button" data-aut="nao" data-id="${esc(x.id)}" style="${bt};background:transparent;color:#fff;border:1px solid #fff">✕ Não autorizar</button></div>`).join('');
+  f.innerHTML=`<div>📨 ${autPend.length>1?autPend.length+' pedidos de agendamento':'1 pedido de agendamento'} para você autorizar (carro ainda não chegou na loja)</div>`+autPend.map(x=>`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(0,0,0,.18);border-radius:9px;padding:6px 10px"><span style="flex:1;min-width:200px"><span style="display:inline-block;background:#fff;color:#1d4ed8;border-radius:7px;padding:2px 8px;margin-right:6px">📅 ${esc(diaHoraAut(x.dia,x.hora))}</span>${esc(x.cliente||'')} · ${esc(x.modelo||'')} ${esc(fim7(x.chassi))} · Vend. ${esc(x.vendedor||x.pedido_por_nome||'')}</span><button type="button" data-aut="sim" data-id="${esc(x.id)}" style="${bt};background:#fff;color:#166534">✅ Autorizar</button><button type="button" data-aut="nao" data-id="${esc(x.id)}" style="${bt};background:transparent;color:#fff;border:1px solid #fff">✕ Não autorizar</button></div>`).join('');
  }
  setInterval(()=>{if(!document.hidden)autorizacoesGerente();},2*60000);
  function faixaAtrasadas(){
