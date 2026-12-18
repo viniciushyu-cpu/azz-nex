@@ -729,7 +729,9 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  }
  function agDesenhar(){
   const ov=document.getElementById('azzAgendadosOv');if(!ov)return;
-  const L=agDados||[],h=hojeISO(),am=agMais(h,1),semHoje=agSeg(h);
+  const L=agDados||[],h=hojeISO(),am=agMais(h,1),_ag=new Date(),_dw=_ag.getDay();
+  /* 18/12 (gerente): "a entrega termina às 18h, pode fechar a semana" → sexta depois das 18h, sábado e domingo a semana aberta já é a próxima */
+  const semHoje=(_dw===6||_dw===0||(_dw===5&&_ag.getHours()>=18))?agMais(agSeg(h),7):agSeg(h);
   /* 18/12 (gerente: "não ficar várias abas"): só a semana aberta fica separada; o que passou do mês atual se junta na aba do mês
      (Dezembro) e cada mês anterior vira uma aba só (Novembro…). Dias seguintes ficam na Agenda. */
   const MES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -744,7 +746,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   const tabs=`<button type="button" class="agTab ${agSemana==='agenda'?'on':''}" data-ag-sem="agenda">📅 Agenda · hoje e próximos<small>${nAg} carro${nAg===1?'':'s'}${atrAg?` · <b style="color:#dc2626">${atrAg} atrasada${atrAg>1?'s':''}</b>`:''}</small></button>`+grupos.map(g=>{const n=L.filter(e=>agGrupo(e)===g).length;const atr=L.filter(e=>agGrupo(e)===g&&agAtrasada(e)).length;
    return `<button type="button" class="agTab ${g===agSemana?'on':''}" data-ag-sem="${g}">📋 ${rot(g)}<small>${n} carro${n===1?'':'s'}${atr?` · <b style="color:#dc2626">${atr} atrasada${atr>1?'s':''}</b>`:''}</small></button>`;}).join('');
   const ag=agSemana==='agenda',doTab=e=>ag?naAgenda(e):agGrupo(e)===agSemana;
-  const dias=[...new Set([...L.filter(doTab).map(e=>e.dia),...(ag||agSemana==='sem'?[h]:[])])].sort();
+  const dias=[...new Set([...L.filter(doTab).map(e=>e.dia),...(ag||(agSemana==='sem'&&agSeg(h)===semHoje)?[h]:[])])].sort();
   const linhas=dias.map(d=>{const C=L.filter(e=>e.dia===d&&doTab(e));const [a,m,dd]=d.split('-').map(Number);const nome=SEM[new Date(a,m-1,dd).getDay()];
    const ent=C.filter(e=>e.etapa==='entregue').length;
    return `<section class="agDia ${d===h?'hoje':d<h?'passado':''}"><h3>${d===h?'HOJE · ':d===am?'AMANHÃ · ':''}${nome} ${agDM(d)} <small>${C.length} carro${C.length===1?'':'s'}${ent?' · '+ent+' entregue'+(ent>1?'s':''):''}</small></h3>

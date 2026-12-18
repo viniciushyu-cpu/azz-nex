@@ -222,7 +222,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **Abre na aba 📅 Agenda · hoje e próximos (18/12, gerente)**: hoje inteiro (entregues do dia ficam verdes até virar o dia) + dias seguintes +
   atrasados ainda não entregues. **Entregue de dia que já passou sai da Agenda** e fica só no relatório das abas 📋 de cada semana.
   **Abas (18/12, gerente: "não ficar várias abas")**: 📅 Agenda · 📋 Esta semana (seg–sex aberta) · 📋 <mês atual> (semanas que já passaram
-  no mês) · 📋 <meses anteriores> (um por mês, últimos 3 meses) — não tem mais aba por semana (`agGrupo`).
+  no mês) · 📋 <meses anteriores> (um por mês, últimos 3 meses) — não tem mais aba por semana (`agGrupo`). **Sexta depois das 18h (fim das entregas), sábado e domingo** a semana fecha:
+  vai para a aba do mês e "Esta semana" passa a ser a seguinte.
   Tocar no cartão abre a ficha; ao fechar Entregas volta para a tela de Agendados (`abrirAgendados`/`agDesenhar`/`agAtrasada`).
   **Faixa vermelha de pendência (16/12)**: entrega atrasada aparece no topo da tela inicial de **toda a equipe (menos vendedores)** com 🕐 Reagendar
   (quem pode agendar) e 📋 Ver agendados (`faixaAtrasadas`, confere a cada 5 min).
