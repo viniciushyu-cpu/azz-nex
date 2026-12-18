@@ -438,7 +438,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     Vinicius** (`azz_premiacao_enviar` → tabela `azz_premiacao_envios`, 1 por vendedor/mês, pode reenviar; mostra "✅ Enviada" ou "⚠ mudou depois").
     Na 📋 Premiação do gerente aparece a coluna **Vendedor enviou?** e o botão **📥 Planilha do escritório** (`premiacao-net.js`, SheetJS guardado em
     `lib/xlsx.full.min.js`) que baixa o .xlsx no modelo dele: Planilha de pagamento · Prêmio objetivo · Emplacamento Vendas (pedidos "245440 // 245606")
-    · Vu na troca (pedido + placa) · EGVN (pedido + cliente) · Meta Loja. **E-GVN do gerente = nº de E-GVN dos vendedores × R$ 30** (`EGVN_GER`).
+    · Vu na troca (pedido + placa) · EGVN (pedido + cliente). Sem Meta Loja (gerente 18/12: "pode tirar"). **E-GVN do gerente = nº de E-GVN dos vendedores × R$ 30** (`EGVN_GER`).
     Matrícula e nome completo em `vendas_vendedores.matricula/nome_completo` (Phelype 82637 e Carlos Eduardo 82845 = os do Net Azzurra).
   - **Premiação Net Azzurra (mês cheio, dia 1 ao último dia)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
     marca se vendeu; opcional) e outros itens → relatório pronto para exportar/imprimir no fim do mês (hoje só chega dia 10).

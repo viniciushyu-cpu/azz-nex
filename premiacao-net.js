@@ -94,8 +94,8 @@
   const wb=XLSX.utils.book_new();
   const add=(nome,aoa,larg)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=larg.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,nome);};
   const tot=k=>rows.reduce((t,r)=>t+r[k],0);
-  add('Planilha de pagamento',[['','PLANILHA EQUIPE DE VENDAS – '+rot+'-LOJA RENAULT CAXIAS'],[],['','Funcionario','Matr.','prêmio objetivo','emplacamento','vu/troca','meta loja','E-GVN','TOTAL'],
-   ...rows.map(r=>['',nm(r),mt(r),r.obj,r.emp,r.troca,'',r.egvn,r.total]),[],['','MARCUS VINICIUS','','','','','',egGer,egGer],[],['','TOTAL','',tot('obj'),tot('emp'),tot('troca'),'',tot('egvn')+egGer,tot('total')+egGer]],[3,30,10,16,14,12,11,10,12]);
+  add('Planilha de pagamento',[['','PLANILHA EQUIPE DE VENDAS – '+rot+'-LOJA RENAULT CAXIAS'],[],['','Funcionario','Matr.','prêmio objetivo','emplacamento','vu/troca','E-GVN','TOTAL'],
+   ...rows.map(r=>['',nm(r),mt(r),r.obj,r.emp,r.troca,r.egvn,r.total]),[],['','MARCUS VINICIUS','','','','',egGer,egGer],[],['','TOTAL','',tot('obj'),tot('emp'),tot('troca'),tot('egvn')+egGer,tot('total')+egGer]],[3,30,10,16,14,12,10,12]);
   add('Prêmio objetivo',[['PREMIAÇÃO – '+rot],[],['Matricula','Vendedores','valor','LOJA','DEPTO.','TIPO DE DESPESA : VENDAS / SEGUROS / REVISÕES'],
    ...rows.filter(r=>r.obj>0).map(r=>[mt(r),nm(r),r.obj,'CAXIAS','VN',r.carros+' CARROS / '+r.seguros+' SEGUROS']),[],['','VALOR TOTAL',tot('obj')]],[10,30,10,9,8,44]);
   add('Emplacamento Vendas',[['','EMPLACAMENTOS – '+rot+' -'],['','DATA','CODIGO','NOME','VALOR','PEDIDO','LOJA','DEPTO','TIPO DE DESPESA'],
@@ -104,7 +104,6 @@
    ...rows.filter(r=>r.troca>0).map(r=>['','',mt(r),nm(r),r.troca,'CAXIAS',r.trL.map(x=>(x.pedido+' '+x.placa).trim()).join(' // ')]),[],['','','','',tot('troca')]],[3,8,9,30,10,9,90]);
   add('EGVN Garantia Estendida',[['E-GNV GARANTIA ESTENDIDA – '+rot],[],['Matricula','Nome','PEDIDO  OU NF REFAT VD','VALOR'],
    ...rows.filter(r=>r.egvn>0).map(r=>[mt(r),nm(r),r.egL.map(x=>(x.pedido+' '+x.cliente).trim()).join(' // '),r.egvn]),[],['','MARCUS VINICIUS','',egGer],[],['','VALOR TOTAL','TOTAL',tot('egvn')+egGer]],[10,30,70,10]);
-  add('Meta Loja',[['PREMIAÇÃO META VENDEDOR – '+rot],[],['DATA','Código','NOME','VALOR','LOJA','DEPTO.','TIPO DE DESPESA'],...rows.map(r=>['',mt(r),nm(r),'','CAXIAS','VN','META LOJA']),[],['','','VALOR TOTAL']],[8,9,30,10,9,8,16]);
   XLSX.writeFile(wb,'Premiacao '+MES[+month.slice(5,7)-1].charAt(0)+MES[+month.slice(5,7)-1].slice(1).toLowerCase()+' '+month.slice(0,4)+' - Caxias.xlsx');
   const falt=rows.filter(r=>!ENVIOS[r.nome]).map(r=>r.nome);
   aviso('📥 Planilha baixada.'+(falt.length?' Atenção: ainda não enviaram: '+falt.join(', ')+'.':' Todos os vendedores enviaram.'));
