@@ -709,7 +709,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  const agMais=(d,n)=>{const [a,m,dd]=d.split('-').map(Number);const x=new Date(a,m-1,dd+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
  const agDM=d=>d.slice(8,10)+'/'+d.slice(5,7);
  async function agCarregar(){
-  const desde=agMais(agSeg(hojeISO()),-56);
+  const _h=hojeISO(),_d=new Date(+_h.slice(0,4),+_h.slice(5,7)-3,1),desde=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-01'; // 18/12: 3 meses (abas por mês)
   try{agDados=await chamar('/rest/v1/azz_entregas?select=id,dia,hora,cliente,modelo,chassi,vendedor,pedido,etapa,emplacamento,acessorios,pendencia,prep_ok_em,acess_ok_em,entregue_em,foto_momento,foto_enviada_em,agradecimento_em&etapa=neq.cancelada&dia=gte.'+desde+'&order=dia.asc,hora.asc')||[];}catch(e){if(!agDados)agDados=[];}
   agDesenhar();
  }
@@ -730,24 +730,28 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  function agDesenhar(){
   const ov=document.getElementById('azzAgendadosOv');if(!ov)return;
   const L=agDados||[],h=hojeISO(),am=agMais(h,1),semHoje=agSeg(h);
-  const semanas=[...new Set([semHoje,...L.map(e=>agSeg(e.dia))])].sort();
-  /* 18/12 (gerente): a tela abre na AGENDA = hoje (entregues do dia ficam verdes até virar o dia) + próximos dias e atrasados ainda
-     não entregues. Entregue de dia que já passou sai daqui e fica só no relatório das abas de semana. */
-  if(!agSemana||(agSemana!=='agenda'&&!semanas.includes(agSemana)))agSemana='agenda';
+  /* 18/12 (gerente: "não ficar várias abas"): só a semana aberta fica separada; o que passou do mês atual se junta na aba do mês
+     (Dezembro) e cada mês anterior vira uma aba só (Novembro…). Dias seguintes ficam na Agenda. */
+  const MES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const agGrupo=e=>{const s=agSeg(e.dia);return s===semHoje?'sem':s>semHoje?null:'m'+e.dia.slice(0,7);};
+  const meses=[...new Set(L.map(agGrupo).filter(g=>g&&g!=='sem'))].sort().reverse();
+  const grupos=['sem',...meses];
+  if(!agSemana||(agSemana!=='agenda'&&!grupos.includes(agSemana)))agSemana='agenda';
   const naAgenda=e=>e.dia===h||e.etapa!=='entregue';
   const SEM=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
   const nAg=L.filter(naAgenda).length,atrAg=L.filter(agAtrasada).length;
-  const tabs=`<button type="button" class="agTab ${agSemana==='agenda'?'on':''}" data-ag-sem="agenda">📅 Agenda · hoje e próximos<small>${nAg} carro${nAg===1?'':'s'}${atrAg?` · <b style="color:#dc2626">${atrAg} atrasada${atrAg>1?'s':''}</b>`:''}</small></button>`+semanas.map(w=>{const n=L.filter(e=>agSeg(e.dia)===w).length;const atr=L.filter(e=>agSeg(e.dia)===w&&agAtrasada(e)).length;
-   return `<button type="button" class="agTab ${w===agSemana?'on':''}" data-ag-sem="${w}">📋 ${w===semHoje?'Esta semana · ':''}${agDM(w)} – ${agDM(agMais(w,4))}<small>${n} carro${n===1?'':'s'}${atr?` · <b style="color:#dc2626">${atr} atrasada${atr>1?'s':''}</b>`:''}</small></button>`;}).join('');
-  const ag=agSemana==='agenda',doTab=e=>ag?naAgenda(e):agSeg(e.dia)===agSemana;
-  const dias=[...new Set([...L.filter(doTab).map(e=>e.dia),...(ag||agSemana===semHoje?[h]:[])])].sort();
+  const rot=g=>g==='sem'?'Esta semana · '+agDM(semHoje)+' – '+agDM(agMais(semHoje,4)):MES[+g.slice(6,8)-1]+(g.slice(1,5)!==h.slice(0,4)?' '+g.slice(1,5):'');
+  const tabs=`<button type="button" class="agTab ${agSemana==='agenda'?'on':''}" data-ag-sem="agenda">📅 Agenda · hoje e próximos<small>${nAg} carro${nAg===1?'':'s'}${atrAg?` · <b style="color:#dc2626">${atrAg} atrasada${atrAg>1?'s':''}</b>`:''}</small></button>`+grupos.map(g=>{const n=L.filter(e=>agGrupo(e)===g).length;const atr=L.filter(e=>agGrupo(e)===g&&agAtrasada(e)).length;
+   return `<button type="button" class="agTab ${g===agSemana?'on':''}" data-ag-sem="${g}">📋 ${rot(g)}<small>${n} carro${n===1?'':'s'}${atr?` · <b style="color:#dc2626">${atr} atrasada${atr>1?'s':''}</b>`:''}</small></button>`;}).join('');
+  const ag=agSemana==='agenda',doTab=e=>ag?naAgenda(e):agGrupo(e)===agSemana;
+  const dias=[...new Set([...L.filter(doTab).map(e=>e.dia),...(ag||agSemana==='sem'?[h]:[])])].sort();
   const linhas=dias.map(d=>{const C=L.filter(e=>e.dia===d&&doTab(e));const [a,m,dd]=d.split('-').map(Number);const nome=SEM[new Date(a,m-1,dd).getDay()];
    const ent=C.filter(e=>e.etapa==='entregue').length;
    return `<section class="agDia ${d===h?'hoje':d<h?'passado':''}"><h3>${d===h?'HOJE · ':d===am?'AMANHÃ · ':''}${nome} ${agDM(d)} <small>${C.length} carro${C.length===1?'':'s'}${ent?' · '+ent+' entregue'+(ent>1?'s':''):''}</small></h3>
     <div class="agGrade">${C.map(agCartao).join('')||'<p class="agVazio">Nenhuma entrega neste dia.</p>'}</div></section>`;}).join('');
   const atrasadas=L.filter(agAtrasada);
   ov.querySelector('.agCorpo').innerHTML=`${atrasadas.length?`<div class="agAlerta">🚨 ${atrasadas.length>1?atrasadas.length+' entregas passaram do horário e não foram dadas como entregues':'1 entrega passou do horário e não foi dada como entregue'}: ${atrasadas.map(e=>esc(e.cliente)+' ('+agDM(e.dia)+' '+esc(String(e.hora||'').slice(0,5))+')').join(', ')}. O cliente faltou ou trocou o dia? Toque em 🕐 Reagendar no cartão.</div>`:''}
-   <div class="agTabs">${tabs}</div>${linhas||'<p class="agVazio">Nenhuma entrega nesta semana.</p>'}${ag?'<p class="agVazio" style="margin-top:14px">Entregues dos dias anteriores ficam no relatório: toque na aba 📋 da semana lá em cima.</p>':''}`;
+   <div class="agTabs">${tabs}</div>${linhas||'<p class="agVazio">Nenhuma entrega aqui.</p>'}${ag?'<p class="agVazio" style="margin-top:14px">Entregues dos dias anteriores ficam no relatório: toque na aba 📋 (esta semana ou o mês) lá em cima.</p>':''}`;
   ov.querySelector('.agAtual').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · atualiza sozinho';
  }
  async function agReagendar(id){
