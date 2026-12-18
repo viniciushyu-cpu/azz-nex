@@ -279,6 +279,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **HOMES** (o gerente escreve assim; coluna `vendas.holmes_em`): na coluna Sit., abaixo do VNF, botão pequeno que **só o gerente** marca/desmarca quando
   sobe os documentos no Holmes → para ele aparece "⏳ Aguard. aprovação Holmes"; para os vendedores "✓ Holmes enviado".
   2º toque quando o Holmes **aprova** → "✅ Holmes aprovado" (verde, `vendas.holmes_ok_em`, vendedor também vê); 3º toque desmarca (pede confirmação).
+  **HOMES aprovado → Pedido ao galpão (18/12, gerente: "acelerar para faturar")**: ao marcar ✅ HOMES aprovado, o trigger `azz_homes_aprovado`
+  (`azz_tg_homes_aprovado`) cria sozinho o **pedido ao galpão** do carro (chassi da planilha ou do pedido no Dealernet, modelo/cor da venda,
+  origem Galpão Pirangi) — só se o chassi ainda não está no sistema (pedido ou na loja). A tela avisa (`azz_homes_pedido_situacao`): foi para o
+  pedido / já estava pedido / já está na loja / venda sem chassi. Nada mais muda no HOMES.
   Some quando a venda fatura. Com Vendas aberto dentro do painel, o menu lateral encolhe para ícones (abre no mouse).
 
 - **🏆 Carros com prêmio** (`premios.js`, só gerente; prêmio da diretoria): campos **próprios** `vendas.premio_status`
