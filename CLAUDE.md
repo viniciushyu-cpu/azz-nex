@@ -453,6 +453,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
     `lib/xlsx.full.min.js`) que baixa o .xlsx no modelo dele: Planilha de pagamento · Prêmio objetivo · Emplacamento Vendas (pedidos "245440 // 245606")
     · Vu na troca (pedido + placa) · EGVN (pedido + cliente). Sem Meta Loja (gerente 18/12: "pode tirar"). **E-GVN do gerente = nº de E-GVN dos vendedores × R$ 30** (`EGVN_GER`).
     Matrícula e nome completo em `vendas_vendedores.matricula/nome_completo` (Phelype 82637 e Carlos Eduardo 82845 = os do Net Azzurra).
+    **Mesmo formato da planilha dele (19/12, gerente: "precisa ser igual a que te mandei")**: o botão usa o **modelo** `lib/modelo-premiacao.xlsx`
+    (a PLANILHA_MODELO_PREMIAÇÃO dele convertida, sem os dados, sem a aba Meta Loja; a coluna "meta loja" da Pagamento fica vazia como no original)
+    e só preenche as células (`premiacao-xlsx.js` + ExcelJS em `lib/exceljs.min.js`): mesmas abas, bordas, cores, larguras, fórmulas de total e
+    impressão em 1 página. Nome e ordem como na planilha dele: `vendas_vendedores.nome_planilha/ordem_planilha` (NEVITON, FABIO FERREIRA, ALINE,
+    PHELYPE MONTEIRO, CARLOS EDUARDO). Linhas: Pagamento 4–10 (+ MARCUS VINICIUS na 11), Prêmio objetivo 5–11, Emplacamento 4–9, VU troca 6–11, E-GVN 4–10 (+ gerente na 12).
   - **Premiação Net Azzurra (mês cheio, dia 1 ao último dia)**: por vendedor — nº de vendas, emplacamento, seguro do banco, EGVN (vendedor
     marca se vendeu; opcional) e outros itens → relatório pronto para exportar/imprimir no fim do mês (hoje só chega dia 10).
     **Lançamento manual pelo vendedor: só o seguro do carro e a EGVN** (variam e ficam no banco, sem acesso do robô; a EGVN

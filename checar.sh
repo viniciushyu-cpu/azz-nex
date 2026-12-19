@@ -92,6 +92,7 @@ tem meu-vendas.js 'function motivacao' 'Vendedor: frase do dia + recado da meta 
 tem projecao.js 'azz_projecao_mes' 'Projeção do mês na tela do gerente'
 tem vendas.html 'renderProj' 'Projeção do mês no Painel do Vendas'
 tem meu-vendas.js 'data-prem-enviar' 'Vendedor envia a premiação para o gerente'
+tem premiacao-net.js 'modelo-premiacao.xlsx' 'Planilha do escritório no modelo do gerente'
 tem premiacao-net.js 'Planilha do escritório' 'Gerente baixa a planilha do escritório (6 abas) com o que os vendedores enviaram'
 tem entregas.js 'pode fechar a semana' 'Agendados: sexta depois das 18h a semana fecha e vai para o mês'
 tem entregas.js 'não ficar várias abas' 'Agendados: só a semana aberta separada, o resto em abas por mês'

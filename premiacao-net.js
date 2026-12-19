@@ -82,31 +82,25 @@
  /* 18/12 (gerente): planilha do escritório no mesmo modelo dele (PLANILHA_MODELO_PREMIAÇÃO_MENSAL): Pagamento · Prêmio objetivo ·
     Emplacamento Vendas · Vu na troca · EGVN Garantia Estendida · Meta Loja. Gerente E-GVN = nº de E-GVN dos vendedores × EGVN_GER (gerente 18/12: R$ 30). */
  const EGVN_GER=30;
- function carregarXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,er)=>{const sc=document.createElement('script');sc.src='lib/xlsx.full.min.js?v=0185';sc.onload=ok;sc.onerror=()=>er(new Error('não carregou o gerador de planilha'));document.head.appendChild(sc);});}
+ /* 19/12 (gerente: "precisa ser igual a que te mandei, mesmo formato"): usa o modelo dele (lib/modelo-premiacao.xlsx, a planilha original
+    sem os dados) e só preenche as células → mesmas abas, bordas, cores, larguras e impressão em 1 página. ExcelJS em lib/exceljs.min.js. */
+ const carregar=src=>new Promise((ok,er)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>er(new Error('não carregou '+src));document.head.appendChild(sc);});
  async function planilha(){
-  try{await carregarXLSX();}catch(e){return aviso(e.message,true);}
-  const rows=calcular(month).filter(r=>r.total>0||r.carros>0);
+  try{if(!window.ExcelJS)await carregar('lib/exceljs.min.js?v=440');if(!window.AzzPremXlsx)await carregar('premiacao-xlsx.js?v=20261219-a');}catch(e){return aviso(e.message,true);}
   const MES=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
-  const rot=MES[+month.slice(5,7)-1]+'/'+month.slice(0,4);
-  const nm=r=>{const i=vendInfo(r.nome);return i.nome_completo||r.nome;},mt=r=>vendInfo(r.nome).matricula||'';
+  const mi=+month.slice(5,7)-1,rot=MES[mi]+'/'+month.slice(0,4);
+  const rows=calcular(month).sort((a,b)=>(vendInfo(a.nome).ordem_planilha||99)-(vendInfo(b.nome).ordem_planilha||99));
+  const vend=rows.map(r=>{const i=vendInfo(r.nome);return {nome:i.nome_planilha||i.nome_completo||r.nome,mat:i.matricula||'',obj:r.obj,emp:r.emp,troca:r.troca,egvn:r.egvn,total:r.total,carros:r.carros,seguros:r.seguros,
+   empL:r.empL.map(x=>x.pedido),trL:r.trL.map(x=>(x.pedido+' '+x.placa).trim()),egL:r.egL.map(x=>(x.pedido+' '+x.cliente).trim())};});
   const egGer=rows.reduce((t,r)=>t+r.egL.length,0)*EGVN_GER;
-  const d1='01/'+month.slice(5,7)+'/'+month.slice(0,4);
-  const wb=XLSX.utils.book_new();
-  const add=(nome,aoa,larg)=>{const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=larg.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,nome);};
-  const tot=k=>rows.reduce((t,r)=>t+r[k],0);
-  add('Planilha de pagamento',[['','PLANILHA EQUIPE DE VENDAS – '+rot+'-LOJA RENAULT CAXIAS'],[],['','Funcionario','Matr.','prêmio objetivo','emplacamento','vu/troca','E-GVN','TOTAL'],
-   ...rows.map(r=>['',nm(r),mt(r),r.obj,r.emp,r.troca,r.egvn,r.total]),[],['','MARCUS VINICIUS','','','','',egGer,egGer],[],['','TOTAL','',tot('obj'),tot('emp'),tot('troca'),tot('egvn')+egGer,tot('total')+egGer]],[3,30,10,16,14,12,10,12]);
-  add('Prêmio objetivo',[['PREMIAÇÃO – '+rot],[],['Matricula','Vendedores','valor','LOJA','DEPTO.','TIPO DE DESPESA : VENDAS / SEGUROS / REVISÕES'],
-   ...rows.filter(r=>r.obj>0).map(r=>[mt(r),nm(r),r.obj,'CAXIAS','VN',r.carros+' CARROS / '+r.seguros+' SEGUROS']),[],['','VALOR TOTAL',tot('obj')]],[10,30,10,9,8,44]);
-  add('Emplacamento Vendas',[['','EMPLACAMENTOS – '+rot+' -'],['','DATA','CODIGO','NOME','VALOR','PEDIDO','LOJA','DEPTO','TIPO DE DESPESA'],
-   ...rows.filter(r=>r.emp>0).map(r=>['',d1,mt(r),nm(r),r.emp,r.empL.map(x=>x.pedido).join(' // '),'CAXIAS','VN','']),[],['','','','TOTAL',tot('emp')]],[3,11,9,30,10,40,9,7,16]);
-  add('Vu na troca',[[],[],['','PEDIDOS - VU NA TROCA - '+rot],[],['','DATA','Código','NOME','Valor','Loja','Informar PV e placa'],
-   ...rows.filter(r=>r.troca>0).map(r=>['','',mt(r),nm(r),r.troca,'CAXIAS',r.trL.map(x=>(x.pedido+' '+x.placa).trim()).join(' // ')]),[],['','','','',tot('troca')]],[3,8,9,30,10,9,90]);
-  add('EGVN Garantia Estendida',[['E-GNV GARANTIA ESTENDIDA – '+rot],[],['Matricula','Nome','PEDIDO  OU NF REFAT VD','VALOR'],
-   ...rows.filter(r=>r.egvn>0).map(r=>[mt(r),nm(r),r.egL.map(x=>(x.pedido+' '+x.cliente).trim()).join(' // '),r.egvn]),[],['','MARCUS VINICIUS','',egGer],[],['','VALOR TOTAL','TOTAL',tot('egvn')+egGer]],[10,30,70,10]);
-  XLSX.writeFile(wb,'Premiacao '+MES[+month.slice(5,7)-1].charAt(0)+MES[+month.slice(5,7)-1].slice(1).toLowerCase()+' '+month.slice(0,4)+' - Caxias.xlsx');
-  const falt=rows.filter(r=>!ENVIOS[r.nome]).map(r=>r.nome);
-  aviso('📥 Planilha baixada.'+(falt.length?' Atenção: ainda não enviaram: '+falt.join(', ')+'.':' Todos os vendedores enviaram.'));
+  try{
+   const modelo=await (await fetch('lib/modelo-premiacao.xlsx?v=20261219-a')).arrayBuffer();
+   const buf=await AzzPremXlsx.gerar(ExcelJS,modelo,{rot,d1:new Date(Date.UTC(+month.slice(0,4),mi,1)),egGer,vend});
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+   a.download='PLANILHA PREMIACAO MENSAL '+MES[mi]+' '+month.slice(0,4)+' - CAXIAS.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+  }catch(e){return aviso('Não gerou a planilha: '+e.message,true);}
+  const falt=rows.filter(r=>r.total>0&&!ENVIOS[r.nome]).map(r=>r.nome);
+  aviso('📥 Planilha baixada no modelo do escritório.'+(falt.length?' Atenção: ainda não enviaram: '+falt.join(', ')+'.':' Todos os vendedores enviaram.'));
  }
  function botao(){
   const l=document.getElementById('btnLancar');if(!l)return;
