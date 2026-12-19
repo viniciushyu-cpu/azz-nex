@@ -351,7 +351,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (AS, AC, E1…)** desde que seja AS/AC **ou** as solicitações falem de acessório (tapete, insulfilm, multimídia, calha, protetor
   de cárter, engate, sensor, câmera, alarme…) — gerente 07/12: as meninas também abrem como E1;
   no resumo lista os carros agendados ainda sem OS de acessórios.
-- **Vigia do Syonet – conferir e religar**: dias úteis **só 9h07** (reduzido em 11/12) — confere `azz_leads_bolsao_ver`
+- **Vigia do Syonet – conferir e religar**: **DESLIGADO em 19/12** (gerente, para economizar limite; quem religa é ele pelo favorito 👁 Vigia AZZ NEX quando aparece a faixa cinza). Antes: dias úteis **só 9h07** (reduzido em 11/12) — confere `azz_leads_bolsao_ver`
   (ping < 5 min = ok); se parado, abre a Central de Leads e religa o vigia em janelas próprias (`azzVigiaSyonet` + `azzVigia`,
   ficam abertas, fora do grupo do robô). Se o Syonet pedir login, para e avisa.
 - Fecha todas as abas que abriu (regra obrigatória; resumo diz "Abas fechadas ✓").
