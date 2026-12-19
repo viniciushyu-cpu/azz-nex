@@ -6,6 +6,10 @@
 (function(){
  const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
  const n1=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
+ /* 19/12 (gerente): "os caminhos — onde devo seguir pra cobrar" (só gerente recebe p.caminho) */
+ const escH=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function caminho(p){const g=(p&&p.caminho)||[];if(!g.length)return '';
+  return `<div class="pjCam"><div class="pjCamT">🎯 Onde cobrar para chegar na meta</div>${g.map(x=>`<div class="pjCamG"><b>${escH(x.titulo)} <span>${x.itens.length}</span></b>${x.itens.map(i=>`<div>• ${escH(i)}</div>`).join('')}</div>`).join('')}</div>`;}
  function html(p){
   if(!p||!p.mes)return '';
   const mes=MES[+p.mes.slice(5,7)-1],acabou=!p.dias_fat_restantes&&!p.dias_venda_restantes;
@@ -25,12 +29,13 @@
     <div><b>${p.faturados}</b><small>faturados até agora</small></div>
     <div><b>${n1(p.media_fat_dia)}</b><small>faturados por dia<br>(${p.dias_fat_passados} de ${p.dias_fat_total} dias úteis)</small></div>
     <div class="pjF"><b>~${pf??'—'}</b><small>faturados no fim do mês${meta?` · meta ${meta}`:''}</small></div>
-   </div>${status}<div class="pjNota">Sem contar domingos e feriados${p.feriados?` (${p.feriados})`:''}. Sábado conta só para venda (não fatura).</div>`;
+   </div>${status}${caminho(p)}<div class="pjNota">Sem contar domingos e feriados${p.feriados?` (${p.feriados})`:''}. Sábado conta só para venda (não fatura).</div>`;
  }
  const CSS='.pjTit{font-size:17px;font-weight:900;color:#14202e;margin-bottom:8px}.pjGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}'+
   '.pjGrid>div{background:#f5f8fc;border-radius:12px;padding:8px 10px}.pjGrid b{display:block;font-size:24px;font-weight:900;color:#14202e;line-height:1.1}'+
   '.pjGrid small{color:#5b6b80;font-size:12px;line-height:1.3}.pjGrid .pjF{background:#e8f0fe}.pjGrid .pjF b{color:#1d4ed8}'+
   '.pjSt{margin-top:8px;font-size:14px;font-weight:600;border-radius:10px;padding:8px 10px}.pjSt.ok{background:#dcfce7;color:#14532d}.pjSt.nao{background:#fff4d6;color:#7a4b00}'+
+  '.pjCam{margin-top:10px;border-top:1px solid #e4e9f1;padding-top:8px}.pjCamT{font-weight:900;color:#14202e;margin-bottom:4px}.pjCamG{margin:6px 0;font-size:13.5px;color:#33475e;line-height:1.5}.pjCamG b{display:block;color:#14202e;font-size:14px}.pjCamG b span{background:#1d4ed8;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;margin-left:4px}'+
   '.pjNota{margin-top:6px;color:#6b7a90;font-size:12px}'+
   '@media(max-width:700px){.pjGrid{grid-template-columns:repeat(2,1fr)}}';
  window.AzzProjecao={html,css:CSS};

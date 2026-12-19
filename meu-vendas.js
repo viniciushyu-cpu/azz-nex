@@ -63,6 +63,52 @@
    <table class="pmTab"><tbody>${p.fat.map(v=>linha(v,true)).join('')||'<tr><td colspan="5" class="sub">Nenhuma venda faturada neste mês ainda.</td></tr>'}
    ${p.pend.length?`<tr><td colspan="5" class="pmSep">Ainda não faturadas (contam quando faturar) — já pode marcar o seguro:</td></tr>`+p.pend.map(v=>linha(v,false)).join(''):''}</tbody></table></div>`;
  }
+ /* 19/12 (gerente): frase do dia (uma por dia, igual para todos) + recado da meta da loja + recado pelo ranking
+    (1º: parabéns e foco; último: cobrança; meio: distância do 1º). Sem assinatura. Só na tela do vendedor, só no mês atual. */
+ const FRASES=["Cada cliente que entra é uma chance. Trate como se fosse o único do dia.","Meta não se bate no último dia. Se bate um carro por vez.",
+  "Quem faz o follow-up hoje fecha a venda amanhã.","O cliente compra de quem ele confia. Construa confiança em cada contato.",
+  "Ligação que você não faz é venda que vai para o concorrente.","Não espere o cliente voltar: vá atrás dele.",
+  "Test-drive bem feito vende mais que qualquer desconto.","Pergunte mais, fale menos e descubra o que o cliente realmente quer.",
+  "Todo 'não' de hoje te deixa mais perto do próximo 'sim'.","Disciplina na rotina é o que separa quem bate meta de quem torce para bater.",
+  "O lead do bolsão de agora é a venda do fim do mês.","Organize seus clientes em andamento: cada um é uma venda esperando um empurrão.",
+  "Entusiasmo vende. Mostre que você acredita no carro.","Um bom atendimento vira indicação. Indicação vira venda.",
+  "Quem tem a agenda cheia não tem tempo para desculpa.","Conheça o produto como ninguém e o cliente vai sentir a segurança.",
+  "Fechar é consequência de um bom atendimento do começo ao fim.","Retorno rápido ganha cliente. Atraso perde.",
+  "Seu resultado do mês é a soma das pequenas atitudes de cada dia.","Venda boa é aquela em que o cliente sai feliz e volta para comprar de novo.",
+  "Não deixe para amanhã o contato que pode fechar hoje.","Persistência educada fecha negócio.",
+  "O carro na troca é a porta de entrada: avalie bem e apresente a proposta com segurança.","Ofereça acessórios e garantia: é cuidado com o cliente e resultado para você.",
+  "Quem anota tudo esquece menos e vende mais.","Hoje é dia de bater recorde pessoal.",
+  "O mês só acaba no último dia. Até lá, tudo pode mudar.","Cliente bem atendido no pós-venda é cliente para a vida toda.",
+  "Ritmo vence talento quando o talento não tem ritmo.","Comece o dia pelos clientes mais quentes.",
+  "Um sorriso e uma boa pergunta abrem mais portas que um desconto.","Faça hoje o que o seu eu do fim do mês vai agradecer.",
+  "Cada ligação é um treino. Cada treino te deixa melhor.","Mostre valor antes de falar de preço.",
+  "Quem acompanha o cliente até a entrega ganha a próxima venda.","Foco no que depende de você: atendimento, contato e fechamento.",
+  "A diferença entre o 1º e o último muitas vezes é uma ligação a mais por dia.","Equipe forte é quando todo mundo puxa o resultado junto.",
+  "Não conte os dias: faça os dias contarem.","Grandes meses começam com bons dias."];
+ let PROJ_V={mes:'',p:undefined};
+ function motivacao(dm,nome){
+  const hoje=new Date(),ini=new Date(hoje.getFullYear(),0,0),dia=Math.floor((hoje-ini)/86400000);
+  const frase=FRASES[(dia+hoje.getFullYear())%FRASES.length];
+  if(PROJ_V.mes!==month){PROJ_V={mes:month,p:undefined};api('rpc/azz_projecao_mes',{method:'POST',body:{p_mes:month}}).then(r=>{PROJ_V.p=r||null;desenharAcomp();}).catch(()=>{PROJ_V.p=null;});}
+  const P=PROJ_V.p,mesN=String(labelMonth(month)).split(' ')[0].toLowerCase();
+  let loja='';
+  if(P&&P.meta){const mt=+P.meta,f=+P.faturados,pf=+P.proj_faturados;
+   if(f>=mt)loja=`🏆 <b>Meta da loja batida!</b> ${f} de ${mt} faturados. Agora é buscar recorde!`;
+   else if(pf>=mt)loja=`🔥 <b>A loja está no ritmo da meta</b> (~${pf} de ${mt}). Faltam ${mt-f} faturados. Bora fechar ${mesN} com folga!`;
+   else loja=`⚡ <b>Faltam ${mt-f} faturados para a meta da loja</b> em ${P.dias_fat_restantes} dias úteis (${String(P.precisa_fat_dia).replace('.',',')} por dia). Cada venda sua conta!`;}
+  let eu='';
+  try{const rk=mergedRanking(dm).filter(r=>r.nome);if(rk.length>1){
+   const meu=rk.find(r=>NOMES.has(sa(r.nome))||NOMES.has(sa(r.nome).split(/\s+/)[0]));const n=meu?+meu.vendas:0;
+   const vs=rk.map(r=>+r.vendas),mx=Math.max(...vs),mn=Math.min(...vs,meu?n:0);
+   const seg=vs.filter(v=>v<mx).sort((a,b)=>b-a)[0];const pos=1+vs.filter(v=>v>n).length;
+   const rest=P?+P.dias_venda_restantes:null,dRest=rest!=null?` Faltam ${rest} dias de venda.`:'';
+   if(n===mx&&mx>0){const lideres=vs.filter(v=>v===mx).length;
+    eu=lideres>1?`<div class="mtEu lider">🥇 <b>${esc(nome)}, você divide a liderança de ${mesN}</b> com ${n} vendas. Uma venda a mais e o 1º lugar é só seu. Foco!</div>`
+     :`<div class="mtEu lider">🥇 <b>Parabéns, ${esc(nome)}! Você lidera ${mesN}</b> com ${n} vendas. Não tire o pé: o 2º está a ${mx-(seg??0)} carro${mx-(seg??0)>1?'s':''}.</div>`;}
+   else if(n===mn&&n<mx)eu=`<div class="mtEu ultimo">⚠ <b>${esc(nome)}, você está em último no ranking de ${mesN}</b> com ${n} venda${n===1?'':'s'}. O 1º tem ${mx}.${dRest} Hora de acelerar: retome os clientes em andamento, ligue para os leads e busque um fechamento por dia.</div>`;
+   else eu=`<div class="mtEu meio">💪 <b>Você está em ${pos}º com ${n} venda${n===1?'':'s'}</b>, a ${mx-n} do 1º lugar.${dRest} Dá para buscar!</div>`;}}catch{}
+  return `<div class="mtBox"><div class="mtFrase">💬 ${esc(frase)}</div>${loja?`<div class="mtLoja">${loja}</div>`:''}${eu}</div>`;
+ }
  /* 18/12 (gerente): o vendedor confere e toca em 📤 Enviar premiação → chega na 📋 Premiação do gerente (planilha do escritório) */
  let ENV_PREM={mes:'',e:undefined};
  const meuNomeVend=()=>(VENDEDORES||[]).find(x=>NOMES.has(sa(x.nome)))?.nome||'';
@@ -257,7 +303,7 @@
    <div class="vhPri breve"><span>🔧 Clientes com revisão amanhã na oficina — oferecer avaliação do carro para troca</span><i>em breve</i></div>
    <div class="vhPri breve"><span>🚶 Passantes que não fecharam (registro da recepção) — contato em 24 h / 48 h</span><i>em breve</i></div>
    <div class="vhPri breve"><span>♻️ Leads em "Insucesso" para tentar recuperar</span><i>em breve</i></div></div>`;
-  box.innerHTML=ola+desafio()+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+avisos()+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.filter(x=>!['homes','malote'].includes(x[0])).map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
+  box.innerHTML=ola+motivacao(dm,nome)+desafio()+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+avisos()+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.filter(x=>!['homes','malote'].includes(x[0])).map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
    ${sel?`<div class="acLista" style="--c:${sel[4]}"><h3>${sel[1]} ${sel[2]}</h3>${sel[3].length?sel[3].map(x=>item(sel[0],x)).join(''):'<p class="sub">Nada aqui agora.</p>'}</div>`:''}${ACOMP?.erro?`<p class="sub">Acompanhamento: ${esc(ACOMP.erro)}</p>`:''}`;
  }
  window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.tipo==='azz-atualizar'&&MEU())carregarAcomp();});
@@ -284,7 +330,7 @@
  .vhF.on{background:#16324f;color:#fff}.pmPainel{margin-bottom:12px;border:2px solid #16a34a}
  .pmResumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:4px 0 8px}.pmResumo>div{background:#f8fafc;border-radius:10px;padding:8px 10px;display:grid}.pmResumo b{font-size:20px;color:#16324f}.pmResumo small{color:#5b6b82;font-weight:600}
  .pmResumo .pmTotal{background:#16a34a}.pmResumo .pmTotal b,.pmResumo .pmTotal small{color:#fff}
- .pmEnv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 10px;padding:10px 12px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:12px}.pmEnvBt{border:0;background:#1d4ed8;color:#fff;font:inherit;font-weight:800;padding:9px 14px;border-radius:10px;cursor:pointer}.pmEnvBt:disabled{opacity:.5}.pmEnvSt{font-weight:700;color:#475569}.pmEnvSt.ok{color:#15803d}.pmEnvSt.mud{color:#b45309}.pmEnv small{flex-basis:100%;color:#64748b}.pmProx{background:#fff7d6;border-radius:10px;padding:8px 12px;margin:6px 0;color:#5a3c00}
+ .mtBox{margin:8px 0 10px;display:grid;gap:6px}.mtFrase{font-style:italic;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:9px 12px;font-size:14px}.mtLoja{background:#eef2ff;border:1px solid #c7d2fe;color:#1e3a8a;border-radius:12px;padding:9px 12px;font-size:14px}.mtEu{border-radius:12px;padding:9px 12px;font-size:14px}.mtEu.lider{background:#dcfce7;border:1px solid #86efac;color:#14532d}.mtEu.ultimo{background:#fff1e6;border:1px solid #fdba74;color:#7c2d12}.mtEu.meio{background:#f1f5f9;border:1px solid #cbd5e1;color:#1e293b}.pmEnv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 10px;padding:10px 12px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:12px}.pmEnvBt{border:0;background:#1d4ed8;color:#fff;font:inherit;font-weight:800;padding:9px 14px;border-radius:10px;cursor:pointer}.pmEnvBt:disabled{opacity:.5}.pmEnvSt{font-weight:700;color:#475569}.pmEnvSt.ok{color:#15803d}.pmEnvSt.mud{color:#b45309}.pmEnv small{flex-basis:100%;color:#64748b}.pmProx{background:#fff7d6;border-radius:10px;padding:8px 12px;margin:6px 0;color:#5a3c00}
  .pmTab{width:100%;border-collapse:collapse;font-size:14px}.pmTab td{padding:7px 6px;border-top:1px solid #eef1f5;vertical-align:middle}.pmTab small{color:#5b6b82}.pmTab .num{text-align:right;white-space:nowrap}
  .pmSep{background:#f1f5f9;font-weight:700;color:#475569;font-size:12px}
  .pmBt{border:1px solid #cfd7e6;background:#fff;border-radius:9px;padding:6px 10px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}.pmBt.on{background:#dcfce7;border-color:#16a34a;color:#166534}.acTopo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}.acTopo small{color:#5b6b82;font-weight:600}.acAgendar{border:0;border-radius:12px;background:#7c3aed;color:#fff;font:inherit;font-weight:800;font-size:16px;padding:11px 18px;cursor:pointer}.acBts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}

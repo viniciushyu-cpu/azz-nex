@@ -248,6 +248,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Carnaval/Sexta Santa/Corpus Christi pela Páscoa `azz_pascoa`, e dia inteiro bloqueado na agenda com motivo "feriado" — ex. 24/12 e 31/12).
   Também na página (artifact) **AZZ NEX Resultados** do celular, que lê pelo conector Supabase: a conta fica em `azz_projecao_calc` (sem checagem de
   login, só o servidor chama) e `azz_projecao_mes` = checa o papel + chama a calc.
+  **🎯 Onde cobrar (19/12, gerente: "só as projeções e os caminhos… onde devo seguir pra cobrar")**: no mesmo quadro, só para o gerente
+  (`azz_projecao_caminho`, devolvido por `azz_projecao_mes` só ao gerente): carro na loja com HOMES aprovado (faturar já) · vendido sem processo
+  no HOMES · cobrar aprovação do HOMES · HOMES aprovado e carro não chegou (cobrar galpão) · vendedor sem venda há 5+ dias.
+  **Frases e recados motivacionais ficam SÓ na tela dos vendedores** (gerente 19/12: "não quero na minha tela") — `motivacao()` em meu-vendas.js:
+  💬 frase do dia (uma por dia, igual para todos) · recado da meta da loja (no ritmo / fora / batida, pela projeção) · recado pelo ranking do mês
+  (1º = parabéns e foco; último = cobrança; meio = distância do 1º). Sem assinatura. Só no mês atual.
 - Os cartões de estoque ficam num **botão só** ("🚗 N carros no estoque", com resumo); os cartões detalhados aparecem
   ao tocar (`window.__azzTilesAberto`).
   No resumo também: **Prontos p/ entrega · Aguardando preparação · Atrasados** (`chipsEntrega`/`situacaoEnt` em
