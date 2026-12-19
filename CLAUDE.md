@@ -324,6 +324,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Vendas no celular do gerente (15/12)** — `vendas-celular.js` (carregado por último no `vendas.html`): em tela ≤ 700 px e **só no login do
   gerente**, cada venda vira um **cartão** (Nº · selo · 📄/🚦 · pedido / cliente / modelo · cor · chassi / vendedor · data · valor / VU, empl.,
   acess., IPVA, bônus); os mesmos botões continuam funcionando; vagas viram um só "＋ Lançar venda Nº x". Computador e vendedores: sem mudança.
+- **💳 Calculadora do cartão (19/12, gerente: cálculo da empresa "para cobrar do cliente… na negociação eles tenham acesso na hora")** —
+  `cartao.js`: botão **💳 Cartão** ao lado da Tabela de preços (gerente) e **💳 Calculadora do cartão** nos atalhos do vendedor (`data-cartao`).
+  Mesma regra da calculadora do Grupo Azzurra: **crédito** = taxa fixa 2,2% (1–6x) ou 2,5% (7–10x) + juros simples 1,5% a.m. × parcelas, sobre o
+  valor inicial, até 10x; **débito** = 1,2% à vista. Edita valor inicial, parcelas, total ou parcela (os outros ajustam); mostra o **custo do cartão**
+  (= serviço adicional "Custo cartão de crédito" no pedido, com Copiar) e a tabela 1x–10x. Taxas no topo do arquivo (`CFG`).
 - **🖨 Tabela de preços** (`tabela-precos.js`, botão no topo do Vendas): o gerente envia o `.xlsx` (📤 Atualizar
   tabela) → vira `vendas_tabela_precos` (vale a última). Colunas **CUSTO e LUCRO nunca são guardadas nem impressas**.
   Impressão A4 retrato, ~2 páginas. Vendedores podem ver e imprimir.

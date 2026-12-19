@@ -256,6 +256,7 @@
   if(!box){box=document.createElement('section');box.id='acomp';document.querySelector('main').prepend(box);
    box.addEventListener('click',async ev=>{
     const dk=ev.target.closest('[data-dsfok]');if(dk){try{localStorage.setItem(dk.dataset.dsfok,'1');}catch{}desenharAcomp();return;}
+    if(ev.target.closest('[data-cartao]'))return window.AzzCartao?.abrir();
     if(ev.target.closest('[data-tabela]')){const t=ACOMP?.tabela;if(t)try{localStorage.setItem('azz-tabela-vista',String(t.id));}catch{}document.getElementById('btnTabelaPrecos')?.click();desenharAcomp();return;}
     const avOk=ev.target.closest('[data-avok]');if(avOk){try{localStorage.setItem('azz-aviso-ok-'+avOk.dataset.avok,'1');}catch{}desenharAcomp();return;}
     const ml=ev.target.closest('[data-malote]');if(ml){if(!confirm('Confirma que entregou manual, chave reserva e laudo para a Tailane?'))return;ml.disabled=true;
@@ -277,6 +278,7 @@
   const ola=`<div class="vhOla"><div><h2>Olá, ${esc(nome)} 👋</h2><p>${esc(labelMonth(month))}: ${pl(dm.vendidos||0,'vendido','vendidos')} · ${pl(dm.faturados||0,'faturado','faturados')}${pos?` · <b>${pos}º</b> no ranking da loja`:''}</p>${premChip()}</div>
    <div class="vhFerr">
     <button class="vhF ${tabNova()?'nova':''}" data-tabela="1">🖨 Tabela de preços${tabNova()?'<em>NOVA</em>':''}</button>
+    <button class="vhF" data-cartao="1">💳 Calculadora do cartão</button>
     <span class="vhF breve" title="Combinado — em construção">📣 Campanha do mês <i>em breve</i></span>
     <span class="vhF breve" title="Combinado — em construção">⚖️ Comparativo <i>em breve</i></span>
     <button class="vhF ${premAberto?'on':''}" data-prem="1">💰 Minha premiação</button>
