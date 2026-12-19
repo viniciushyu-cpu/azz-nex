@@ -241,6 +241,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   faturado) / solicitado, roleta não girada (desafio conta **a partir da semana de 30/11** — `INICIO_DESAFIO` em roleta.js),
   planilha incompleta (sem vendedor/chassi/cliente), carro sem classificação, cobrar galpão e troca 7+ dias, entrega
   hoje/amanhã não liberada. Tocar no grupo mostra a lista + botão Abrir. **Bônus não entra.**
+- **📈 Projeção do mês (18/12, gerente)** — `projecao.js` + RPC `azz_projecao_mes(p_mes)`: quadro azul acima das pendências na tela inicial do
+  gerente e no **Painel** do Vendas (`renderProj`, logo abaixo da meta): vendas até agora · vendas por dia (dias de venda = seg–sáb) · ~vendas no
+  fim do mês; faturados até agora · por dia (dias úteis seg–sex) · ~faturados no fim do mês; e se no ritmo bate a meta, com quantos faturados
+  por dia faltam. Conta pela **competência** (mesmo número do Painel); tira domingo e feriados (`azz_eh_feriado`: nacionais, 23/04 RJ,
+  Carnaval/Sexta Santa/Corpus Christi pela Páscoa `azz_pascoa`, e dia inteiro bloqueado na agenda com motivo "feriado" — ex. 24/12 e 31/12).
 - Os cartões de estoque ficam num **botão só** ("🚗 N carros no estoque", com resumo); os cartões detalhados aparecem
   ao tocar (`window.__azzTilesAberto`).
   No resumo também: **Prontos p/ entrega · Aguardando preparação · Atrasados** (`chipsEntrega`/`situacaoEnt` em

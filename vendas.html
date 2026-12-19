@@ -209,6 +209,7 @@ nav.sistemas a.txt{width:auto;padding:4px 12px;font-weight:800;font-size:14px;co
       <div class="card goal" id="goalCard"></div>
       <div class="grid kpis" id="kpis"></div>
     </div>
+    <div class="card" id="projCard" hidden style="margin-bottom:16px"></div>
     <div class="grid two">
       <div class="card">
         <h2 id="tituloMeses">Vendas por mês</h2>
@@ -386,11 +387,21 @@ function renderPainel(){
     return `<div class="card kpi"><div class="label">${k.label}</div><div class="value" ${typeof k.value==="string"?'style="font-size:clamp(20px,2.2vw,28px)"':""}>${k.value}</div>${extra}</div>`;
   }).join("");
   renderGoal(m);
+  renderProj();
   renderMonthly();
   renderRanking(m);
   renderModelos();
   renderRates();
   renderPace();
+}
+// 18/12 (gerente): projeção do mês (vendas e faturados no fim do mês, por dia, quanto falta para a meta) — projecao.js + RPC azz_projecao_mes
+let PROJ={};
+async function renderProj(){
+  const card=$("projCard"); if(!card||!window.AzzProjecao) return;
+  const mes=month;
+  if(!PROJ[mes]){ try{ PROJ[mes]=await api("rpc/azz_projecao_mes",{method:"POST",body:{p_mes:mes}}); }catch(e){ card.hidden=true; return; } }
+  if(mes!==month) return;
+  card.innerHTML=AzzProjecao.html(PROJ[mes]); card.hidden=!card.innerHTML;
 }
 function renderGoal(m){
   const g=METAS[month];
@@ -737,7 +748,7 @@ function buildData(){
   DATA={geradoEm:new Date().toISOString(),meses,vendas:VENDAS.map(v=>({mes:v.competencia,data:v.data_venda||"",vendedor:v.vendedor||"",faturado:v.situacao==="FAT"||v.situacao==="REFAT",troca:temTroca(v),fatData:dataFat(v),emplacado:+v.valor_emplacamento>0,bonus:v.bonus_status||"",valorNum:v.valor?+v.valor:null}))};
 }
 let CANCELADAS=[];
-async function loadAll(){
+async function loadAll(){ PROJ={};
   const rows=[]; for(let off=0;;off+=1000){ const p=await api(`vendas?select=*&order=competencia.asc,numero.asc.nullslast&limit=1000&offset=${off}`); rows.push(...p); if(p.length<1000) break; }
   CANCELADAS=rows.filter(v=>v.cancelada_em); VENDAS=rows.filter(v=>!v.cancelada_em);
   VENDEDORES=(await api("vendas_vendedores?select=nome,apelidos,ativo,matricula,nome_completo&order=nome")).filter(v=>v.ativo);
@@ -1107,6 +1118,6 @@ function confirmar(titulo,texto){ return new Promise(res=>{ $("confTitulo").text
 boot();
 </script>
 <div style="position:fixed;left:-9999px;top:0" aria-hidden="true"><input type="file" id="roboNotas" multiple accept="application/pdf" title="Receptor de notas do robô"><input type="file" id="roboNotasVU" multiple accept="application/pdf" title="Receptor de notas de transferência do seminovo"><span id="roboNotasVUStatus"></span><input type="file" id="roboOS" multiple accept="application/pdf" title="Receptor de OS de acessórios"><textarea id="roboOSTexto" title="Solicitações das OS"></textarea><span id="roboOSStatus"></span><span id="roboNotasStatus"></span></div>
-<script src="roleta.js?v=20261206-ini"></script><script src="meu-vendas.js?v=20261218-env"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261206-hora"></script><script src="premios.js?v=20261205-campo"></script><script src="premiacao-net.js?v=20261218-semmeta"></script><script src="filtro-vendedor.js?v=20261205-a"></script><script src="vendas-celular.js?v=20261215-a"></script><script src="robo-ponte.js?v=20261216-os"></script>
+<script src="roleta.js?v=20261206-ini"></script><script src="projecao.js?v=20261218-fer"></script><script src="meu-vendas.js?v=20261218-env"></script><script src="tabela-precos.js?v=20261203-c"></script><script src="leads.js?v=20261206-hora"></script><script src="premios.js?v=20261205-campo"></script><script src="premiacao-net.js?v=20261218-semmeta"></script><script src="filtro-vendedor.js?v=20261205-a"></script><script src="vendas-celular.js?v=20261215-a"></script><script src="robo-ponte.js?v=20261216-os"></script>
 </body>
 </html>

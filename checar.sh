@@ -87,6 +87,8 @@ tem vendas.html 'function temTroca' 'Carro na troca conta pela placa do pedido n
 tem vendas.html 'function dataFat' 'Placar Parcial: carros na troca pela data da nota (faturados no mês)'
 tem robo-notas.js 'Placa errada NÃO é aceita' 'Robô de notas: placa só se bater (sem tolerância)'
 tem troca.js 'Tire a foto do carro' 'Carro da troca: foto obrigatória (só o gerente recebe sem) + galeria'
+tem projecao.js 'azz_projecao_mes' 'Projeção do mês na tela do gerente'
+tem vendas.html 'renderProj' 'Projeção do mês no Painel do Vendas'
 tem meu-vendas.js 'data-prem-enviar' 'Vendedor envia a premiação para o gerente'
 tem premiacao-net.js 'Planilha do escritório' 'Gerente baixa a planilha do escritório (6 abas) com o que os vendedores enviaram'
 tem entregas.js 'pode fechar a semana' 'Agendados: sexta depois das 18h a semana fecha e vai para o mês'
