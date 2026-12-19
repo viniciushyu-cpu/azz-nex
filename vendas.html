@@ -1009,6 +1009,7 @@ $("planBody").onclick=async e=>{
     try{ await api(`vendas?id=eq.${v.id}`,{method:"PATCH",body,prefer:"return=minimal"}); Object.assign(v,body);
       /* 18/12 (gerente): HOMES aprovado → o carro vai sozinho para "Pedido ao galpão" (trigger azz_homes_aprovado) */
       if(body.holmes_ok_em){ try{ const r=await api("rpc/azz_homes_pedido_situacao",{method:"POST",body:{p_venda:v.id}});
+        if(r&&r.situacao==="pedido"&&window.parent!==window) window.parent.postMessage({tipo:"azz-recarregar"},"*"); // 19/12: o painel mostra o pedido na hora (antes só no próximo sincronismo)
         if(r&&r.situacao==="pedido") aviso(r.novo?`✅ HOMES aprovado · 🚚 ${r.chassi} foi para PEDIDO AO GALPÃO`:`✅ HOMES aprovado · ${r.chassi} já estava pedido ao galpão`);
         else if(r&&r.situacao==="na_loja") aviso(`✅ HOMES aprovado · ${r.chassi} já está na loja (não precisa pedir)`);
         else if(r&&r.situacao==="sem_chassi") aviso("✅ HOMES aprovado · ⚠ venda sem chassi: preencha o chassi para o carro ir para o pedido ao galpão",true);
