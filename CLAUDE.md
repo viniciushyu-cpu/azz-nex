@@ -246,6 +246,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   fim do mês; faturados até agora · por dia (dias úteis seg–sex) · ~faturados no fim do mês; e se no ritmo bate a meta, com quantos faturados
   por dia faltam. Conta pela **competência** (mesmo número do Painel); tira domingo e feriados (`azz_eh_feriado`: nacionais, 23/04 RJ,
   Carnaval/Sexta Santa/Corpus Christi pela Páscoa `azz_pascoa`, e dia inteiro bloqueado na agenda com motivo "feriado" — ex. 24/12 e 31/12).
+  Também na página (artifact) **AZZ NEX Resultados** do celular, que lê pelo conector Supabase: a conta fica em `azz_projecao_calc` (sem checagem de
+  login, só o servidor chama) e `azz_projecao_mes` = checa o papel + chama a calc.
 - Os cartões de estoque ficam num **botão só** ("🚗 N carros no estoque", com resumo); os cartões detalhados aparecem
   ao tocar (`window.__azzTilesAberto`).
   No resumo também: **Prontos p/ entrega · Aguardando preparação · Atrasados** (`chipsEntrega`/`situacaoEnt` em
