@@ -245,7 +245,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **📸 Foto do estoque para o grupo (21/12, gerente)** — `estoque-foto.js` (`AzzEstoqueFoto.abrir()`): imagem PNG no formato da planilha que ela posta no
   grupo ("ESTOQUE ATUALIZADO 0KM dd/mm/aa" · Nº · Modelo · Ficha BRES · Cor · Chassi · Nome do cliente · Vendedor · Entrada; Test-drive vermelho com placa →
   Salão azul → Estoque vermelho → Vendidos; seminovos com/sem nota no fim). 📤 Compartilhar (celular) · 📋 Copiar imagem (PC, Ctrl+V no grupo) · ⬇ Baixar.
-  Botão na tela da Tailane e ao lado do "Exportar PDF" do estoque. O **PDF do estoque não tem mais "Seminovos aguardando recebimento"** (gerente 21/12).
+  Botão na tela da Tailane e ao lado do "Exportar PDF" do estoque. O **PDF do estoque** (Exportar PDF) agora é **1 folha A4 no mesmo formato da planilha do grupo** (`AzzEstoqueFoto.pdf()`, gerente 21/12: "está muito grande"), sem "Seminovos aguardando recebimento".
 - Tela dela ocupa a **largura toda** (antes ficava estreita no meio, `levyApp` 640 px — gerente: "está muito ruim").
 - **Ela é surda e muda**: tudo visual, sem som; avisos ficam na tela até tocar "OK, entendi".
 - **📖 Como usar + Libras (21/12, gerente)**: botão laranja **📖 Como usar** (abre sozinho na 1ª vez; `azz-tailane-manual-visto`) com 6 passos curtos

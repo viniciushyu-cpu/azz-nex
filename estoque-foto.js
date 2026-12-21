@@ -69,5 +69,23 @@
    if(e.target.closest('[data-copiar]')){try{await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);msg('✅ Imagem copiada. Abra o grupo no WhatsApp e cole (Ctrl+V).');}catch{msg('Não deu para copiar neste aparelho. Use ⬇ Baixar imagem.');}}
   });
  }
- window.AzzEstoqueFoto={abrir};
+ // 21/12 gerente: "está muito grande esse pdf" → PDF de 1 folha no MESMO formato da planilha do grupo
+ function pdf(){
+  const L=linhas(),w=window.open('','_blank');if(!w){alert('Permita pop-ups para abrir o PDF.');return;}
+  const cen='style="text-align:center"';
+  const km=L.km.map((r,i)=>{const t=r.tinta,p=(j)=>(j===5||j===6||(r.classe==='Test-drive'&&j===1))?` style="color:${t}"`:'';
+   return `<tr><td class="c b">${i+1}</td><td class="b"${p(1)}>${esc(r.modelo)}</td><td>${esc(r.bres)}</td><td class="c">${esc(r.cor)}</td><td class="c">${esc(r.chassi)}</td><td class="b"${p(5)}>${esc(r.nome)}</td><td${p(6)}>${esc(r.vend)}</td><td class="c">${esc(r.entrada)}</td></tr>`;}).join('');
+  const se=L.semi.length?`<tr class="h"><td class="b">SEMINOVOS</td><td class="c b">MODELO</td><td class="c b">PLACA</td><td colspan="5"></td></tr>`+L.semi.map((r,i)=>`<tr><td class="c b">${L.km.length+i+1}</td><td class="b">${esc(r.modelo)}</td><td class="c b">${esc(r.placa)}</td><td class="c" colspan="2" style="color:${r.nota==='COM NOTA'?'#166534':'#b45309'};font-weight:700">${r.nota}</td><td colspan="3"></td></tr>`).join(''):'';
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Estoque 0km ${hoje().replace(/\//g,'-')}</title><style>
+   @page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{font:10px Arial,sans-serif;color:#111;margin:0}
+   h1{color:#c00;font-size:17px;text-align:center;margin:0 0 6px}table{width:100%;border-collapse:collapse;table-layout:fixed}
+   th,td{border:1px solid #000;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:17px}th,tr.h td{background:#d9e2f3;font-weight:700;text-align:center}
+   .c{text-align:center}.b{font-weight:700}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+   .bt{margin:10px 0;padding:10px 16px;font:bold 15px Arial;background:#2563eb;color:#fff;border:0;border-radius:10px;cursor:pointer}@media print{.bt{display:none}}
+  </style></head><body><button class="bt" onclick="print()">🖨 Imprimir / Salvar PDF</button><h1>ESTOQUE ATUALIZADO 0KM ${hoje()}</h1>
+  <table><colgroup><col style="width:4%"><col style="width:17%"><col style="width:13%"><col style="width:8%"><col style="width:9%"><col style="width:26%"><col style="width:13%"><col style="width:10%"></colgroup>
+  <thead><tr><th>Nº</th><th>MODELO</th><th>FICHA BRES</th><th>COR</th><th>CHASSI</th><th>NOME DO CLIENTE</th><th>VENDEDOR</th><th>ENTRADA</th></tr></thead><tbody>${km}${se}</tbody></table></body></html>`);
+  w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch{}},400);
+ }
+ window.AzzEstoqueFoto={abrir,pdf};
 })();
