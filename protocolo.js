@@ -166,7 +166,7 @@
   if(!b){b=document.createElement('button');b.type='button';b.className='compactNew';b.dataset.protTopo='1';b.style.cssText='display:inline-flex;align-items:center;gap:8px;background:#0f766e;position:relative';
    b.innerHTML='📮 Docs escritório<span data-prot-n style="display:none;position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:999px;color:#fff;font-size:12px;font-weight:900;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff"></span>';
    b.onclick=abrir;const ped=[...esq.children].find(x=>/pedir carro/i.test(x.textContent));ped?ped.after(b):esq.appendChild(b);}
-  if(ultimo)marcar(b,ultimo);
+  if(ultimo)marcar(b,ultimo);else if(!botaoPainel.pediu){botaoPainel.pediu=1;contar();}
  }
  function marcar(b,r){const n=b.querySelector('[data-prot-n]');if(!n)return;if(r.pendentes){n.style.display='inline-flex';n.textContent=r.pendentes;n.style.background=r.atrasadas?'#dc2626':'#f59e0b';}else n.style.display='none';}
  window.addEventListener('azz-protocolo',e=>{ultimo=e.detail;const b=document.querySelector('[data-prot-topo]');if(b)marcar(b,ultimo);});
