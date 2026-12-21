@@ -10,6 +10,8 @@
  const primeiro=n=>String(n||'').trim().split(/\s+/)[0]||'';
  const curta=d=>{const m=String(d||'').match(/(\d{2})\/(\d{2})\/(\d{2,4})/);return m?m[1]+'/'+m[2]+'/'+m[3].slice(-2):'';};
  const hoje=()=>{const d=new Date(Date.now()-3*3600e3);return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+String(d.getUTCFullYear()).slice(-2);};
+ // BRES como na planilha dela: dd/mm/aa (aceita 25/11/2026, 25112026, 25-11-26)
+ const bresCurta=b=>{const t=String(b).trim(),m=t.match(/^(\d{2})[\/\-.]?(\d{2})[\/\-.]?(\d{2}|\d{4})$/);return m?m[1]+'/'+m[2]+'/'+m[3].slice(-2):t;};
  const temNF=c=>(c.nfDocuments||[]).length>0||!!c.nfLegacyPath||!!c.nfphoto||/feita/i.test(c.nfTransfer||'');
  const RANK={'Test-drive':0,'Salão':1,'Estoque':2,'Vendido':3};
  function linhas(){
@@ -23,7 +25,7 @@
    else if(k==='Estoque'){nome='ESTOQUE';vend='';cor='#d00';}
    else if(k==='Vendido'){nome=cli||'VENDIDO';}
    else{nome='A CLASSIFICAR';cor='#b45309';}
-   return {modelo:String(c.model||'').toUpperCase(),bres:c.bres?('BRES: '+c.bres):'',cor:String(c.color||'').toUpperCase(),chassi:String(c.chassis||'').toUpperCase(),nome,vend,entrada:curta(c.receivedAt),tinta:cor,classe:k};}),
+   return {modelo:String(c.model||'').toUpperCase(),bres:c.bres?('BRES: '+bresCurta(c.bres)):'',cor:String(c.color||'').toUpperCase(),chassi:String(c.chassis||'').toUpperCase(),nome,vend,entrada:curta(c.receivedAt),tinta:cor,classe:k};}),
    semi:semi.map(c=>({modelo:String(c.model||'').toUpperCase(),placa:String(c.plate||'').toUpperCase(),nota:temNF(c)?'COM NOTA':'SEM NOTA'}))};
  }
  function desenhar(){
