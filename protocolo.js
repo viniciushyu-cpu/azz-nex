@@ -141,7 +141,15 @@
  #azzPt .ptItens button.on{background:#dcfce7;border-color:#16a34a}#azzPt .ptObs{width:100%;box-sizing:border-box;min-height:44px;border:2px solid #94a3b8;border-radius:10px;padding:0 10px;font-size:16px}
  #azzPt .ptFalta{color:#b91c1c;font-weight:800;margin:6px 0}#azzPt .ptBts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#azzPt .ptBts button{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #0b1b2e;background:#fff;font-weight:800}
  #azzPt .ptBts .ptPri{background:#16a34a;border-color:#16a34a;color:#fff}#azzPt .ptBts .ptPri:disabled{opacity:.4;cursor:not-allowed}
- #azzPt .ptAviso{display:flex;gap:12px;align-items:center;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:800;background:#dcfce7;border:3px solid #16a34a}#azzPt .ptAviso.erro{background:#fee2e2;border-color:#dc2626}#azzPt .ptAviso button{margin-left:auto;border:0;background:#0b1b2e;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800}`;
+ #azzPt .ptAviso{display:flex;gap:12px;align-items:center;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:800;background:#dcfce7;border:3px solid #16a34a}#azzPt .ptAviso.erro{background:#fee2e2;border-color:#dc2626}#azzPt .ptAviso button{margin-left:auto;border:0;background:#0b1b2e;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800}
+ /* o painel pinta todo botão de branco: aqui as cores ficam fixas para dar para ler (21/12) */
+ #azzPt button{color:#0b1b2e!important;width:auto!important;box-shadow:none!important;text-shadow:none!important}
+ #azzPt .ptX{background:#e2e8f0!important}#azzPt .ptAbas button{background:#fff!important}#azzPt .ptAbas button.on{background:#0b1b2e!important;color:#fff!important}
+ #azzPt .ptEnv{background:#2563eb!important;color:#fff!important}#azzPt .ptEnv.atr{background:#dc2626!important}
+ #azzPt .ptOk{background:#dcfce7!important;color:#14532d!important}#azzPt .ptLink{background:none!important;color:#2563eb!important}
+ #azzPt .ptMini{background:#fff!important}#azzPt .ptItens button{background:#fff!important;color:#0b1b2e!important}#azzPt .ptItens button.on{background:#dcfce7!important}
+ #azzPt .ptBts button{background:#fff!important;color:#0b1b2e!important}#azzPt .ptBts .ptPri{background:#16a34a!important;color:#fff!important}
+ #azzPt .ptAviso button{background:#0b1b2e!important;color:#fff!important}`;
  function abrir(){
   if(!document.getElementById('azzPtCss')){const st=document.createElement('style');st.id='azzPtCss';st.textContent=CSS;document.head.appendChild(st);}
   ov?.remove();ov=document.createElement('div');ov.id='azzPt';
