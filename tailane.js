@@ -87,7 +87,7 @@
    `${esc(c.plate)} <small>${esc(c.model||'')} ${esc(c.color&&!/a informar/i.test(c.color)?c.color:'')}</small>`,
    [c.client?`Troca de <b>${esc(c.client)}</b>${c.seller?' · '+esc(primeiro(c.seller)):''}`:`<span class="tlMut">${esc(c.origin||'')}</span>`,
     `NF de transferência: ${nf?`<span class="tlOk">✅ Feita</span>`:`<span class="tlAm">⏳ Pendente · pedir emissão</span>`} <button class="tlMini" data-tl="nf" data-id="${esc(c.plate)}">📄 ${temNF(c)?'Abrir':'Anexar / ver'} nota</button>`,
-    mal==='pendente'?`Malote: <span class="tlAm">📦 vendedor ainda não entregou</span>`:mal==='entregue'?`Malote: <span class="tlOk">✅ entregue</span>`:'',
+    mal==='entregue'?`Malote: <span class="tlOk">✅ entregue</span>`:`Malote: ${mal==='pendente'?'<span class="tlAm">📦 vendedor ainda não entregou</span> ':''}<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`,
     c.rastreador==='Sim'||c.rastreador===true?`<span class="tlRuim">⚠ Tem rastreador · não enviar o carro antes de retirar</span>`:''],
    `<button data-tl="ficha" data-id="${esc(c.plate)}">🔎 Ver carro</button><button data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="seminovo">🚚 Saída / transferir</button>`);}).join('');
  }
@@ -134,7 +134,7 @@
  function tSemi(l){return tabela(['Placa','Modelo','Cor','Origem / cliente','Vendedor','NF de transferência','Malote',''],
   l.map(c=>{const nf=nfSemiFeita(c),m=c.malote;return tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(/a informar/i.test(c.color||'')?'':c.color||''),esc(c.client||c.origin||''),esc(primeiro(c.seller)||'—'),
    (nf?pill('✅ Feita','vd'):pill('⏳ Pendente','am'))+` <button class="tlMini" data-tl="nf" data-id="${esc(c.plate)}">📄 Nota</button>`,
-   m==='pendente'?pill('📦 Vendedor não entregou','am'):m==='entregue'?pill('✅ Entregue','vd'):'—',
+   m==='entregue'?pill('✅ Entregue','vd'):(m==='pendente'?pill('📦 Vendedor não entregou','am')+' ':'')+`<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi</button>`,
    `<button class="tlMini" data-tl="ficha" data-id="${esc(c.plate)}">🔎 Ver</button> <button class="tlMini" data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="seminovo">🚚 Saída</button>`],(c.rastreador==='Sim'||c.rastreador===true)?'rast':'');}));}
  function tMalotes(l){return tabela(['Placa','Modelo','Cliente','Vendedor','O que vem',''],
   l.map(c=>tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(c.client||'—'),`<b>${esc(primeiro(c.seller)||'—')}</b>`,'Manual + chave reserva + laudo',`<button class="tlMini pri" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`])));}
