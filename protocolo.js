@@ -54,9 +54,9 @@
  }
  const p_usado=v=>form?.p==='usado'&&v.vu_placa?` · usado placa <b>${esc(v.vu_placa)}</b>`:'';
  function tabelaEnviar(lista){
-  if(!lista.length)return `<p class="ptVazio">${aba==='enviar'?'Nada pendente ✓ — todos os documentos foram enviados.':'Nenhuma venda aqui.'}</p>`;
+  if(!lista.length)return `<p class="ptVazio">${busca.trim()?'Nada encontrado com essa busca.':'Nada pendente ✓ — todos os documentos foram enviados.'}</p>`;
   return `<div class="ptTabW"><table class="ptTab"><thead><tr><th>Nº</th><th>Cliente</th><th>Vendedor</th><th>Pedido</th><th>Venda</th><th>📄 Processo de venda</th><th>🔁 Usado (CRLV · CNH · Decl.)</th><th>⛽ GNV (CI/CSV · Selo)</th></tr></thead><tbody>${
-   lista.map(v=>`<tr class="${atrasada(v)?'atr':''}"><td><b>${esc(v.numero)}</b></td><td><b>${esc(tit(v.cliente))}</b><br><small>${esc(tit(v.modelo||''))}</small></td><td>${esc(tit(v.vendedor||''))}</td><td>${esc(v.pedido||'')}</td>
+   lista.map(v=>`<tr class="${completo(v)?'ok':atrasada(v)?'atr':''}"><td><b>${esc(v.numero)}</b></td><td><b>${esc(tit(v.cliente))}</b><br><small>${esc(tit(v.modelo||''))}</small></td><td>${esc(tit(v.vendedor||''))}</td><td>${esc(v.pedido||'')}</td>
     <td>${esc(dm(v.data_venda))}${atrasada(v)?'<br><span class="ptAtr">🚨 '+uteis(v.data_venda)+' dias úteis</span>':''}</td>
     <td>${celula(v,'venda')}</td><td>${celula(v,'usado')}</td><td>${celula(v,'gnv')}</td></tr>`).join('')}</tbody></table></div>`;
  }
@@ -71,13 +71,14 @@
  }
  function pintar(){
   if(!ov)return;const pend=pendentes(),comp=L.filter(completo),atr=pend.filter(atrasada).length;
-  const lista=(aba==='enviar'?pend:comp).filter(v=>casa(v.cliente,v.pedido,v.vendedor,v.numero,v.vu_placa));
+  const achar=v=>casa(v.cliente,v.pedido,v.vendedor,v.numero,v.vu_placa,v.chassi);
+  const lista=[...pend.filter(achar),...(busca.trim()?comp.filter(achar):[])];   // 21/12 gerente: enviado sai da tela; só volta procurando nome, chassi ou pedido
   ov.querySelector('.ptCorpo').innerHTML=`
    ${aviso?`<div class="ptAviso ${aviso.erro?'erro':''}"><span>${esc(aviso.t)}</span><button data-pt="fecha-aviso">OK, entendi</button></div>`:''}
    <div class="ptAbas"><button data-pt="aba" data-a="enviar" class="${aba==='enviar'?'on':''}">⏳ A enviar <b>${pend.length}</b>${atr?` <span class="ptAtr">🚨 ${atr}</span>`:''}</button>
-    <button data-pt="aba" data-a="completos" class="${aba==='completos'?'on':''}">✅ Tudo enviado <b>${comp.length}</b></button>
     <button data-pt="aba" data-a="caderno" class="${aba==='caderno'?'on':''}">📒 Caderno de protocolo</button>
-    <input class="ptBusca" data-campo="busca" placeholder="🔎 cliente, pedido, placa, nº…" value="${esc(busca)}"></div>
+    <input class="ptBusca" data-campo="busca" placeholder="🔎 procurar enviado: nome, chassi ou pedido" value="${esc(busca)}"></div>
+   ${aba==='enviar'?`<p class="ptDica">Aqui ficam só as vendas com documento <b>para enviar</b>. Quando tudo é enviado, a venda sai daqui e fica guardada — para ver de novo, procure pelo <b>nome, chassi ou pedido</b>. (${comp.length} já enviada${comp.length===1?'':'s'})</p>`:''}
    ${form?htmlForm():''}
    ${carregando?'<p class="ptVazio">Carregando…</p>':aba==='caderno'?tabelaCaderno():tabelaEnviar(lista)}`;
  }
@@ -131,7 +132,7 @@
  #azzPt .ptAbas{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}#azzPt .ptAbas button{border:2px solid #cbd5e1;background:#fff;border-radius:12px;padding:10px 14px;font-weight:800}
  #azzPt .ptAbas button.on{background:#0b1b2e;color:#fff;border-color:#0b1b2e}#azzPt .ptBusca{margin-left:auto;min-width:240px;min-height:44px;border:2px solid #94a3b8;border-radius:12px;padding:0 12px;font-size:16px}
  #azzPt .ptTabW{overflow-x:auto;border:1px solid #cbd5e1;border-radius:10px}#azzPt .ptTab{width:100%;border-collapse:collapse}#azzPt .ptTab th{background:#e2e8f0;text-align:left;font-size:13px;padding:8px 10px;white-space:nowrap}
- #azzPt .ptTab td{padding:8px 10px;border-top:1px solid #e2e8f0;vertical-align:middle}#azzPt .ptTab tr.atr td{background:#fef2f2}#azzPt .ptTab tr.canc td{opacity:.55;text-decoration:line-through}#azzPt .ptTab tr.canc td:last-child{text-decoration:none}
+ #azzPt .ptTab td{padding:8px 10px;border-top:1px solid #e2e8f0;vertical-align:middle}#azzPt .ptTab tr.atr td{background:#fef2f2}#azzPt .ptTab tr.ok td{background:#f0fdf4}#azzPt .ptDica{margin:0 0 10px;color:#475569;font-size:14px}#azzPt .ptTab tr.canc td{opacity:.55;text-decoration:line-through}#azzPt .ptTab tr.canc td:last-child{text-decoration:none}
  #azzPt .ptEnv{border:0;background:#2563eb;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800}#azzPt .ptEnv.atr{background:#dc2626}
  #azzPt .ptOk{border:0;background:#dcfce7;color:#14532d;border-radius:10px;padding:6px 10px;font-weight:800;display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.15}#azzPt .ptOk small{font-weight:600}
  #azzPt .ptNa{color:#64748b;font-weight:700;margin-right:6px}#azzPt .ptLink{border:0;background:none;color:#2563eb;text-decoration:underline;font-size:13px;padding:2px 4px;display:block}
