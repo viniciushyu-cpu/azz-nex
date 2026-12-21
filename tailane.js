@@ -112,13 +112,46 @@
    if(x.confirmada_em){cls='';st=`<span class="tlOk">✅ ${esc(vend)} confirmou que recebeu · ${esc(hora(x.confirmada_em))}</span>`;bt='';}
    else if(x.entregue_em){cls='azul';st=`<span class="tlAz">📤 Entregue a ${esc(vend)} · ${esc(hora(x.entregue_em))}<br>⏳ Aguardando ${esc(vend)} confirmar</span>`;bt=`<button data-tl="desfazer-pastinha" data-id="${esc(x.id)}">↩ Desfazer entrega</button>`;}
    else if(x.recebida_em){cls='amar';st=`<span class="tlAm">📁 Está com você · falta entregar a ${esc(vend)}</span>`;bt=`<button class="tlPri" data-tl="entregar-pastinha" data-id="${esc(x.id)}">📤 Entreguei a ${esc(vend)}</button><button data-tl="marcar" data-id="${esc(x.id)}">✏️ Corrigir</button>`;}
-   else{cls='ruim';st=`<span class="tlRuim">⏳ Pastinha ainda não marcada</span>`;bt=`<button class="tlPri" data-tl="marcar" data-id="${esc(x.id)}">📁 Marcar o que veio</button>`;}
+   else{cls='';st=`<span class="tlMut">Pastinha ainda não marcada</span>`;bt=`<button class="tlPri" data-tl="marcar" data-id="${esc(x.id)}">📁 Marcar o que veio</button>`;}
    return cartao(cls,`📁 ${esc(x.modelo)} <small>${esc(x.cor||'')} · ${esc(x.chassi)}</small>`,
     [`Cliente <b>${esc(x.cliente||'—')}</b> · Vendedor <b>${esc(vend)}</b>`,x.recebida_em?`${ck(x.manual,'Manual')} · ${ck(x.nota,'Nota')} · ${ck(x.chave,'Chave reserva')}`:'',x.obs?`Obs: ${esc(x.obs)}`:'',foto,st],bt);}).join('');
  }
+ /* ---- modo PLANILHA (PC, tela ≥ 760 px; gerente 21/12: "está ruim de entender") — uma linha por carro, como a planilha dela ---- */
+ const largo=()=>window.innerWidth>=760;
+ const pill=(t,c)=>`<span class="tlPill ${c}">${t}</span>`;
+ function tabela(cab,linhas){return `<div class="tlTabW"><table class="tlTab"><thead><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table></div>`;}
+ const tr=(cells,cls='')=>`<tr class="${cls}">${cells.map(c=>`<td>${c??''}</td>`).join('')}</tr>`;
+ const dataCurta=st=>esc((st||'').split(' ')[0]||'');
+ function tCaminho(l){return tabela(['Modelo','Cor','Chassi','Origem','Cliente','Vendedor','Pedido em','Dias'],
+  l.map(o=>tr([`<b>${esc(o.model)}</b>`,esc(o.color||''),`<b>${esc(o.chassis)}</b>`,esc(o.origin||'Galpão'),esc(o.client||'—'),esc(primeiro(o.seller)||'—'),dataCurta(o.createdAt),selo(dias(o.createdAtISO))])));}
+ function tTroca(l){return tabela(['Placa','Modelo','Cliente','Vendedor','Desde','Dias',''],
+  l.map(o=>tr([`<b>${esc(o.plate)}</b>`,esc(/a informar/i.test(o.model||'')?'a informar':o.model),esc(o.client||'—'),esc(primeiro(o.seller)||'—'),dataCurta(o.createdAt),selo(dias(o.createdAtISO)),`<button class="tlMini" data-tl="receber-troca" data-id="${esc(o.remoteId)}">📥 Receber</button>`])));}
+ function tKm(l){return tabela(['Modelo','Cor','Chassi','Classificação','Cliente','Vendedor','Nota da venda',''],
+  l.map(c=>{const v=VENDAS.get(fim7(c.chassis)),k=c.saleClass||'Sem classificação';
+   const kc={'Test-drive':'vm','Salão':'az','Estoque':'cz','Vendido':'vd'}[k]||'am';
+   return tr([`<b>${esc(c.model)}</b>`,esc(c.color||''),`<b>${esc(c.chassis)}</b>`,pill(esc(k),kc),esc(v?.cliente||c.client||'—'),esc(primeiro(v?.vendedor||c.seller)||'—'),nf0km(c),
+    `<button class="tlMini" data-tl="ficha" data-id="${esc(c.chassis)}">🔎 Ver</button> <button class="tlMini" data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="novo">🚚 Saída</button>`]);}));}
+ function tSemi(l){return tabela(['Placa','Modelo','Cor','Origem / cliente','Vendedor','NF de transferência','Malote',''],
+  l.map(c=>{const nf=nfSemiFeita(c),m=c.malote;return tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(/a informar/i.test(c.color||'')?'':c.color||''),esc(c.client||c.origin||''),esc(primeiro(c.seller)||'—'),
+   (nf?pill('✅ Feita','vd'):pill('⏳ Pendente','am'))+` <button class="tlMini" data-tl="nf" data-id="${esc(c.plate)}">📄 Nota</button>`,
+   m==='pendente'?pill('📦 Vendedor não entregou','am'):m==='entregue'?pill('✅ Entregue','vd'):'—',
+   `<button class="tlMini" data-tl="ficha" data-id="${esc(c.plate)}">🔎 Ver</button> <button class="tlMini" data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="seminovo">🚚 Saída</button>`],(c.rastreador==='Sim'||c.rastreador===true)?'rast':'');}));}
+ function tMalotes(l){return tabela(['Placa','Modelo','Cliente','Vendedor','O que vem',''],
+  l.map(c=>tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(c.client||'—'),`<b>${esc(primeiro(c.seller)||'—')}</b>`,'Manual + chave reserva + laudo',`<button class="tlMini pri" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`])));}
+ function tPastinhas(l){const ck=ok=>ok?'<span class="tlOk">✅</span>':'<span class="tlRuim">❌</span>';
+  return tabela(['Modelo','Chassi','Cliente','Vendedor','Manual','Nota','Chave res.','Foto','Situação',''],
+  l.map(x=>{const vend=primeiro(x.vendedor)||'—',mar=!!x.recebida_em;
+   if(form&&form.id===x.id)return `<tr class="edit"><td colspan="10">${htmlPastinhas([x])}</td></tr>`;
+   let st,bt;
+   if(x.confirmada_em){st=pill('✅ '+esc(vend)+' confirmou','vd');bt='';}
+   else if(x.entregue_em){st=pill('📤 Entregue · aguardando '+esc(vend)+' confirmar','az');bt=`<button class="tlMini" data-tl="desfazer-pastinha" data-id="${esc(x.id)}">↩ Desfazer</button>`;}
+   else if(mar){st=pill('📁 Com você · entregar','am');bt=`<button class="tlMini pri" data-tl="entregar-pastinha" data-id="${esc(x.id)}">📤 Entreguei a ${esc(vend)}</button> <button class="tlMini" data-tl="marcar" data-id="${esc(x.id)}">✏️</button>`;}
+   else{st=pill('Ainda não marcada','cz');bt=`<button class="tlMini pri" data-tl="marcar" data-id="${esc(x.id)}">📁 Marcar o que veio</button>`;}
+   return tr([`<b>${esc(x.modelo)}</b>`,`<b>${esc(x.chassi)}</b>`,esc(x.cliente||'—'),esc(vend),mar?ck(x.manual):'',mar?ck(x.nota):'',mar?ck(x.chave):'',
+    x.foto?`<button class="tlMini" data-tl="ver-foto" data-path="${esc(x.foto)}">📷</button>`:'',st+(x.obs?`<br><small>${esc(x.obs)}</small>`:''),bt]);}));}
  function bloco(id,icone,titulo,n,corpo,extra=''){
   if(secao!=='tudo'&&secao!==id)return '';
-  return `<section class="tlBloco" id="tl-${id}"><div class="tlBlocoT"><h2>${icone} ${titulo} <span class="tlN">${n}</span></h2>${extra}</div>${n?`<div class="tlGrade">${corpo}</div>`:`<p class="tlVazio">Nada aqui agora ✓</p>`}</section>`;
+  return `<section class="tlBloco" id="tl-${id}"><div class="tlBlocoT"><h2>${icone} ${titulo} <span class="tlN">${n}</span></h2>${extra}</div>${n?(largo()?corpo:`<div class="tlGrade">${corpo}</div>`):`<p class="tlVazio">Nada aqui agora ✓</p>`}</section>`;
  }
  function desenhar(){
   const box=document.getElementById('tailApp');if(!box)return;box.dataset.ok='1';
@@ -149,12 +182,12 @@
     ${tile('pastinha','📁',pasFaz,'Pastinhas do 0 km',pasAg?`⏳ ${pasAg} aguardando vendedor`:'',pasFaz?'amar':'')}
    </div>
    <div class="tlBusca"><input id="tlBusca" placeholder="🔎 Procurar: chassi, placa, cliente, modelo…" value="${esc(busca)}" autocomplete="off">${busca?'<button data-tl="limpa">✕ Limpar</button>':''}</div>
-   ${bloco('caminho','📦','Pedidos ao galpão · a caminho',cam.length,htmlCaminho(cam),'<button class="tlMini" data-tl="pedir">📄 PDF para o escritório / pedir</button>')}
-   ${bloco('pastinha','📁','Pastinha do 0 km · manual, nota e chave reserva',pas.length,htmlPastinhas(pas))}
-   ${bloco('troca','🔁','Carro da troca · a receber',tro.length,htmlTroca(tro))}
-   ${bloco('km','🚗','Estoque 0 km · na loja',km.length,htmlKm(km))}
-   ${bloco('semi','🚙','Estoque seminovo · na loja',semi.length,htmlSemi(semi))}
-   ${bloco('malote','🗂','Malotes da troca · vendedor ainda não entregou',malF.length,htmlMalotes(malF))}`;
+   ${bloco('caminho','📦','Pedidos ao galpão · a caminho',cam.length,(largo()?tCaminho(cam):htmlCaminho(cam)),'<button class="tlMini" data-tl="pedir">📄 PDF para o escritório / pedir</button>')}
+   ${bloco('pastinha','📁','Pastinha do 0 km · manual, nota e chave reserva',pas.length,(largo()?tPastinhas(pas):htmlPastinhas(pas)))}
+   ${bloco('troca','🔁','Carro da troca · a receber',tro.length,(largo()?tTroca(tro):htmlTroca(tro)))}
+   ${bloco('km','🚗','Estoque 0 km · na loja',km.length,(largo()?tKm(km):htmlKm(km)))}
+   ${bloco('semi','🚙','Estoque seminovo · na loja',semi.length,(largo()?tSemi(semi):htmlSemi(semi)))}
+   ${bloco('malote','🗂','Malotes da troca · vendedor ainda não entregou',malF.length,(largo()?tMalotes(malF):htmlMalotes(malF)))}`;
   pintarFotos();
  }
  function pintarFotos(){document.querySelectorAll('#tailApp img[data-foto]:not([src])').forEach(async im=>{try{im.src=await urlFoto(im.dataset.foto);}catch{im.remove();}});}
@@ -205,7 +238,13 @@
  .tlGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.tlCar{background:#fff;border:2px solid #e2e8f0;border-left:8px solid #16a34a;border-radius:12px;padding:10px 12px}.tlCar.amar{border-left-color:#f59e0b}.tlCar.ruim{border-left-color:#dc2626;background:#fff7f7}
  .tlCarT{font-size:18px;font-weight:900;margin-bottom:4px}.tlCarT small{font-weight:700;color:#475569;font-size:15px}.tlCarL{margin:3px 0;line-height:1.35}.tlCarB{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tlCarB button{min-height:44px;border:2px solid #0b1b2e;background:#fff;border-radius:10px;padding:0 12px;font-weight:800;font-size:15px;cursor:pointer}
  .tlMini{border:1px solid #94a3b8;background:#fff;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:14px}.tlOk{color:#15803d;font-weight:800}.tlAm{color:#b45309;font-weight:800}.tlRuim{color:#b91c1c;font-weight:800}.tlMut{color:#64748b}.tlTag{background:#e2e8f0;border-radius:8px;padding:1px 8px;font-weight:700}
- .tlDias{display:inline-block;border-radius:8px;padding:1px 8px;font-weight:800;font-size:14px}.tlDias.g{background:#dcfce7;color:#14532d}.tlDias.a{background:#fef3c7;color:#92400e}.tlDias.v{background:#fee2e2;color:#991b1b}.tlVazio{color:#15803d;font-weight:700;margin:4px 0}.tlCar.azul{border-left-color:#0e7490}.tlCar.edit{border:3px solid #2563eb;grid-column:1/-1}.tlAz{color:#0e7490;font-weight:800}.tlFoto{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:6px 0;cursor:pointer;object-fit:cover}.tlTog{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.tlObs{width:100%;min-height:44px;border:2px solid #94a3b8;border-radius:10px;padding:0 10px;font-size:16px;box-sizing:border-box}
+ .tlDias{display:inline-block;border-radius:8px;padding:1px 8px;font-weight:800;font-size:14px}.tlDias.g{background:#dcfce7;color:#14532d}.tlDias.a{background:#fef3c7;color:#92400e}.tlDias.v{background:#fee2e2;color:#991b1b}.tlVazio{color:#15803d;font-weight:700;margin:4px 0}
+ .tlTabW{overflow-x:auto;background:#fff;border:1px solid #cbd5e1;border-radius:10px}.tlTab{width:100%;border-collapse:collapse;font-size:15px}
+ .tlTab th{position:sticky;top:0;background:#e2e8f0;color:#0b1b2e;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:.02em;padding:8px 10px;border-bottom:2px solid #94a3b8;white-space:nowrap}
+ .tlTab td{padding:7px 10px;border-bottom:1px solid #e2e8f0;vertical-align:middle}.tlTab tbody tr:nth-child(even){background:#f8fafc}.tlTab tbody tr:hover{background:#eef6ff}
+ .tlTab tr.rast td{background:#fef2f2}.tlTab tr.edit td{background:#eff6ff;padding:10px}.tlTab td:last-child{white-space:nowrap;text-align:right}
+ .tlPill{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px;white-space:nowrap}.tlPill.vd{background:#dcfce7;color:#14532d}.tlPill.am{background:#fef3c7;color:#92400e}.tlPill.az{background:#dbeafe;color:#1e3a8a}.tlPill.vm{background:#fee2e2;color:#991b1b}.tlPill.cz{background:#e2e8f0;color:#334155}
+ #tailApp .tlMini.pri{background:#2563eb!important;color:#fff!important;border-color:#2563eb}.tlCar.azul{border-left-color:#0e7490}.tlCar.edit{border:3px solid #2563eb;grid-column:1/-1}.tlAz{color:#0e7490;font-weight:800}.tlFoto{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:6px 0;cursor:pointer;object-fit:cover}.tlTog{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.tlObs{width:100%;min-height:44px;border:2px solid #94a3b8;border-radius:10px;padding:0 10px;font-size:16px;box-sizing:border-box}
  #tailApp .tlTog button{min-height:54px;padding:0 16px;border:2px solid #94a3b8!important;border-radius:12px;font-size:17px;font-weight:800;background:#fff!important;color:#0b1b2e!important;width:auto!important;cursor:pointer}#tailApp .tlTog button.on{background:#dcfce7!important;border-color:#16a34a!important}#tailApp .tlCarB button.tlPri{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
  #tailApp .tlCarB button,#tailApp .tlMini,#tailApp .tlBusca button{color:#0b1b2e!important;background:#fff!important;width:auto!important}#tailApp .tlBusca button{background:#e2e8f0!important}#tailApp .tlTile{color:#0b1b2e!important;width:auto!important}#tailApp .tlAviso button{color:#fff!important;background:#0b1b2e!important;width:auto!important}#tailApp .tlPrevia button{color:#fff!important;background:transparent!important;width:auto!important}`;
  function vigiar(){const box=document.getElementById('tailApp');if(box&&!box.dataset.ok){desenhar();carregarVendas();carregarPastinhas(true);}}
@@ -220,6 +259,7 @@
    const k=(db.cars||[]).length+'/'+(db.orders||[]).length+'/'+(db.vuOrders||[]).length+'/'+n;
    if(k!==sig){sig=k;if(document.activeElement?.id!=='tlBusca'&&!form)desenhar();}},2000);
  }
+ let _lg=null;window.addEventListener('resize',()=>{const l=largo();if(l!==_lg){_lg=l;if(!form)desenhar();}});
  window.AzzTailane={ativo,previa,desenhar};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',iniciar):iniciar();
 })();
