@@ -36,13 +36,15 @@
   try{const l=await req('/rest/v1/vendas?select=chassi,pedido,cliente,vendedor,situacao,nf_numero,nf_emissao,nf_storage&cancelada_em=is.null&competencia=gte.'+d.toISOString().slice(0,7));
    VENDAS=new Map();for(const v of l||[])if(v.chassi)VENDAS.set(fim7(v.chassi),v);desenhar();}catch(e){}
  }
+ const ORDEM_KM={'Test-drive':0,'Estoque':1,'Salão':2,'Vendido':3};
  function dados(){
   const D=typeof db!=='undefined'?db:{cars:[],orders:[],vuOrders:[]};
   const naLoja=c=>c.status==='recebido';
   return {
    caminho:(D.orders||[]).filter(o=>o.status==='pedido').sort((a,b)=>String(a.createdAtISO).localeCompare(String(b.createdAtISO))),
    troca:(D.vuOrders||[]).filter(o=>o.status==='pedido').sort((a,b)=>String(a.createdAtISO).localeCompare(String(b.createdAtISO))),
-   km:(D.cars||[]).filter(c=>c.type==='novo'&&naLoja(c)),
+   // 21/12 gerente: ordem Test-drive → Estoque → Salão → Vendidos (depois os sem classificação)
+   km:(D.cars||[]).filter(c=>c.type==='novo'&&naLoja(c)).sort((a,b)=>(ORDEM_KM[a.saleClass]??9)-(ORDEM_KM[b.saleClass]??9)||String(a.model).localeCompare(String(b.model))),
    semi:(D.cars||[]).filter(c=>c.type==='seminovo'&&naLoja(c))
   };
  }
@@ -126,11 +128,12 @@
   l.map(o=>tr([`<b>${esc(o.model)}</b>`,esc(o.color||''),`<b>${esc(o.chassis)}</b>`,esc(o.origin||'Galpão'),esc(o.client||'—'),esc(primeiro(o.seller)||'—'),dataCurta(o.createdAt),selo(dias(o.createdAtISO))])));}
  function tTroca(l){return tabela(['Placa','Modelo','Cliente','Vendedor','Desde','Dias',''],
   l.map(o=>tr([`<b>${esc(o.plate)}</b>`,esc(/a informar/i.test(o.model||'')?'a informar':o.model),esc(o.client||'—'),esc(primeiro(o.seller)||'—'),dataCurta(o.createdAt),selo(dias(o.createdAtISO)),`<button class="tlMini" data-tl="receber-troca" data-id="${esc(o.remoteId)}">📥 Receber</button>`])));}
- function tKm(l){return tabela(['Modelo','Cor','Chassi','Classificação','Cliente','Vendedor','Nota da venda',''],
-  l.map(c=>{const v=VENDAS.get(fim7(c.chassis)),k=c.saleClass||'Sem classificação';
+ const NOME_GR={'Test-drive':'🔴 TEST DRIVE','Estoque':'⚪ ESTOQUE','Salão':'🔵 SALÃO','Vendido':'🟢 VENDIDOS'};
+ function tKm(l){let gAnt=null;return tabela(['Modelo','Cor','Chassi','Classificação','Cliente','Vendedor','Nota da venda',''],
+  l.map(c=>{const g=NOME_GR[c.saleClass]||'🟡 SEM CLASSIFICAÇÃO',n=l.filter(x=>(NOME_GR[x.saleClass]||'🟡 SEM CLASSIFICAÇÃO')===g).length,cab=g!==gAnt?`<tr class="grp"><td colspan="8">${g} · ${n}</td></tr>`:'';gAnt=g;return cab+(()=>{const v=VENDAS.get(fim7(c.chassis)),k=c.saleClass||'Sem classificação';
    const kc={'Test-drive':'vm','Salão':'az','Estoque':'cz','Vendido':'vd'}[k]||'am';
    return tr([`<b>${esc(c.model)}</b>`,esc(c.color||''),`<b>${esc(c.chassis)}</b>`,pill(esc(k),kc),esc(v?.cliente||c.client||'—'),esc(primeiro(v?.vendedor||c.seller)||'—'),nf0km(c),
-    `<button class="tlMini" data-tl="ficha" data-id="${esc(c.chassis)}">🔎 Ver</button> <button class="tlMini" data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="novo">🚚 Saída</button>`]);}));}
+    `<button class="tlMini" data-tl="ficha" data-id="${esc(c.chassis)}">🔎 Ver</button> <button class="tlMini" data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="novo">🚚 Saída</button>`]);})();}));}
  function tSemi(l){return tabela(['Placa','Modelo','Cor','Origem / cliente','Vendedor','NF de transferência','Malote',''],
   l.map(c=>{const nf=nfSemiFeita(c),m=c.malote;return tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(/a informar/i.test(c.color||'')?'':c.color||''),esc(c.client||c.origin||''),esc(primeiro(c.seller)||'—'),
    (nf?pill('✅ Feita','vd'):pill('⏳ Pendente','am'))+` <button class="tlMini" data-tl="nf" data-id="${esc(c.plate)}">📄 Nota</button>`,
@@ -242,7 +245,7 @@
  .tlTabW{overflow-x:auto;background:#fff;border:1px solid #cbd5e1;border-radius:10px}.tlTab{width:100%;border-collapse:collapse;font-size:15px}
  .tlTab th{position:sticky;top:0;background:#e2e8f0;color:#0b1b2e;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:.02em;padding:8px 10px;border-bottom:2px solid #94a3b8;white-space:nowrap}
  .tlTab td{padding:7px 10px;border-bottom:1px solid #e2e8f0;vertical-align:middle}.tlTab tbody tr:nth-child(even){background:#f8fafc}.tlTab tbody tr:hover{background:#eef6ff}
- .tlTab tr.rast td{background:#fef2f2}.tlTab tr.edit td{background:#eff6ff;padding:10px}.tlTab td:last-child{white-space:nowrap;text-align:right}
+ .tlTab tr.rast td{background:#fef2f2}.tlTab tr.grp td{background:#0b1b2e!important;color:#fff;font-weight:900;font-size:14px;letter-spacing:.04em;padding:6px 10px}.tlTab tr.edit td{background:#eff6ff;padding:10px}.tlTab td:last-child{white-space:nowrap;text-align:right}
  .tlPill{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px;white-space:nowrap}.tlPill.vd{background:#dcfce7;color:#14532d}.tlPill.am{background:#fef3c7;color:#92400e}.tlPill.az{background:#dbeafe;color:#1e3a8a}.tlPill.vm{background:#fee2e2;color:#991b1b}.tlPill.cz{background:#e2e8f0;color:#334155}
  #tailApp .tlMini.pri{background:#2563eb!important;color:#fff!important;border-color:#2563eb}.tlCar.azul{border-left-color:#0e7490}.tlCar.edit{border:3px solid #2563eb;grid-column:1/-1}.tlAz{color:#0e7490;font-weight:800}.tlFoto{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:6px 0;cursor:pointer;object-fit:cover}.tlTog{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.tlObs{width:100%;min-height:44px;border:2px solid #94a3b8;border-radius:10px;padding:0 10px;font-size:16px;box-sizing:border-box}
  #tailApp .tlTog button{min-height:54px;padding:0 16px;border:2px solid #94a3b8!important;border-radius:12px;font-size:17px;font-weight:800;background:#fff!important;color:#0b1b2e!important;width:auto!important;cursor:pointer}#tailApp .tlTog button.on{background:#dcfce7!important;border-color:#16a34a!important}#tailApp .tlCarB button.tlPri{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
