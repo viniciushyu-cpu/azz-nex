@@ -242,6 +242,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (`meu-vendas.js`) prioridade "📁 N pastinhas… confirme" com 📷 Ver foto e **✅ Recebi a pastinha** (`azz_pastinha_confirmar`, só o dono da venda pelo
   `azz_ent_do_vendedor`, ou gerente). Tabela `azz_pastinhas` guarda quem e quando (recebida/entregue/confirmada). Confirmadas somem depois de 7 dias.
   Substitui as fotos que ela mandava no grupo VENDAS CAXIAS.
+- **📸 Foto do estoque para o grupo (21/12, gerente)** — `estoque-foto.js` (`AzzEstoqueFoto.abrir()`): imagem PNG no formato da planilha que ela posta no
+  grupo ("ESTOQUE ATUALIZADO 0KM dd/mm/aa" · Nº · Modelo · Ficha BRES · Cor · Chassi · Nome do cliente · Vendedor · Entrada; Test-drive vermelho com placa →
+  Salão azul → Estoque vermelho → Vendidos; seminovos com/sem nota no fim). 📤 Compartilhar (celular) · 📋 Copiar imagem (PC, Ctrl+V no grupo) · ⬇ Baixar.
+  Botão na tela da Tailane e ao lado do "Exportar PDF" do estoque. O **PDF do estoque não tem mais "Seminovos aguardando recebimento"** (gerente 21/12).
+- Tela dela ocupa a **largura toda** (antes ficava estreita no meio, `levyApp` 640 px — gerente: "está muito ruim").
 - **Ela é surda e muda**: tudo visual, sem som; avisos ficam na tela até tocar "OK, entendi".
 - Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_vu_pode_receber`, `azz_saida_rapida`,
   `azz_teste_v2_sair`, `azz_teste_v1_pode_enviar`, `azz_on_demand_criar/conferir`, `azz_simples_compra_criar`.
