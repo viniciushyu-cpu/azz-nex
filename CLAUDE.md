@@ -256,7 +256,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Malote enviado (21/12)**: depois de ✅ Recebi, botão **📤 Enviei o malote** (`azz_vu_malote_enviar`, ↩ desfaz; `checklist.malote='enviado'` + `malote_enviado_em`;
   auditoria `MALOTE_ENVIADO`).
 - **📮 Documentos enviados ao escritório (21/12, gerente: "caderno de protocolo… o escritório diz não ter recebido")** — `protocolo.js`
-  (`AzzProtocolo.abrir()`): botão verde-escuro + número na tela da Tailane e **📮 Docs escritório (N)** no Vendas do gerente (some para quem não pode).
+  (`AzzProtocolo.abrir()`): botão verde-escuro + número na tela da Tailane, **📮 Docs escritório** na tela principal ao lado do "+ Pedir carro" (gerente e Allan, selo amarelo/vermelho com pendentes) e no Vendas do gerente (some para quem não pode).
   Por venda (competência ≥ 2026-12), **3 processos separados** para o Escritório Barra: 📄 **Processo de venda** (sempre) · 🔁 **Usado** = **CRLV + CNH +
   Declaração de residência** obrigatórios (não aparece se "à vista / sem usado na troca" — automático quando a venda não tem placa de troca, com
   "tem usado?" para corrigir) · ⛽ **GNV** = **CI/CSV + Selo** obrigatórios (só se marcar "➕ tem GNV"). Sem marcar todos os itens o envio não libera.

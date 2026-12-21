@@ -157,6 +157,22 @@
   if(!ref||document.getElementById('btnProtocolo'))return;let papel='';try{papel=typeof ROLE!=='undefined'?ROLE:'';}catch{}
   const b=document.createElement('button');b.className='btn';b.id='btnProtocolo';b.title='Documentos enviados ao escritório (protocolo)';b.textContent='📮 Docs escritório';b.onclick=abrir;ref.after(b);
   contar().then(r=>{if(!r)b.remove();else if(r.pendentes)b.innerHTML=`📮 Docs escritório <b style="background:${r.atrasadas?'#dc2626':'#f59e0b'};color:#fff;border-radius:999px;padding:0 7px;margin-left:4px">${r.pendentes}</b>`;});}
+ /* 21/12 gerente: botão na tela principal do AZZ NEX, ao lado do "+ Pedir carro" (gerente e Allan; a Tailane tem o dela) */
+ let ultimo=null;
+ function botaoPainel(){
+  const esq=document.querySelector('#azzBarra .esq');const papel=document.getElementById('role')?.value||'';
+  if(!esq||!['gerente','allan'].includes(papel)||window.AzzTailane?.ativo?.())return;
+  let b=esq.querySelector('[data-prot-topo]');
+  if(!b){b=document.createElement('button');b.type='button';b.className='compactNew';b.dataset.protTopo='1';b.style.cssText='display:inline-flex;align-items:center;gap:8px;background:#0f766e;position:relative';
+   b.innerHTML='📮 Docs escritório<span data-prot-n style="display:none;position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:999px;color:#fff;font-size:12px;font-weight:900;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff"></span>';
+   b.onclick=abrir;const ped=[...esq.children].find(x=>/pedir carro/i.test(x.textContent));ped?ped.after(b):esq.appendChild(b);}
+  if(ultimo)marcar(b,ultimo);
+ }
+ function marcar(b,r){const n=b.querySelector('[data-prot-n]');if(!n)return;if(r.pendentes){n.style.display='inline-flex';n.textContent=r.pendentes;n.style.background=r.atrasadas?'#dc2626':'#f59e0b';}else n.style.display='none';}
+ window.addEventListener('azz-protocolo',e=>{ultimo=e.detail;const b=document.querySelector('[data-prot-topo]');if(b)marcar(b,ultimo);});
+ if(typeof SB==='undefined'){new MutationObserver(()=>{if(!document.querySelector('[data-prot-topo]'))botaoPainel();}).observe(document.documentElement,{childList:true,subtree:true});
+  setTimeout(()=>{if(['gerente','allan'].includes(document.getElementById('role')?.value||''))contar();},5000);
+  setInterval(()=>{if(!document.hidden&&document.querySelector('[data-prot-topo]'))contar();},300000);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(botao,1800));else setTimeout(botao,1800);
  setTimeout(botao,4500);
 })();
