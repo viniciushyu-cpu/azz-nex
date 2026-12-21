@@ -97,6 +97,7 @@ tem tailane.js 'azz_pastinha_entregar' 'Pastinha do 0 km: Tailane entrega ao ven
 tem meu-vendas.js 'azz_pastinha_confirmar' 'Pastinha do 0 km: vendedor confirma que recebeu'
 tem painel-compacto.js 'AzzTailane' 'Home da secretária abre a tela da Tailane'
 tem protocolo.js 'azz_protocolo_enviar' 'Documentos enviados ao escritório (protocolo)'
+tem protocolo.js 'registro_antigo'
 tem protocolo.js "crlv','CRLV'" 'Protocolo: CRLV, CNH e declaração do usado'
 tem ipva.js 'ADIC=350' 'IPVA 2027: fórmula da planilha (Fipe × % + 350, arredonda para cima)'
 tem meu-vendas.js 'data-ipva' 'IPVA 2027 nos atalhos do vendedor'

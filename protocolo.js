@@ -12,8 +12,9 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   usado:{ic:'🔁',nome:'Usado da troca',itens:[['crlv','CRLV'],['cnh','CNH'],['declaracao','Declaração de residência']]},
   gnv:{ic:'⛽',nome:'GNV',itens:[['ci_csv','CI / CSV'],['selo','Selo GNV']]}};
  PROC.completo={ic:'📮',nome:'Processo completo (grampeado)',itens:[...PROC.venda.itens,...PROC.usado.itens,...PROC.gnv.itens]};   // 21/12: 1 envio só por venda
- const nomeItem=(p,k)=>(PROC[p]?.itens.find(i=>i[0]===k)||[k,k])[1];
- const nProt=id=>'Nº '+String(id).padStart(4,'0');
+ const nomeItem=(p,k)=>k==='registro_antigo'?'Enviado antes do sistema (registro antigo)':(PROC[p]?.itens.find(i=>i[0]===k)||[k,k])[1];
+ const antigo=id=>Number(id)>=900000;   // 21/12: vendas enviadas antes do protocolo existir (registro antigo, sem data)
+ const nProt=id=>antigo(id)?'antes do sistema':'Nº '+String(id).padStart(4,'0');
  const dh=iso=>{if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
  const dm=iso=>{if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});};
  const tit=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
@@ -59,13 +60,13 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
    lista.map(v=>{const e=envioCompleto(v);return `<tr class="${completo(v)?'ok':atrasada(v)?'atr':''}"><td><b>${esc(v.numero)}</b></td><td><b>${esc(tit(v.cliente))}</b><br><small>${esc(tit(v.modelo||''))}</small></td><td>${esc(tit(v.vendedor||''))}</td><td>${esc(v.pedido||'')}</td>
     <td>${esc(dm(v.data_venda))}${atrasada(v)?'<br><span class="ptAtr">🚨 '+uteis(v.data_venda)+' dias úteis</span>':''}</td>
     <td>${v.sem_usado?'<span class="ptNa">💵 à vista / sem usado</span>':`🔁 ${esc(v.vu_placa||'com troca')}`}</td><td>${v.gnv?'⛽ Sim':'<span class="ptNa">—</span>'}</td>
-    <td>${e?`<button class="ptOk" data-pt="comprovante" data-prot="${e.id}" title="Reimprimir comprovante">✅ Enviado ${nProt(e.id)}<small>${dh(e.enviado_em)}</small></button>`:`<button class="ptEnv ${atrasada(v)?'atr':''}" data-pt="abrir-envio" data-v="${v.id}">📤 Enviar processo</button>`}</td></tr>`;}).join('')}</tbody></table></div>`;
+    <td>${e?`<button class="ptOk" data-pt="comprovante" data-prot="${e.id}" title="Reimprimir comprovante">✅ Enviado ${nProt(e.id)}<small>${antigo(e.id)?'registro antigo · sem data':dh(e.enviado_em)}</small></button>`:`<button class="ptEnv ${atrasada(v)?'atr':''}" data-pt="abrir-envio" data-v="${v.id}">📤 Enviar processo</button>`}</td></tr>`;}).join('')}</tbody></table></div>`;
  }
  function tabelaCaderno(){
   const l=CAD.filter(c=>casa(c.cliente,c.pedido,c.vendedor,c.vu_placa,String(c.id)));
   if(!l.length)return `<p class="ptVazio">Nenhum protocolo ainda.</p>`;
   return `<div class="ptTabW"><table class="ptTab"><thead><tr><th>Protocolo</th><th>Enviado em</th><th>Documento</th><th>Itens</th><th>Venda / cliente</th><th>Vendedor</th><th>Quem enviou</th><th></th></tr></thead><tbody>${
-   l.map(c=>`<tr class="${c.cancelado_em?'canc':''}"><td><b>${nProt(c.id)}</b></td><td>${esc(dh(c.enviado_em))}</td><td>${PROC[c.processo]?.ic||''} ${esc(PROC[c.processo]?.nome||c.processo)}</td>
+   l.map(c=>`<tr class="${c.cancelado_em?'canc':''}"><td><b>${nProt(c.id)}</b></td><td>${antigo(c.id)?'registro antigo · sem data':esc(dh(c.enviado_em))}</td><td>${PROC[c.processo]?.ic||''} ${esc(PROC[c.processo]?.nome||c.processo)}</td>
     <td>${(c.itens||[]).map(k=>esc(nomeItem(c.processo,k))).join(' · ')}${c.obs?`<br><small>${esc(c.obs)}</small>`:''}</td>
     <td>Venda ${esc(c.numero)} · ped. ${esc(c.pedido||'')}<br><b>${esc(tit(c.cliente))}</b></td><td>${esc(tit(c.vendedor||''))}</td><td>${esc(c.por||'')}</td>
     <td>${c.cancelado_em?`<span class="ptAtr">✕ cancelado ${esc(dm(c.cancelado_em))}</span><br><small>${esc(c.cancelado_motivo||'')}</small>`:`<button class="ptMini" data-pt="comprovante" data-prot="${c.id}">🖨 Comprovante</button> <button class="ptMini" data-pt="cancelar-prot" data-prot="${c.id}">✕ Cancelar</button>`}</td></tr>`).join('')}</tbody></table></div>`;
@@ -84,6 +85,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
    ${carregando?'<p class="ptVazio">Carregando…</p>':aba==='caderno'?tabelaCaderno():tabelaEnviar(lista)}`;
  }
  function comprovante(id){
+  if(antigo(id)){aviso={t:'Registro antigo: enviado ao escritório antes do protocolo existir — não tem comprovante.'};pintar();return;}
   const c=CAD.find(x=>x.id==id);let v,e;
   if(!c){for(const x of L){const y=(x.envios||[]).find(z=>z.id==id);if(y){v=x;e=y;break;}}}
   const d=c?{id:c.id,processo:c.processo,itens:c.itens,obs:c.obs,destino:c.destino,enviado_em:c.enviado_em,por:c.por,numero:c.numero,pedido:c.pedido,cliente:c.cliente,vendedor:c.vendedor,modelo:c.modelo,vu_placa:c.vu_placa}

@@ -263,6 +263,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Cada envio = **protocolo numerado** (`azz_protocolos`: itens, obs, enviado_em/por) + **comprovante A4 com 2 vias** (escritório e loja, "Recebido por ___
   Data ___") que abre para imprimir. Abas ⏳ A enviar (🚨 vermelho com 2+ dias úteis da venda; **venda com tudo enviado sai da lista** e só volta procurando nome, chassi ou pedido — gerente 21/12) · 📒 **Caderno de protocolo** (reimprimir,
   ✕ cancelar com motivo para reenviar). RPCs `azz_protocolo_lista/config/enviar/cancelar/caderno` (gerente, Allan, secretaria). Flags por venda em `azz_protocolo_venda`.
+  **Registro antigo (21/12, gerente)**: 14 vendas de dezembro já enviadas antes do protocolo existir foram marcadas como "enviado antes do sistema"
+  (`azz_protocolos.id` 900000 + nº da venda, itens `registro_antigo`, sem data e sem comprovante). As 8 vendas com **carro da troca ainda não recebido**
+  (nº 10, 13, 14, 16, 17, 18, 19, 22) ficaram na lista para enviar pelo jeito novo. Protocolos reais começam no Nº 0001.
 - Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_vu_pode_receber`, `azz_saida_rapida`,
   `azz_teste_v2_sair`, `azz_teste_v1_pode_enviar`, `azz_on_demand_criar/conferir`, `azz_simples_compra_criar`.
 - **Liberado 21/12**: login `tailane` com senha (criada pelo gerente) — está na lista da tela de entrada como "Tailane (estoque)" (`config.js` `tailane:{role:'secretaria'}`). Prévia do gerente: `painel.html?ver=tailane`.
