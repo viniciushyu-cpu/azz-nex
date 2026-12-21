@@ -57,12 +57,12 @@
    `${esc(o.model)} <small>${esc(o.color||'')}</small>`,
    [`Chassi <b>${esc(o.chassis)}</b> · ${esc(o.origin||'Galpão')}`,
     o.client?`Vendido: <b>${esc(o.client)}</b>${o.seller?' · '+esc(primeiro(o.seller)):''}`:`<span class="tlMut">${esc(o.saleClass||'Estoque')}</span>`,
-    `Pedido em ${esc((o.createdAt||'').split(' ')[0]||'')} ${selo(dias(o.createdAtISO))}`])).join('');
+    `Pedido em ${esc((o.createdAt||'').split(/[ ,]/)[0]||'')} ${selo(dias(o.createdAtISO))}`])).join('');
  }
  function htmlTroca(l){
   return l.map(o=>cartao(dias(o.createdAtISO)>=7?'ruim':'',
    `${esc(o.plate)} <small>${esc(/a informar/i.test(o.model||'')?'modelo a informar':o.model)}</small>`,
-   [o.client?`Cliente <b>${esc(o.client)}</b>`:'',o.seller?`Vendedor <b>${esc(primeiro(o.seller))}</b> (quem recebe de praxe)`:'',`Desde ${esc((o.createdAt||'').split(' ')[0]||'')} ${selo(dias(o.createdAtISO))}`],
+   [o.client?`Cliente <b>${esc(o.client)}</b>`:'',o.seller?`Vendedor <b>${esc(primeiro(o.seller))}</b> (quem recebe de praxe)`:'',`Desde ${esc((o.createdAt||'').split(/[ ,]/)[0]||'')} ${selo(dias(o.createdAtISO))}`],
    `<button data-tl="receber-troca" data-id="${esc(o.remoteId)}">📥 Receber e conferir</button>`)).join('');
  }
  function nf0km(c){
@@ -121,7 +121,7 @@
  const pill=(t,c)=>`<span class="tlPill ${c}">${t}</span>`;
  function tabela(cab,linhas){return `<div class="tlTabW"><table class="tlTab"><thead><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table></div>`;}
  const tr=(cells,cls='')=>`<tr class="${cls}">${cells.map(c=>`<td>${c??''}</td>`).join('')}</tr>`;
- const dataCurta=st=>esc((st||'').split(' ')[0]||'');
+ const dataCurta=st=>esc((st||'').split(/[ ,]/)[0]||'');
  function tCaminho(l){return tabela(['Modelo','Cor','Chassi','Origem','Cliente','Vendedor','Pedido em','Dias'],
   l.map(o=>tr([`<b>${esc(o.model)}</b>`,esc(o.color||''),`<b>${esc(o.chassis)}</b>`,esc(o.origin||'Galpão'),esc(o.client||'—'),esc(primeiro(o.seller)||'—'),dataCurta(o.createdAt),selo(dias(o.createdAtISO))])));}
  function tTroca(l){return tabela(['Placa','Modelo','Cliente','Vendedor','Desde','Dias',''],
