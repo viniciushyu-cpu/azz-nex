@@ -229,6 +229,18 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (quem pode agendar) e 📋 Ver agendados (`faixaAtrasadas`, confere a cada 5 min).
   **Alex, Levy, Cíntia e vendedores continuam com as telas de antes** (o gerente vai perguntar a cada um depois).
 
+## Tela da Tailane (secretária) — 21/12, gerente
+- `tailane.js` (home do login `secretaria`; `painel-compacto.js` → `<section id="tailApp">`): **só logística de estoque e recebimento** — pedidos ao galpão,
+  recebimento (0 km e troca), estoque 0 km e seminovo com a **NF** e saída/transferência. Menu dela: Início · Pedidos · Receber · Saída · Estoque · Histórico.
+- Topo: 📦 Pedir carro ao galpão (`go('pedidos')`, inclui o PDF do escritório) · 📥 Receber carro · 🚚 Saída / transferência. Números que filtram:
+  A caminho do galpão (dias, 🚨 7+), Troca a receber, 0 km na loja (faturados), Seminovos na loja (NF pendente), Malotes a receber. Busca por chassi/placa/cliente.
+- **0 km**: NF da venda pela planilha (✅ Faturado NF n · 📄 Abrir nota / ⏳ aguardando faturar / sem venda). **Seminovo**: NF de transferência (Feita/Pendente,
+  📄 abre o `AzzNF`), malote (vendedor ainda não entregou → **✅ Recebi o malote** = `azz_vu_malote_marcar`), aviso de rastreador.
+- **Ela é surda e muda**: tudo visual, sem som; avisos ficam na tela até tocar "OK, entendi".
+- Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_vu_pode_receber`, `azz_saida_rapida`,
+  `azz_teste_v2_sair`, `azz_teste_v1_pode_enviar`, `azz_on_demand_criar/conferir`, `azz_simples_compra_criar`.
+- **Ainda não liberado**: Tailane não tem login; o gerente olha antes pela **prévia** `painel.html?ver=tailane` (só no login do gerente).
+
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
 - **A receber separado (05/12, pedido do gerente)** — `a-receber.js` + RPC `azz_a_receber_painel`: dois quadros lado a lado
   na tela inicial (gerente, Allan, Alex): **🚚 Galpão a receber** (0 km, quem recebe é o Alex; dias desde o pedido) e

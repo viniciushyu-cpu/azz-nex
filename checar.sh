@@ -87,6 +87,8 @@ tem vendas.html 'function temTroca' 'Carro na troca conta pela placa do pedido n
 tem vendas.html 'function dataFat' 'Placar Parcial: carros na troca pela data da nota (faturados no mês)'
 tem robo-notas.js 'Placa errada NÃO é aceita' 'Robô de notas: placa só se bater (sem tolerância)'
 tem troca.js 'Tire a foto do carro' 'Carro da troca: foto obrigatória (só o gerente recebe sem) + galeria'
+tem tailane.js 'id="tailApp"\|tailApp' 'Tela da Tailane (secretária)'
+tem painel-compacto.js 'AzzTailane' 'Home da secretária abre a tela da Tailane'
 tem cartao.js 'Custo cartão de crédito' 'Calculadora do cartão (gerente e vendedores)'
 tem meu-vendas.js 'data-cartao' 'Botão da calculadora do cartão na tela do vendedor'
 tem projecao.js 'Onde cobrar para chegar na meta' 'Gerente: caminhos para cobrar (projeção)'

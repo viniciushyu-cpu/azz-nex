@@ -5,7 +5,7 @@
    elétrico/blindado (sim/não), Revenda/Salão opcional. Foto do carro obrigatória (só o gerente recebe sem); as demais fotos são opcionais. */
 'use strict';
 (function(){
- const RECEBE=['gerente','allan','alex','vendedor','entregador'];
+ const RECEBE=['gerente','allan','alex','vendedor','entregador','secretaria'];
  const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toUpperCase();
  function meuNome(){try{return norm(operacional.identidade().nome).split(/\s+/)[0];}catch{return '';}}
  function lista(){

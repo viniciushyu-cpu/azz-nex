@@ -17,7 +17,7 @@
  }
  // 16/12 (gerente): tocar no carro mostra o que dá para fazer com ele
  const papel=()=>document.getElementById('role')?.value||'';
- const podeSaida=()=>['gerente','allan','alex','entregador'].includes(papel());
+ const podeSaida=()=>['gerente','allan','alex','entregador','secretaria'].includes(papel());
  function acoes(c){
   if(!c.id||c.excluido)return '';
   const b=[];
