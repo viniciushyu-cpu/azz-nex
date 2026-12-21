@@ -359,6 +359,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Mesma regra da calculadora do Grupo Azzurra: **crédito** = taxa fixa 2,2% (1–6x) ou 2,5% (7–10x) + juros simples 1,5% a.m. × parcelas, sobre o
   valor inicial, até 10x; **débito** = 1,2% à vista. Edita valor inicial, parcelas, total ou parcela (os outros ajustam); mostra o **custo do cartão**
   (= serviço adicional "Custo cartão de crédito" no pedido, com Copiar) e a tabela 1x–10x. Taxas no topo do arquivo (`CFG`).
+- **🧾 IPVA 2027 (21/12, gerente: "EXATAMENTE como está nessa planilha")** — `ipva.js`: botão **🧾 IPVA 2027** ao lado do 💳 Cartão (gerente) e nos atalhos
+  do vendedor (`data-ipva`). Fórmulas da planilha CÁLCULO_IPVA_2027: **IPVA = ARRED.PARA.CIMA(Valor Fipe × % + 350)** com Combustão 4,5% · GNV 1,5% ·
+  Híbrido 1,5% · 100% Elétrico 0,5%; **DUT = Avaliação + IPVA**; vencimento por final de placa (0 19/jan · 1 21/jan · 2 22/jan · 3 26/jan · 4 27/jan ·
+  5 28/jan · 6 29/jan · 7 01/fev · 8 02/fev · 9 03/fev). Campos: Cód. Fipe, Ano modelo, Valor Fipe, Avaliação. Conferido: Fipe 105.334 → 5.091 / 1.931 / 1.931 / 877.
 - **🖨 Tabela de preços** (`tabela-precos.js`, botão no topo do Vendas): o gerente envia o `.xlsx` (📤 Atualizar
   tabela) → vira `vendas_tabela_precos` (vale a última). Colunas **CUSTO e LUCRO nunca são guardadas nem impressas**.
   Impressão A4 retrato, ~2 páginas. Vendedores podem ver e imprimir.

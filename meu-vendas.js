@@ -260,6 +260,7 @@
    box.addEventListener('click',async ev=>{
     const dk=ev.target.closest('[data-dsfok]');if(dk){try{localStorage.setItem(dk.dataset.dsfok,'1');}catch{}desenharAcomp();return;}
     if(ev.target.closest('[data-cartao]'))return window.AzzCartao?.abrir();
+    if(ev.target.closest('[data-ipva]'))return window.AzzIpva?.abrir();
     if(ev.target.closest('[data-tabela]')){const t=ACOMP?.tabela;if(t)try{localStorage.setItem('azz-tabela-vista',String(t.id));}catch{}document.getElementById('btnTabelaPrecos')?.click();desenharAcomp();return;}
     const avOk=ev.target.closest('[data-avok]');if(avOk){try{localStorage.setItem('azz-aviso-ok-'+avOk.dataset.avok,'1');}catch{}desenharAcomp();return;}
     const pf=ev.target.closest('[data-pastinha-foto]');if(pf){const w=window.open('','_blank');try{const r=await fetch(SB.url+'/storage/v1/object/sign/azz-nex-pastinhas/'+pf.dataset.pastinhaFoto.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:900})});const j=await r.json();if(!r.ok)throw Error(j.message||'erro');const u=SB.url+'/storage/v1'+(j.signedURL||j.signedUrl);if(w)w.location=u;else location.href=u;}catch(e){w?.close();aviso('Não abriu a foto: '+e.message,true);}return;}
@@ -285,6 +286,7 @@
    <div class="vhFerr">
     <button class="vhF ${tabNova()?'nova':''}" data-tabela="1">🖨 Tabela de preços${tabNova()?'<em>NOVA</em>':''}</button>
     <button class="vhF" data-cartao="1">💳 Calculadora do cartão</button>
+    <button class="vhF" data-ipva="1">🧾 IPVA 2027</button>
     <span class="vhF breve" title="Combinado — em construção">📣 Campanha do mês <i>em breve</i></span>
     <span class="vhF breve" title="Combinado — em construção">⚖️ Comparativo <i>em breve</i></span>
     <button class="vhF ${premAberto?'on':''}" data-prem="1">💰 Minha premiação</button>
