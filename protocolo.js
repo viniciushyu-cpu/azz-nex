@@ -1,0 +1,162 @@
+/* AZZ NEX · 📮 Documentos enviados ao escritório (21/12, gerente: "caderno de protocolo … o escritório diz não ter recebido").
+   Por venda, 3 processos que vão separados para o Escritório Barra:
+     📄 Processo de venda (documentos assinados pelo cliente)            — sempre
+     🔁 Usado da troca: CRLV + CNH + Declaração de residência (obrigatórios) — some se "venda à vista / sem usado na troca"
+     ⛽ GNV: CI/CSV + Selo (obrigatórios)                                   — só se a venda tem GNV
+   Cada envio = protocolo numerado (azz_protocolos) + comprovante para imprimir e o escritório assinar. 📒 Caderno = histórico.
+   Abre por AzzProtocolo.abrir(): tela da Tailane (painel) e botão no Vendas do gerente. Funciona nas duas páginas. */
+'use strict';
+(()=>{
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','Processo de venda assinado pelo cliente']]},
+  usado:{ic:'🔁',nome:'Usado da troca',itens:[['crlv','CRLV'],['cnh','CNH'],['declaracao','Declaração de residência']]},
+  gnv:{ic:'⛽',nome:'GNV',itens:[['ci_csv','CI / CSV'],['selo','Selo GNV']]}};
+ const nomeItem=(p,k)=>(PROC[p]?.itens.find(i=>i[0]===k)||[k,k])[1];
+ const nProt=id=>'Nº '+String(id).padStart(4,'0');
+ const dh=iso=>{if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
+ const dm=iso=>{if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});};
+ const tit=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+ // dias úteis (seg–sex) desde a data da venda
+ function uteis(d){if(!d)return 0;const ini=new Date(String(d).slice(0,10)+'T12:00:00'),h=new Date();h.setHours(12,0,0,0);let n=0;for(const x=new Date(ini);x<h;){x.setDate(x.getDate()+1);if(x<=h&&x.getDay()>0&&x.getDay()<6)n++;}return n;}
+ async function rpc(n,a){
+  if(typeof api==='function'&&typeof SB!=='undefined')return api('rpc/'+n,{method:'POST',body:a||{}});   // vendas.html
+  let s=null;try{s=JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null');}catch{}
+  if(!s?.access_token)throw Error('Entre de novo no AZZ NEX.');
+  const r=await fetch(AZZ_CONFIG.url+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify(a||{})});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch{}if(!r.ok)throw Error(j?.message||'Não deu certo. Confira a internet e tente de novo.');return j;
+ }
+ let L=[],CAD=[],aba='enviar',busca='',form=null,ov=null,carregando=false,aviso=null;
+ const enviado=(v,p)=>(v.envios||[]).find(e=>e.processo===p);
+ const precisa=(v,p)=>p==='venda'||(p==='usado'&&!v.sem_usado)||(p==='gnv'&&v.gnv);
+ const completo=v=>['venda','usado','gnv'].every(p=>!precisa(v,p)||enviado(v,p));
+ const pendentes=()=>L.filter(v=>!completo(v));
+ const atrasada=v=>!completo(v)&&uteis(v.data_venda)>=2;
+ const casa=(...xs)=>!busca||xs.some(x=>String(x||'').toUpperCase().includes(busca.toUpperCase()));
+ async function carregar(){carregando=true;pintar();try{L=await rpc('azz_protocolo_lista',{p_desde:'2026-12'})||[];if(aba==='caderno')CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(e){aviso={t:e.message,erro:true};}carregando=false;pintar();window.dispatchEvent(new CustomEvent('azz-protocolo',{detail:resumo()}));}
+ function resumo(){const p=pendentes();return {pendentes:p.length,atrasadas:p.filter(atrasada).length};}
+ function celula(v,p){
+  const e=enviado(v,p);
+  if(e)return `<button class="ptOk" data-pt="comprovante" data-prot="${e.id}" title="Reimprimir comprovante">✅ ${nProt(e.id)}<small>${dm(e.enviado_em)}</small></button>`;
+  if(p==='usado'&&v.sem_usado)return `<span class="ptNa">— sem usado${v.sem_usado_auto?' (automático)':''}</span><button class="ptLink" data-pt="tem-usado" data-v="${v.id}">tem usado?</button>`;
+  if(p==='gnv'&&!v.gnv)return `<span class="ptNa">— sem GNV</span><button class="ptLink" data-pt="tem-gnv" data-v="${v.id}">➕ tem GNV</button>`;
+  return `<button class="ptEnv ${atrasada(v)?'atr':''}" data-pt="abrir-envio" data-v="${v.id}" data-p="${p}">📤 Enviar</button>`+
+   (p==='usado'?`<button class="ptLink" data-pt="sem-usado" data-v="${v.id}">à vista / sem usado</button>`:'')+(p==='gnv'?`<button class="ptLink" data-pt="sem-gnv" data-v="${v.id}">não tem GNV</button>`:'');
+ }
+ function htmlForm(){
+  const v=L.find(x=>x.id===form.v),P=PROC[form.p];if(!v)return'';
+  const ok=P.itens.every(([k])=>form.itens.has(k));
+  return `<div class="ptForm"><h3>${P.ic} Enviar ${P.nome} · venda ${esc(v.numero)} · ${esc(tit(v.cliente))}</h3>
+   <p>Destino: <b>Escritório Barra</b>${p_usado(v)}. Toque em cada documento que está indo no envelope:</p>
+   <div class="ptItens">${P.itens.map(([k,t])=>`<button data-pt="item" data-k="${k}" class="${form.itens.has(k)?'on':''}">${form.itens.has(k)?'✅':'⬜'} ${esc(t)}</button>`).join('')}</div>
+   <input class="ptObs" data-campo="obs" placeholder="Observação (opcional)" value="${esc(form.obs||'')}">
+   ${ok?'':`<p class="ptFalta">Para enviar, marque todos: ${P.itens.filter(([k])=>!form.itens.has(k)).map(i=>esc(i[1])).join(', ')}.</p>`}
+   <div class="ptBts"><button class="ptPri" data-pt="confirmar" ${ok?'':'disabled'}>📮 Confirmar envio e imprimir comprovante</button><button data-pt="cancelar-form">Cancelar</button></div></div>`;
+ }
+ const p_usado=v=>form?.p==='usado'&&v.vu_placa?` · usado placa <b>${esc(v.vu_placa)}</b>`:'';
+ function tabelaEnviar(lista){
+  if(!lista.length)return `<p class="ptVazio">${aba==='enviar'?'Nada pendente ✓ — todos os documentos foram enviados.':'Nenhuma venda aqui.'}</p>`;
+  return `<div class="ptTabW"><table class="ptTab"><thead><tr><th>Nº</th><th>Cliente</th><th>Vendedor</th><th>Pedido</th><th>Venda</th><th>📄 Processo de venda</th><th>🔁 Usado (CRLV · CNH · Decl.)</th><th>⛽ GNV (CI/CSV · Selo)</th></tr></thead><tbody>${
+   lista.map(v=>`<tr class="${atrasada(v)?'atr':''}"><td><b>${esc(v.numero)}</b></td><td><b>${esc(tit(v.cliente))}</b><br><small>${esc(tit(v.modelo||''))}</small></td><td>${esc(tit(v.vendedor||''))}</td><td>${esc(v.pedido||'')}</td>
+    <td>${esc(dm(v.data_venda))}${atrasada(v)?'<br><span class="ptAtr">🚨 '+uteis(v.data_venda)+' dias úteis</span>':''}</td>
+    <td>${celula(v,'venda')}</td><td>${celula(v,'usado')}</td><td>${celula(v,'gnv')}</td></tr>`).join('')}</tbody></table></div>`;
+ }
+ function tabelaCaderno(){
+  const l=CAD.filter(c=>casa(c.cliente,c.pedido,c.vendedor,c.vu_placa,String(c.id)));
+  if(!l.length)return `<p class="ptVazio">Nenhum protocolo ainda.</p>`;
+  return `<div class="ptTabW"><table class="ptTab"><thead><tr><th>Protocolo</th><th>Enviado em</th><th>Documento</th><th>Itens</th><th>Venda / cliente</th><th>Vendedor</th><th>Quem enviou</th><th></th></tr></thead><tbody>${
+   l.map(c=>`<tr class="${c.cancelado_em?'canc':''}"><td><b>${nProt(c.id)}</b></td><td>${esc(dh(c.enviado_em))}</td><td>${PROC[c.processo]?.ic||''} ${esc(PROC[c.processo]?.nome||c.processo)}</td>
+    <td>${(c.itens||[]).map(k=>esc(nomeItem(c.processo,k))).join(' · ')}${c.obs?`<br><small>${esc(c.obs)}</small>`:''}</td>
+    <td>Venda ${esc(c.numero)} · ped. ${esc(c.pedido||'')}<br><b>${esc(tit(c.cliente))}</b></td><td>${esc(tit(c.vendedor||''))}</td><td>${esc(c.por||'')}</td>
+    <td>${c.cancelado_em?`<span class="ptAtr">✕ cancelado ${esc(dm(c.cancelado_em))}</span><br><small>${esc(c.cancelado_motivo||'')}</small>`:`<button class="ptMini" data-pt="comprovante" data-prot="${c.id}">🖨 Comprovante</button> <button class="ptMini" data-pt="cancelar-prot" data-prot="${c.id}">✕ Cancelar</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+ }
+ function pintar(){
+  if(!ov)return;const pend=pendentes(),comp=L.filter(completo),atr=pend.filter(atrasada).length;
+  const lista=(aba==='enviar'?pend:comp).filter(v=>casa(v.cliente,v.pedido,v.vendedor,v.numero,v.vu_placa));
+  ov.querySelector('.ptCorpo').innerHTML=`
+   ${aviso?`<div class="ptAviso ${aviso.erro?'erro':''}"><span>${esc(aviso.t)}</span><button data-pt="fecha-aviso">OK, entendi</button></div>`:''}
+   <div class="ptAbas"><button data-pt="aba" data-a="enviar" class="${aba==='enviar'?'on':''}">⏳ A enviar <b>${pend.length}</b>${atr?` <span class="ptAtr">🚨 ${atr}</span>`:''}</button>
+    <button data-pt="aba" data-a="completos" class="${aba==='completos'?'on':''}">✅ Tudo enviado <b>${comp.length}</b></button>
+    <button data-pt="aba" data-a="caderno" class="${aba==='caderno'?'on':''}">📒 Caderno de protocolo</button>
+    <input class="ptBusca" data-campo="busca" placeholder="🔎 cliente, pedido, placa, nº…" value="${esc(busca)}"></div>
+   ${form?htmlForm():''}
+   ${carregando?'<p class="ptVazio">Carregando…</p>':aba==='caderno'?tabelaCaderno():tabelaEnviar(lista)}`;
+ }
+ function comprovante(id){
+  const c=CAD.find(x=>x.id==id);let v,e;
+  if(!c){for(const x of L){const y=(x.envios||[]).find(z=>z.id==id);if(y){v=x;e=y;break;}}}
+  const d=c?{id:c.id,processo:c.processo,itens:c.itens,obs:c.obs,destino:c.destino,enviado_em:c.enviado_em,por:c.por,numero:c.numero,pedido:c.pedido,cliente:c.cliente,vendedor:c.vendedor,modelo:c.modelo,vu_placa:c.vu_placa}
+   :e?{...e,numero:v.numero,pedido:v.pedido,cliente:v.cliente,vendedor:v.vendedor,modelo:v.modelo,vu_placa:v.vu_placa}:null;
+  if(!d)return alert('Protocolo não encontrado. Abra o 📒 Caderno e tente de novo.');
+  const P=PROC[d.processo]||{nome:d.processo,ic:''};
+  const via=t=>`<div class="via"><div class="cab"><div><b>RENAULT AZZURRA CAXIAS</b><br>Protocolo de envio de documentos</div><div class="num">${nProt(d.id)}<small>${t}</small></div></div>
+   <table><tr><td>Para</td><td><b>${esc(d.destino||'Escritório Barra')}</b></td></tr><tr><td>Enviado em</td><td>${esc(dh(d.enviado_em))} · por ${esc(d.por||'')}</td></tr>
+   <tr><td>Venda</td><td>Nº ${esc(d.numero)} · Pedido ${esc(d.pedido||'')} · ${esc(d.modelo||'')}</td></tr><tr><td>Cliente</td><td><b>${esc(d.cliente||'')}</b></td></tr><tr><td>Vendedor</td><td>${esc(d.vendedor||'')}</td></tr>
+   ${d.processo==='usado'&&d.vu_placa?`<tr><td>Usado</td><td>Placa ${esc(d.vu_placa)}</td></tr>`:''}
+   <tr><td>Documento</td><td><b>${esc(P.nome)}</b></td></tr><tr><td>Itens</td><td>${(d.itens||[]).map(k=>'☑ '+esc(nomeItem(d.processo,k))).join('<br>')}</td></tr>
+   ${d.obs?`<tr><td>Obs.</td><td>${esc(d.obs)}</td></tr>`:''}</table>
+   <div class="ass"><div>Recebido por: ________________________________</div><div>Data: ____/____/______ &nbsp; Hora: ____:____</div></div></div>`;
+  const w=window.open('','_blank');if(!w)return alert('Permita a janela para imprimir o comprovante.');
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Protocolo ${nProt(d.id)}</title><style>body{font:13px Arial,sans-serif;color:#111;margin:0}@page{size:A4 portrait;margin:10mm}
+   .via{border:2px solid #111;border-radius:8px;padding:12px 14px;margin:0 0 14px;page-break-inside:avoid}.cab{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:8px;font-size:15px}
+   .num{font-size:22px;font-weight:900;text-align:right}.num small{display:block;font-size:11px;font-weight:700}table{width:100%;border-collapse:collapse}td{padding:5px 6px;border-bottom:1px solid #ccc;vertical-align:top}td:first-child{width:95px;color:#444;font-weight:700}
+   .ass{display:flex;justify-content:space-between;gap:20px;margin-top:26px;font-size:13px}.corte{border-top:1px dashed #888;margin:6px 0 14px;text-align:center;font-size:10px;color:#666}@media print{.np{display:none}}</style></head>
+   <body>${via('VIA DO ESCRITÓRIO')}<div class="corte">✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>${via('VIA DA LOJA · volta assinada')}
+   <p class="np" style="text-align:center"><button onclick="print()" style="font-size:16px;padding:10px 18px">🖨 Imprimir</button></p><script>setTimeout(()=>print(),300)<\/script></body></html>`);w.document.close();
+ }
+ async function clique(e){
+  const b=e.target.closest('#azzPt [data-pt]');if(!b)return;const a=b.dataset.pt,v=L.find(x=>x.id===b.dataset.v);
+  if(a==='fechar'){ov.remove();ov=null;form=null;return;}
+  if(a==='fecha-aviso'){aviso=null;pintar();return;}
+  if(a==='aba'){aba=b.dataset.a;form=null;if(aba==='caderno'){carregando=true;pintar();try{CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(err){aviso={t:err.message,erro:true};}carregando=false;}pintar();return;}
+  if(a==='abrir-envio'){form={v:b.dataset.v,p:b.dataset.p,itens:new Set(),obs:''};pintar();ov.querySelector('.ptForm')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  if(a==='item'&&form){const k=b.dataset.k;form.itens.has(k)?form.itens.delete(k):form.itens.add(k);pintar();return;}
+  if(a==='cancelar-form'){form=null;pintar();return;}
+  if(a==='confirmar'&&form){const P=PROC[form.p],vv=L.find(x=>x.id===form.v);
+   if(!confirm(`Confirmar o ENVIO ao Escritório Barra?\n\n${P.nome} · ${vv?.cliente||''}\n${[...form.itens].map(k=>'☑ '+nomeItem(form.p,k)).join('\n')}`))return;
+   b.disabled=true;try{const r=await rpc('azz_protocolo_enviar',{p_venda:form.v,p_processo:form.p,p_itens:[...form.itens],p_obs:form.obs||null});form=null;await carregar();
+    aviso={t:`📮 Envio registrado: protocolo ${nProt(r.protocolo)}. Imprima o comprovante e peça para o escritório assinar.`};pintar();comprovante(r.protocolo);}
+   catch(err){b.disabled=false;aviso={t:'Não registrou: '+err.message,erro:true};pintar();}return;}
+  if(a==='comprovante'){comprovante(b.dataset.prot);return;}
+  if(a==='cancelar-prot'){const m=prompt('Motivo para cancelar o protocolo '+nProt(b.dataset.prot)+' (ex.: enviado errado, vai reenviar):');if(!m)return;
+   try{await rpc('azz_protocolo_cancelar',{p_id:+b.dataset.prot,p_motivo:m});CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];await carregar();aviso={t:'Protocolo cancelado. Agora pode enviar de novo.'};pintar();}catch(err){aviso={t:err.message,erro:true};pintar();}return;}
+  if(v&&['sem-usado','tem-usado','tem-gnv','sem-gnv'].includes(a)){
+   const sem=a==='sem-usado'?true:a==='tem-usado'?false:v.sem_usado,gnv=a==='tem-gnv'?true:a==='sem-gnv'?false:v.gnv;
+   if(a==='sem-usado'&&!confirm('Marcar a venda de '+v.cliente+' como À VISTA / SEM USADO NA TROCA?\nAssim CRLV, CNH e declaração não são pedidos.'))return;
+   try{await rpc('azz_protocolo_config',{p_venda:v.id,p_sem_usado:sem,p_gnv:gnv});await carregar();}catch(err){aviso={t:err.message,erro:true};pintar();}return;}
+ }
+ const CSS=`#azzPt{position:fixed;inset:0;z-index:99990;background:rgba(10,20,35,.55);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:14px}
+ #azzPt .ptBox{background:#fff;border-radius:16px;width:min(1280px,100%);padding:14px 16px 20px;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#0b1b2e}
+ #azzPt .ptTop{display:flex;align-items:center;gap:10px;margin-bottom:10px}#azzPt .ptTop h2{margin:0;font-size:22px}#azzPt .ptTop button{margin-left:auto}
+ #azzPt button{font:inherit;cursor:pointer}#azzPt .ptX{border:0;background:#e2e8f0;border-radius:10px;padding:10px 16px;font-weight:800}
+ #azzPt .ptAbas{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}#azzPt .ptAbas button{border:2px solid #cbd5e1;background:#fff;border-radius:12px;padding:10px 14px;font-weight:800}
+ #azzPt .ptAbas button.on{background:#0b1b2e;color:#fff;border-color:#0b1b2e}#azzPt .ptBusca{margin-left:auto;min-width:240px;min-height:44px;border:2px solid #94a3b8;border-radius:12px;padding:0 12px;font-size:16px}
+ #azzPt .ptTabW{overflow-x:auto;border:1px solid #cbd5e1;border-radius:10px}#azzPt .ptTab{width:100%;border-collapse:collapse}#azzPt .ptTab th{background:#e2e8f0;text-align:left;font-size:13px;padding:8px 10px;white-space:nowrap}
+ #azzPt .ptTab td{padding:8px 10px;border-top:1px solid #e2e8f0;vertical-align:middle}#azzPt .ptTab tr.atr td{background:#fef2f2}#azzPt .ptTab tr.canc td{opacity:.55;text-decoration:line-through}#azzPt .ptTab tr.canc td:last-child{text-decoration:none}
+ #azzPt .ptEnv{border:0;background:#2563eb;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800}#azzPt .ptEnv.atr{background:#dc2626}
+ #azzPt .ptOk{border:0;background:#dcfce7;color:#14532d;border-radius:10px;padding:6px 10px;font-weight:800;display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.15}#azzPt .ptOk small{font-weight:600}
+ #azzPt .ptNa{color:#64748b;font-weight:700;margin-right:6px}#azzPt .ptLink{border:0;background:none;color:#2563eb;text-decoration:underline;font-size:13px;padding:2px 4px;display:block}
+ #azzPt .ptAtr{color:#b91c1c;font-weight:800;font-size:13px}#azzPt .ptMini{border:1px solid #94a3b8;background:#fff;border-radius:8px;padding:5px 9px;font-weight:700;font-size:13px}
+ #azzPt .ptVazio{color:#15803d;font-weight:800;padding:10px}#azzPt .ptForm{border:3px solid #2563eb;background:#eff6ff;border-radius:14px;padding:12px 14px;margin-bottom:12px}#azzPt .ptForm h3{margin:0 0 6px;font-size:19px}
+ #azzPt .ptItens{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#azzPt .ptItens button{min-height:54px;padding:0 18px;border:2px solid #94a3b8;border-radius:12px;background:#fff;font-size:17px;font-weight:800}
+ #azzPt .ptItens button.on{background:#dcfce7;border-color:#16a34a}#azzPt .ptObs{width:100%;box-sizing:border-box;min-height:44px;border:2px solid #94a3b8;border-radius:10px;padding:0 10px;font-size:16px}
+ #azzPt .ptFalta{color:#b91c1c;font-weight:800;margin:6px 0}#azzPt .ptBts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#azzPt .ptBts button{min-height:50px;padding:0 16px;border-radius:12px;border:2px solid #0b1b2e;background:#fff;font-weight:800}
+ #azzPt .ptBts .ptPri{background:#16a34a;border-color:#16a34a;color:#fff}#azzPt .ptBts .ptPri:disabled{opacity:.4;cursor:not-allowed}
+ #azzPt .ptAviso{display:flex;gap:12px;align-items:center;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:800;background:#dcfce7;border:3px solid #16a34a}#azzPt .ptAviso.erro{background:#fee2e2;border-color:#dc2626}#azzPt .ptAviso button{margin-left:auto;border:0;background:#0b1b2e;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800}`;
+ function abrir(){
+  if(!document.getElementById('azzPtCss')){const st=document.createElement('style');st.id='azzPtCss';st.textContent=CSS;document.head.appendChild(st);}
+  ov?.remove();ov=document.createElement('div');ov.id='azzPt';
+  ov.innerHTML=`<div class="ptBox"><div class="ptTop"><h2>📮 Documentos enviados ao escritório</h2><button class="ptX" data-pt="fechar">✕ Fechar</button></div><div class="ptCorpo"></div></div>`;
+  document.body.appendChild(ov);ov.addEventListener('click',clique);
+  ov.addEventListener('input',e=>{const c=e.target.dataset?.campo;if(c==='obs'&&form)form.obs=e.target.value;if(c==='busca'){busca=e.target.value;const pos=e.target.selectionStart;pintar();const i=ov.querySelector('.ptBusca');i.focus();try{i.setSelectionRange(pos,pos);}catch{}}});
+  aba='enviar';form=null;carregar();
+ }
+ async function contar(){try{L=await rpc('azz_protocolo_lista',{p_desde:'2026-12'})||[];}catch{return null;}const r=resumo();window.dispatchEvent(new CustomEvent('azz-protocolo',{detail:r}));return r;}
+ window.AzzProtocolo={abrir,contar};
+ /* botão no Vendas do gerente (ao lado do IPVA), com o número de pendentes */
+ function botao(){if(typeof SB==='undefined')return;const ref=document.getElementById('btnIpva')||document.getElementById('btnCartao')||document.getElementById('btnTabelaPrecos');
+  if(!ref||document.getElementById('btnProtocolo'))return;let papel='';try{papel=typeof ROLE!=='undefined'?ROLE:'';}catch{}
+  const b=document.createElement('button');b.className='btn';b.id='btnProtocolo';b.title='Documentos enviados ao escritório (protocolo)';b.textContent='📮 Docs escritório';b.onclick=abrir;ref.after(b);
+  contar().then(r=>{if(!r)b.remove();else if(r.pendentes)b.innerHTML=`📮 Docs escritório <b style="background:${r.atrasadas?'#dc2626':'#f59e0b'};color:#fff;border-radius:999px;padding:0 7px;margin-left:4px">${r.pendentes}</b>`;});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(botao,1800));else setTimeout(botao,1800);
+ setTimeout(botao,4500);
+})();

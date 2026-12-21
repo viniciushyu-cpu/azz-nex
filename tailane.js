@@ -23,7 +23,7 @@
  let VENDAS=new Map(),vendasEm=0,busca='',secao='tudo',aviso=null,manual=(()=>{try{return !localStorage.getItem('azz-tailane-manual-visto');}catch{return true;}})();
  /* 📁 Pastinha do 0 km (21/12, gerente): manual + nota + chave reserva chegam com o carro → Tailane marca o que veio (com foto) →
     "📤 Entreguei ao vendedor" → o vendedor confirma "✅ Recebi a pastinha" na tela dele. RPCs azz_pastinha_*; fotos no bucket azz-nex-pastinhas. */
- let PAST=[],pastEm=0,form=null;const FOTOS=new Map();
+ let PAST=[],pastEm=0,form=null,PROT=null;window.addEventListener('azz-protocolo',e=>{PROT=e.detail;if(!form&&document.getElementById('tailApp'))desenhar();});const FOTOS=new Map();
  async function carregarPastinhas(force){if(!force&&Date.now()-pastEm<60e3)return;pastEm=Date.now();try{PAST=await rpc('azz_pastinha_lista')||[];desenhar();}catch(e){}}
  async function urlFoto(path){if(FOTOS.has(path))return FOTOS.get(path);const j=await req('/storage/v1/object/sign/azz-nex-pastinhas/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:3600}});const u=AZZ_CONFIG.url+'/storage/v1'+(j.signedURL||j.signedUrl);FOTOS.set(path,u);return u;}
  function reduzir(file){return new Promise(ok=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);ok(b||file);},'image/jpeg',.82);};img.onerror=()=>{URL.revokeObjectURL(u);ok(null);};img.src=u;});}
@@ -160,6 +160,7 @@
   ['📄','Nota do seminovo (troca)','A nota fiscal aparece aqui. Toque em 📄 Nota → Imprimir → entregue ao Alex. Não precisa procurar no Dealernet.'],
   ['🗂','Malote','Recebeu o malote do vendedor? Toque em ✅ Recebi. Enviou o malote? Toque em 📤 Enviei o malote.'],
   ['📁','Pastinha do 0 km','Chegou a pastinha (manual, nota, chave reserva)? Toque em 📁 Marcar o que veio → marque o que veio → tire a FOTO → Salvar. O vendedor recebe o aviso com a foto.'],
+  ['📮','Documentos para o escritório','Vai mandar documentos para o escritório da Barra? Toque em 📮 Documentos → 📤 Enviar → marque cada documento → Confirmar. Imprima o comprovante e peça para o escritório assinar.'],
   ['📸','Estoque no grupo','Para mandar o estoque no grupo: toque em 📸 Foto do estoque → Copiar → cole no grupo do WhatsApp.']];
  function htmlManual(){return `<section class="tlManual"><div class="tlManT"><h2>📖 Como usar</h2><button data-tl="manual">✕ Fechar</button></div>
    <div class="tlManG">${PASSOS.map(([i,t,d],k)=>`<div class="tlPasso"><div class="tlPN">${k+1}</div><div><b>${i} ${t}</b><p>${d}</p></div></div>`).join('')}</div>
@@ -189,7 +190,7 @@
   box.innerHTML=`${previa()?`<div class="tlPrevia">👁 <b>Prévia da tela da Tailane</b> — só você está vendo. Ela ainda não tem login. <button data-tl="sair-previa">✕ Sair da prévia</button></div>`:''}
    ${aviso?`<div class="tlAviso ${aviso.tipo}"><span>${esc(aviso.txt)}</span><button data-tl="fecha-aviso">OK, entendi</button></div>`:''}
    <div class="tlTopo"><div><h1>Olá, Tailane 👋</h1><p>${DS[dt.getUTCDay()]}, ${String(dt.getUTCDate()).padStart(2,'0')}/${String(dt.getUTCMonth()+1).padStart(2,'0')} · Estoque, pedidos ao galpão e recebimento</p></div>
-    <div class="tlAcoes"><button class="tlBig az" data-tl="pedir">📦 Pedir carro ao galpão</button><button class="tlBig vd" data-tl="receber">📥 Receber carro</button><button class="tlBig cz" data-tl="saida-geral">🚚 Saída / transferência</button><button class="tlBig rx" data-tl="foto-estoque">📸 Foto do estoque para o grupo</button><button class="tlBig lj" data-tl="manual">📖 Como usar</button></div></div>
+    <div class="tlAcoes"><button class="tlBig az" data-tl="pedir">📦 Pedir carro ao galpão</button><button class="tlBig vd" data-tl="receber">📥 Receber carro</button><button class="tlBig cz" data-tl="saida-geral">🚚 Saída / transferência</button><button class="tlBig rx" data-tl="foto-estoque">📸 Foto do estoque para o grupo</button><button class="tlBig ve" data-tl="protocolo">📮 Documentos enviados ao escritório</button><button class="tlBig lj" data-tl="manual">📖 Como usar</button></div></div>
    ${manual?htmlManual():''}
    <div class="tlTiles">
     ${tile('tudo','📋','','Ver tudo','')}
@@ -198,6 +199,7 @@
     ${tile('km','🚗',D.km.length,'0 km na loja',`${kmFat} faturado${kmFat===1?'':'s'}`)}
     ${tile('semi','🚙',D.semi.length,'Seminovos na loja',nfPend?`⏳ ${nfPend} NF pendente${nfPend>1?'s':''}`:'NF em dia ✓',nfPend?'amar':'')}
     ${tile('malote','🗂',mal.length,'Malotes a receber','',mal.length?'amar':'')}
+    <button class="tlTile ${PROT?.atrasadas?'ruim':PROT?.pendentes?'amar':''}" data-tl="protocolo"><span class="tlTileN">📮 ${PROT?PROT.pendentes:'…'}</span><span class="tlTileT">Docs para o escritório</span>${PROT?.atrasadas?`<span class="tlTileS">🚨 ${PROT.atrasadas} com 2+ dias</span>`:''}</button>
     ${tile('pastinha','📁',pasFaz,'Pastinhas do 0 km',pasAg?`⏳ ${pasAg} aguardando vendedor`:'',pasFaz?'amar':'')}
    </div>
    <div class="tlBusca"><input id="tlBusca" placeholder="🔎 Procurar: chassi, placa, cliente, modelo…" value="${esc(busca)}" autocomplete="off">${busca?'<button data-tl="limpa">✕ Limpar</button>':''}</div>
@@ -218,6 +220,7 @@
   if(a==='limpa'){busca='';desenhar();return;}
   if(a==='fecha-aviso'){aviso=null;desenhar();return;}
   if(a==='sair-previa'){sessionStorage.removeItem('azz-ver-tailane');history.replaceState(null,'',location.pathname+location.search.replace(/[?&]ver=tailane\b/,'').replace(/^&/,'?'));go('inicio');return;}
+  if(a==='protocolo')return window.AzzProtocolo?.abrir();
   if(a==='manual'){manual=!manual;if(!manual)try{localStorage.setItem('azz-tailane-manual-visto','1');}catch{}desenhar();if(manual)window.scrollTo({top:0,behavior:'smooth'});return;}
   if(a==='foto-estoque')return window.AzzEstoqueFoto?.abrir();
   if(a==='pedir')return go('pedidos');
@@ -261,7 +264,7 @@
  .tlGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.tlCar{background:#fff;border:2px solid #e2e8f0;border-left:8px solid #16a34a;border-radius:12px;padding:10px 12px}.tlCar.amar{border-left-color:#f59e0b}.tlCar.ruim{border-left-color:#dc2626;background:#fff7f7}
  .tlCarT{font-size:18px;font-weight:900;margin-bottom:4px}.tlCarT small{font-weight:700;color:#475569;font-size:15px}.tlCarL{margin:3px 0;line-height:1.35}.tlCarB{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tlCarB button{min-height:44px;border:2px solid #0b1b2e;background:#fff;border-radius:10px;padding:0 12px;font-weight:800;font-size:15px;cursor:pointer}
  .tlMini{border:1px solid #94a3b8;background:#fff;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:14px}.tlOk{color:#15803d;font-weight:800}.tlAm{color:#b45309;font-weight:800}.tlRuim{color:#b91c1c;font-weight:800}.tlMut{color:#64748b}.tlTag{background:#e2e8f0;border-radius:8px;padding:1px 8px;font-weight:700}
- .tlDias{display:inline-block;border-radius:8px;padding:1px 8px;font-weight:800;font-size:14px}.tlDias.g{background:#dcfce7;color:#14532d}.tlDias.a{background:#fef3c7;color:#92400e}.tlDias.v{background:#fee2e2;color:#991b1b}.tlVazio{color:#15803d;font-weight:700;margin:4px 0}.tlBig.lj{background:#ea580c}
+ .tlDias{display:inline-block;border-radius:8px;padding:1px 8px;font-weight:800;font-size:14px}.tlDias.g{background:#dcfce7;color:#14532d}.tlDias.a{background:#fef3c7;color:#92400e}.tlDias.v{background:#fee2e2;color:#991b1b}.tlVazio{color:#15803d;font-weight:700;margin:4px 0}.tlBig.lj{background:#ea580c}.tlBig.ve{background:#0f766e}
  .tlManual{background:#fff7ed;border:3px solid #ea580c;border-radius:16px;padding:14px;margin-bottom:14px}.tlManT{display:flex;align-items:center;justify-content:space-between}.tlManT h2{margin:0 0 8px;font-size:24px}
  #tailApp .tlManT button{border:0;background:#0b1b2e!important;color:#fff!important;border-radius:10px;padding:10px 16px;font-weight:800;font-size:16px;cursor:pointer;width:auto!important}
  .tlManG{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}.tlPasso{display:flex;gap:12px;background:#fff;border-radius:12px;padding:12px;border:1px solid #fed7aa}
@@ -275,12 +278,13 @@
  #tailApp .tlMini.pri{background:#2563eb!important;color:#fff!important;border-color:#2563eb}.tlCar.azul{border-left-color:#0e7490}.tlCar.edit{border:3px solid #2563eb;grid-column:1/-1}.tlAz{color:#0e7490;font-weight:800}.tlFoto{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:6px 0;cursor:pointer;object-fit:cover}.tlTog{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.tlObs{width:100%;min-height:44px;border:2px solid #94a3b8;border-radius:10px;padding:0 10px;font-size:16px;box-sizing:border-box}
  #tailApp .tlTog button{min-height:54px;padding:0 16px;border:2px solid #94a3b8!important;border-radius:12px;font-size:17px;font-weight:800;background:#fff!important;color:#0b1b2e!important;width:auto!important;cursor:pointer}#tailApp .tlTog button.on{background:#dcfce7!important;border-color:#16a34a!important}#tailApp .tlCarB button.tlPri{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
  #tailApp .tlCarB button,#tailApp .tlMini,#tailApp .tlBusca button{color:#0b1b2e!important;background:#fff!important;width:auto!important}#tailApp .tlBusca button{background:#e2e8f0!important}#tailApp .tlTile{color:#0b1b2e!important;width:auto!important}#tailApp .tlAviso button{color:#fff!important;background:#0b1b2e!important;width:auto!important}#tailApp .tlPrevia button{color:#fff!important;background:transparent!important;width:auto!important}`;
- function vigiar(){const box=document.getElementById('tailApp');if(box&&!box.dataset.ok){desenhar();carregarVendas();carregarPastinhas(true);ligarLibras();}}
+ function vigiar(){const box=document.getElementById('tailApp');if(box&&!box.dataset.ok){desenhar();carregarVendas();carregarPastinhas(true);ligarLibras();window.AzzProtocolo?.contar();}}
  function iniciar(){
   if(/[?&]ver=tailane\b/.test(location.search))sessionStorage.setItem('azz-ver-tailane','1');
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   new MutationObserver(vigiar).observe(document.body,{childList:true,subtree:true});vigiar();
   setInterval(()=>{if(!document.hidden&&document.getElementById('tailApp')&&document.activeElement?.id!=='tlBusca'&&!form){desenhar();carregarVendas();carregarPastinhas();}},60000);
+  setInterval(()=>{if(!document.hidden&&document.getElementById('tailApp'))window.AzzProtocolo?.contar();},300000);
   // os dados do painel chegam depois da tela: redesenha quando mudam (sem piscar a busca)
   let sig='';setInterval(()=>{if(document.hidden||!document.getElementById('tailApp')||typeof db==='undefined')return;
    const n=[...(db.cars||[]),...(db.orders||[]),...(db.vuOrders||[])].reduce((t,x)=>t+(+x.remoteVersion||0)+(x.status==='recebido'?7:1),0);
