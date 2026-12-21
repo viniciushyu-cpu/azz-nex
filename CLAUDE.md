@@ -240,7 +240,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **vendidos** na loja (`azz_pastinha_lista`) → **📁 Marcar o que veio** (Manual / Nota / Chave reserva em botões + obs + **📷 foto obrigatória**, bucket
   `azz-nex-pastinhas/<veiculo>/…`, `azz_pastinha_salvar`) → **📤 Entreguei a <vendedor>** (`azz_pastinha_entregar`, ↩ desfaz) → na tela do vendedor
   (`meu-vendas.js`) prioridade "📁 N pastinhas… confirme" com 📷 Ver foto e **✅ Recebi a pastinha** (`azz_pastinha_confirmar`, só o dono da venda pelo
-  `azz_ent_do_vendedor`, ou gerente). Tabela `azz_pastinhas`; histórico `PASTINHA_*` na auditoria. Confirmadas somem depois de 7 dias.
+  `azz_ent_do_vendedor`, ou gerente). Tabela `azz_pastinhas` guarda quem e quando (recebida/entregue/confirmada). Confirmadas somem depois de 7 dias.
   Substitui as fotos que ela mandava no grupo VENDAS CAXIAS.
 - **Ela é surda e muda**: tudo visual, sem som; avisos ficam na tela até tocar "OK, entendi".
 - Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_vu_pode_receber`, `azz_saida_rapida`,
