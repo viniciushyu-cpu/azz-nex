@@ -162,6 +162,11 @@
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   new MutationObserver(vigiar).observe(document.body,{childList:true,subtree:true});vigiar();
   setInterval(()=>{if(!document.hidden&&document.getElementById('tailApp')&&document.activeElement?.id!=='tlBusca'){desenhar();carregarVendas();}},60000);
+  // os dados do painel chegam depois da tela: redesenha quando mudam (sem piscar a busca)
+  let sig='';setInterval(()=>{if(document.hidden||!document.getElementById('tailApp')||typeof db==='undefined')return;
+   const n=[...(db.cars||[]),...(db.orders||[]),...(db.vuOrders||[])].reduce((t,x)=>t+(+x.remoteVersion||0)+(x.status==='recebido'?7:1),0);
+   const k=(db.cars||[]).length+'/'+(db.orders||[]).length+'/'+(db.vuOrders||[]).length+'/'+n;
+   if(k!==sig){sig=k;if(document.activeElement?.id!=='tlBusca')desenhar();}},2000);
  }
  window.AzzTailane={ativo,previa,desenhar};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',iniciar):iniciar();
