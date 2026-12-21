@@ -21,6 +21,15 @@
  const primeiro=n=>{const p=String(n||'').trim().split(/\s+/)[0]||'';return p?p.charAt(0)+p.slice(1).toLowerCase():'';};
 
  let VENDAS=new Map(),vendasEm=0,busca='',secao='tudo',aviso=null;
+ /* 📁 Pastinha do 0 km (21/12, gerente): manual + nota + chave reserva chegam com o carro → Tailane marca o que veio (com foto) →
+    "📤 Entreguei ao vendedor" → o vendedor confirma "✅ Recebi a pastinha" na tela dele. RPCs azz_pastinha_*; fotos no bucket azz-nex-pastinhas. */
+ let PAST=[],pastEm=0,form=null;const FOTOS=new Map();
+ async function carregarPastinhas(force){if(!force&&Date.now()-pastEm<60e3)return;pastEm=Date.now();try{PAST=await rpc('azz_pastinha_lista')||[];desenhar();}catch(e){}}
+ async function urlFoto(path){if(FOTOS.has(path))return FOTOS.get(path);const j=await req('/storage/v1/object/sign/azz-nex-pastinhas/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:3600}});const u=AZZ_CONFIG.url+'/storage/v1'+(j.signedURL||j.signedUrl);FOTOS.set(path,u);return u;}
+ function reduzir(file){return new Promise(ok=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);ok(b||file);},'image/jpeg',.82);};img.onerror=()=>{URL.revokeObjectURL(u);ok(null);};img.src=u;});}
+ async function enviarFoto(vid,file){const b=await reduzir(file);if(!b)throw Error('Esse arquivo não abre como foto. Tire a foto de novo ou escolha outra.');const s=sessao();const path=vid+'/'+Date.now()+'.jpg';
+  const r=await fetch(AZZ_CONFIG.url+'/storage/v1/object/azz-nex-pastinhas/'+path,{method:'POST',headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token,'Content-Type':'image/jpeg'},body:b});
+  if(!r.ok){let m='';try{m=(await r.json()).message;}catch{}throw Error('A foto não subiu'+(m?': '+m:'')+'. Tente de novo.');}return path;}
  async function carregarVendas(force){
   if(!force&&Date.now()-vendasEm<5*60e3)return;vendasEm=Date.now();
   const d=new Date(Date.now()-3*3600e3);d.setUTCMonth(d.getUTCMonth()-4);
@@ -88,6 +97,25 @@
    `<button data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`)).join('');
  }
 
+ const hora=iso=>{if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
+ function htmlPastinhas(l){
+  return l.map(x=>{const ck=(ok,t)=>`<span class="${ok?'tlOk':'tlRuim'}">${ok?'✅':'❌'} ${t}</span>`,vend=primeiro(x.vendedor)||'vendedor';
+   const foto=x.foto?`<img class="tlFoto" data-foto="${esc(x.foto)}" alt="Foto da pastinha" data-tl="ver-foto" data-path="${esc(x.foto)}">`:'';
+   let st,cls,bt;
+   if(form&&form.id===x.id){return `<div class="tlCar edit"><div class="tlCarT">📁 ${esc(x.modelo)} <small>${esc(x.chassi)}</small></div><div class="tlCarL">Cliente <b>${esc(x.cliente||'—')}</b> · Vendedor <b>${esc(vend)}</b></div>
+     <div class="tlCarL"><b>O que veio na pastinha? Toque para marcar:</b></div>
+     <div class="tlTog">${[['manual','📘 Manual'],['nota','🧾 Nota'],['chave','🔑 Chave reserva']].map(([k,t])=>`<button data-tl="tog" data-k="${k}" class="${form[k]?'on':''}">${form[k]?'✅':'⬜'} ${t}</button>`).join('')}</div>
+     <div class="tlCarL"><input class="tlObs" data-campo="obs" placeholder="Observação (opcional) — ex.: falta a chave reserva" value="${esc(form.obs||'')}"></div>
+     <div class="tlCarL"><b>📷 Foto da pastinha</b> ${form.foto||x.foto?'<span class="tlOk">✅ foto pronta</span>':'<span class="tlMut">(tire uma foto do que veio)</span>'}<br><input type="file" accept="image/*" capture="environment" data-campo="foto"></div>
+     ${form.previa?`<img class="tlFoto" src="${form.previa}" alt="">`:''}
+     <div class="tlCarB"><button data-tl="salvar" class="tlPri">💾 Salvar</button><button data-tl="cancelar">Cancelar</button></div></div>`;}
+   if(x.confirmada_em){cls='';st=`<span class="tlOk">✅ ${esc(vend)} confirmou que recebeu · ${esc(hora(x.confirmada_em))}</span>`;bt='';}
+   else if(x.entregue_em){cls='azul';st=`<span class="tlAz">📤 Entregue a ${esc(vend)} · ${esc(hora(x.entregue_em))}<br>⏳ Aguardando ${esc(vend)} confirmar</span>`;bt=`<button data-tl="desfazer-pastinha" data-id="${esc(x.id)}">↩ Desfazer entrega</button>`;}
+   else if(x.recebida_em){cls='amar';st=`<span class="tlAm">📁 Está com você · falta entregar a ${esc(vend)}</span>`;bt=`<button class="tlPri" data-tl="entregar-pastinha" data-id="${esc(x.id)}">📤 Entreguei a ${esc(vend)}</button><button data-tl="marcar" data-id="${esc(x.id)}">✏️ Corrigir</button>`;}
+   else{cls='ruim';st=`<span class="tlRuim">⏳ Pastinha ainda não marcada</span>`;bt=`<button class="tlPri" data-tl="marcar" data-id="${esc(x.id)}">📁 Marcar o que veio</button>`;}
+   return cartao(cls,`📁 ${esc(x.modelo)} <small>${esc(x.cor||'')} · ${esc(x.chassi)}</small>`,
+    [`Cliente <b>${esc(x.cliente||'—')}</b> · Vendedor <b>${esc(vend)}</b>`,x.recebida_em?`${ck(x.manual,'Manual')} · ${ck(x.nota,'Nota')} · ${ck(x.chave,'Chave reserva')}`:'',x.obs?`Obs: ${esc(x.obs)}`:'',foto,st],bt);}).join('');
+ }
  function bloco(id,icone,titulo,n,corpo,extra=''){
   if(secao!=='tudo'&&secao!==id)return '';
   return `<section class="tlBloco" id="tl-${id}"><div class="tlBlocoT"><h2>${icone} ${titulo} <span class="tlN">${n}</span></h2>${extra}</div>${n?`<div class="tlGrade">${corpo}</div>`:`<p class="tlVazio">Nada aqui agora ✓</p>`}</section>`;
@@ -103,6 +131,8 @@
   const malF=mal.filter(c=>casa(c.plate,c.model,c.client,c.seller));
   const velho=D.caminho.filter(o=>dias(o.createdAtISO)>=7).length;
   const kmFat=D.km.filter(c=>VENDAS.get(fim7(c.chassis))?.nf_numero).length;
+  const pas=PAST.filter(x=>casa(x.chassi,x.modelo,x.cliente,x.vendedor));
+  const pasFaz=PAST.filter(x=>!x.entregue_em).length,pasAg=PAST.filter(x=>x.entregue_em&&!x.confirmada_em).length;
   const tile=(id,ic,n,t,sub,cls='')=>`<button class="tlTile ${cls} ${secao===id?'on':''}" data-tl="secao" data-s="${id}"><span class="tlTileN">${ic} ${n}</span><span class="tlTileT">${t}</span>${sub?`<span class="tlTileS">${sub}</span>`:''}</button>`;
   const dt=new Date(Date.now()-3*3600e3),DS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
   box.innerHTML=`${previa()?`<div class="tlPrevia">👁 <b>Prévia da tela da Tailane</b> — só você está vendo. Ela ainda não tem login. <button data-tl="sair-previa">✕ Sair da prévia</button></div>`:''}
@@ -116,14 +146,18 @@
     ${tile('km','🚗',D.km.length,'0 km na loja',`${kmFat} faturado${kmFat===1?'':'s'}`)}
     ${tile('semi','🚙',D.semi.length,'Seminovos na loja',nfPend?`⏳ ${nfPend} NF pendente${nfPend>1?'s':''}`:'NF em dia ✓',nfPend?'amar':'')}
     ${tile('malote','🗂',mal.length,'Malotes a receber','',mal.length?'amar':'')}
+    ${tile('pastinha','📁',pasFaz,'Pastinhas do 0 km',pasAg?`⏳ ${pasAg} aguardando vendedor`:'',pasFaz?'amar':'')}
    </div>
    <div class="tlBusca"><input id="tlBusca" placeholder="🔎 Procurar: chassi, placa, cliente, modelo…" value="${esc(busca)}" autocomplete="off">${busca?'<button data-tl="limpa">✕ Limpar</button>':''}</div>
    ${bloco('caminho','📦','Pedidos ao galpão · a caminho',cam.length,htmlCaminho(cam),'<button class="tlMini" data-tl="pedir">📄 PDF para o escritório / pedir</button>')}
+   ${bloco('pastinha','📁','Pastinha do 0 km · manual, nota e chave reserva',pas.length,htmlPastinhas(pas))}
    ${bloco('troca','🔁','Carro da troca · a receber',tro.length,htmlTroca(tro))}
    ${bloco('km','🚗','Estoque 0 km · na loja',km.length,htmlKm(km))}
    ${bloco('semi','🚙','Estoque seminovo · na loja',semi.length,htmlSemi(semi))}
    ${bloco('malote','🗂','Malotes da troca · vendedor ainda não entregou',malF.length,htmlMalotes(malF))}`;
+  pintarFotos();
  }
+ function pintarFotos(){document.querySelectorAll('#tailApp img[data-foto]:not([src])').forEach(async im=>{try{im.src=await urlFoto(im.dataset.foto);}catch{im.remove();}});}
  function avisar(txt,tipo='ok'){aviso={txt,tipo};desenhar();window.scrollTo({top:0,behavior:'smooth'});}
  async function signNota(path){const j=await req('/storage/v1/object/sign/azz-nex-vendas-notas/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:900}});return AZZ_CONFIG.url+'/storage/v1'+(j.signedURL||j.signedUrl);}
  document.addEventListener('click',async ev=>{
@@ -140,9 +174,24 @@
   if(a==='nf'){try{AzzNF.open(id);}catch{go('estoque');}return;}
   if(a==='receber-troca'){const o=(db.vuOrders||[]).find(x=>x.remoteId===id);if(window.AzzTroca?.receber&&o)return AzzTroca.receber(o.plate);return go('receber');}
   if(a==='nf-venda'){const w=window.open('','_blank');try{const u=await signNota(b.dataset.path);if(w)w.location=u;else location.href=u;}catch(e){w?.close();avisar('Não consegui abrir a nota: '+e.message,'erro');}return;}
+  if(a==='marcar'){const x=PAST.find(p=>p.id===id);form={id,manual:!!x?.manual,nota:!!x?.nota,chave:!!x?.chave,obs:x?.obs||'',arquivo:null,previa:null};desenhar();return;}
+  if(a==='tog'&&form){form[b.dataset.k]=!form[b.dataset.k];desenhar();return;}
+  if(a==='cancelar'){form=null;desenhar();return;}
+  if(a==='ver-foto'){const w=window.open('','_blank');try{const u=await urlFoto(b.dataset.path);if(w)w.location=u;else location.href=u;}catch(e){w?.close();avisar('Não abriu a foto: '+e.message,'erro');}return;}
+  if(a==='salvar'&&form){const x=PAST.find(p=>p.id===form.id);if(!form.arquivo&&!x?.foto){avisar('Falta a 📷 foto da pastinha. Tire a foto e toque em Salvar de novo.','erro');return;}
+   b.disabled=true;b.textContent='Salvando…';try{let path=null;if(form.arquivo)path=await enviarFoto(form.id,form.arquivo);
+    await rpc('azz_pastinha_salvar',{p_veiculo:form.id,p_manual:!!form.manual,p_nota:!!form.nota,p_chave:!!form.chave,p_obs:form.obs||null,p_foto:path});
+    const falta=[!form.manual&&'manual',!form.nota&&'nota',!form.chave&&'chave reserva'].filter(Boolean);form=null;await carregarPastinhas(true);
+    avisar(falta.length?'✅ Pastinha salva. Atenção: falta '+falta.join(', ')+'.':'✅ Pastinha salva com manual, nota e chave reserva. Agora entregue ao vendedor e toque em "📤 Entreguei".');}
+   catch(e){b.disabled=false;b.textContent='💾 Salvar';avisar('Não salvou: '+e.message,'erro');}return;}
+  if(a==='entregar-pastinha'||a==='desfazer-pastinha'){const x=PAST.find(p=>p.id===id),v=primeiro(x?.vendedor)||'o vendedor',des=a==='desfazer-pastinha';
+   if(!confirm(des?'Desfazer a entrega da pastinha para '+v+'?':'Confirmar que você ENTREGOU a pastinha (manual, nota e chave reserva) do carro de '+(x?.cliente||'')+' para '+v+'?'))return;
+   b.disabled=true;try{await rpc('azz_pastinha_entregar',{p_veiculo:id,p_desfazer:des});await carregarPastinhas(true);avisar(des?'Entrega desfeita.':'📤 Entrega registrada. Agora '+v+' confirma na tela dele que recebeu.');}catch(e){b.disabled=false;avisar('Não deu certo: '+e.message,'erro');}return;}
   if(a==='malote'){const c=(db.cars||[]).find(x=>x.remoteId===id);if(!confirm('Confirmar que você RECEBEU o malote do '+(c?.plate||'carro')+' (manual, chave reserva e laudo)?'))return;
    b.disabled=true;try{await rpc('azz_vu_malote_marcar',{p_id:id});if(c)c.malote='entregue';avisar('✅ Malote do '+(c?.plate||'carro')+' marcado como recebido.');}catch(e){b.disabled=false;avisar('Não deu certo: '+e.message,'erro');}return;}
  });
+ document.addEventListener('input',ev=>{if(form&&ev.target.closest?.('#tailApp')&&ev.target.dataset.campo==='obs')form.obs=ev.target.value;});
+ document.addEventListener('change',ev=>{if(!form||!ev.target.closest?.('#tailApp')||ev.target.dataset.campo!=='foto')return;const f=ev.target.files?.[0];if(!f)return;form.arquivo=f;try{if(form.previa)URL.revokeObjectURL(form.previa);form.previa=URL.createObjectURL(f);}catch{}desenhar();});
  document.addEventListener('input',ev=>{if(ev.target.id!=='tlBusca')return;busca=ev.target.value;const pos=ev.target.selectionStart;desenhar();const i=document.getElementById('tlBusca');if(i){i.focus();try{i.setSelectionRange(pos,pos);}catch{}}});
  const CSS=`.tlPrevia{background:#1e3a8a;color:#fff;border-radius:14px;padding:12px 16px;margin-bottom:12px;font-size:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.tlPrevia button{margin-left:auto;border:2px solid #fff;background:transparent;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;cursor:pointer}
  .tlAviso{position:sticky;top:6px;z-index:6;display:flex;gap:12px;align-items:center;border-radius:14px;padding:14px 16px;margin-bottom:12px;font-size:18px;font-weight:800;background:#dcfce7;color:#14532d;border:3px solid #16a34a}.tlAviso.erro{background:#fee2e2;color:#7f1d1d;border-color:#dc2626}.tlAviso button{margin-left:auto;border:0;background:#0b1b2e;color:#fff;border-radius:10px;padding:10px 16px;font-weight:800;font-size:16px;cursor:pointer}
@@ -155,19 +204,20 @@
  .tlGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}.tlCar{background:#fff;border:2px solid #e2e8f0;border-left:8px solid #16a34a;border-radius:12px;padding:10px 12px}.tlCar.amar{border-left-color:#f59e0b}.tlCar.ruim{border-left-color:#dc2626;background:#fff7f7}
  .tlCarT{font-size:18px;font-weight:900;margin-bottom:4px}.tlCarT small{font-weight:700;color:#475569;font-size:15px}.tlCarL{margin:3px 0;line-height:1.35}.tlCarB{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tlCarB button{min-height:44px;border:2px solid #0b1b2e;background:#fff;border-radius:10px;padding:0 12px;font-weight:800;font-size:15px;cursor:pointer}
  .tlMini{border:1px solid #94a3b8;background:#fff;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:14px}.tlOk{color:#15803d;font-weight:800}.tlAm{color:#b45309;font-weight:800}.tlRuim{color:#b91c1c;font-weight:800}.tlMut{color:#64748b}.tlTag{background:#e2e8f0;border-radius:8px;padding:1px 8px;font-weight:700}
- .tlDias{display:inline-block;border-radius:8px;padding:1px 8px;font-weight:800;font-size:14px}.tlDias.g{background:#dcfce7;color:#14532d}.tlDias.a{background:#fef3c7;color:#92400e}.tlDias.v{background:#fee2e2;color:#991b1b}.tlVazio{color:#15803d;font-weight:700;margin:4px 0}
+ .tlDias{display:inline-block;border-radius:8px;padding:1px 8px;font-weight:800;font-size:14px}.tlDias.g{background:#dcfce7;color:#14532d}.tlDias.a{background:#fef3c7;color:#92400e}.tlDias.v{background:#fee2e2;color:#991b1b}.tlVazio{color:#15803d;font-weight:700;margin:4px 0}.tlCar.azul{border-left-color:#0e7490}.tlCar.edit{border:3px solid #2563eb;grid-column:1/-1}.tlAz{color:#0e7490;font-weight:800}.tlFoto{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:6px 0;cursor:pointer;object-fit:cover}.tlTog{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.tlObs{width:100%;min-height:44px;border:2px solid #94a3b8;border-radius:10px;padding:0 10px;font-size:16px;box-sizing:border-box}
+ #tailApp .tlTog button{min-height:54px;padding:0 16px;border:2px solid #94a3b8!important;border-radius:12px;font-size:17px;font-weight:800;background:#fff!important;color:#0b1b2e!important;width:auto!important;cursor:pointer}#tailApp .tlTog button.on{background:#dcfce7!important;border-color:#16a34a!important}#tailApp .tlCarB button.tlPri{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
  #tailApp .tlCarB button,#tailApp .tlMini,#tailApp .tlBusca button{color:#0b1b2e!important;background:#fff!important;width:auto!important}#tailApp .tlBusca button{background:#e2e8f0!important}#tailApp .tlTile{color:#0b1b2e!important;width:auto!important}#tailApp .tlAviso button{color:#fff!important;background:#0b1b2e!important;width:auto!important}#tailApp .tlPrevia button{color:#fff!important;background:transparent!important;width:auto!important}`;
- function vigiar(){const box=document.getElementById('tailApp');if(box&&!box.dataset.ok){desenhar();carregarVendas();}}
+ function vigiar(){const box=document.getElementById('tailApp');if(box&&!box.dataset.ok){desenhar();carregarVendas();carregarPastinhas(true);}}
  function iniciar(){
   if(/[?&]ver=tailane\b/.test(location.search))sessionStorage.setItem('azz-ver-tailane','1');
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   new MutationObserver(vigiar).observe(document.body,{childList:true,subtree:true});vigiar();
-  setInterval(()=>{if(!document.hidden&&document.getElementById('tailApp')&&document.activeElement?.id!=='tlBusca'){desenhar();carregarVendas();}},60000);
+  setInterval(()=>{if(!document.hidden&&document.getElementById('tailApp')&&document.activeElement?.id!=='tlBusca'&&!form){desenhar();carregarVendas();carregarPastinhas();}},60000);
   // os dados do painel chegam depois da tela: redesenha quando mudam (sem piscar a busca)
   let sig='';setInterval(()=>{if(document.hidden||!document.getElementById('tailApp')||typeof db==='undefined')return;
    const n=[...(db.cars||[]),...(db.orders||[]),...(db.vuOrders||[])].reduce((t,x)=>t+(+x.remoteVersion||0)+(x.status==='recebido'?7:1),0);
    const k=(db.cars||[]).length+'/'+(db.orders||[]).length+'/'+(db.vuOrders||[]).length+'/'+n;
-   if(k!==sig){sig=k;if(document.activeElement?.id!=='tlBusca')desenhar();}},2000);
+   if(k!==sig){sig=k;if(document.activeElement?.id!=='tlBusca'&&!form)desenhar();}},2000);
  }
  window.AzzTailane={ativo,previa,desenhar};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',iniciar):iniciar();

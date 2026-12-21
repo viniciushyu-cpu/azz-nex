@@ -236,6 +236,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   A caminho do galpão (dias, 🚨 7+), Troca a receber, 0 km na loja (faturados), Seminovos na loja (NF pendente), Malotes a receber. Busca por chassi/placa/cliente.
 - **0 km**: NF da venda pela planilha (✅ Faturado NF n · 📄 Abrir nota / ⏳ aguardando faturar / sem venda). **Seminovo**: NF de transferência (Feita/Pendente,
   📄 abre o `AzzNF`), malote (vendedor ainda não entregou → **✅ Recebi o malote** = `azz_vu_malote_marcar`), aviso de rastreador.
+- **📁 Pastinha do 0 km (21/12, gerente: "manual, nota, chave reserva… criar algo que ela confirme a entrega para o vendedor")**: lista dos 0 km
+  **vendidos** na loja (`azz_pastinha_lista`) → **📁 Marcar o que veio** (Manual / Nota / Chave reserva em botões + obs + **📷 foto obrigatória**, bucket
+  `azz-nex-pastinhas/<veiculo>/…`, `azz_pastinha_salvar`) → **📤 Entreguei a <vendedor>** (`azz_pastinha_entregar`, ↩ desfaz) → na tela do vendedor
+  (`meu-vendas.js`) prioridade "📁 N pastinhas… confirme" com 📷 Ver foto e **✅ Recebi a pastinha** (`azz_pastinha_confirmar`, só o dono da venda pelo
+  `azz_ent_do_vendedor`, ou gerente). Tabela `azz_pastinhas`; histórico `PASTINHA_*` na auditoria. Confirmadas somem depois de 7 dias.
+  Substitui as fotos que ela mandava no grupo VENDAS CAXIAS.
 - **Ela é surda e muda**: tudo visual, sem som; avisos ficam na tela até tocar "OK, entendi".
 - Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_vu_pode_receber`, `azz_saida_rapida`,
   `azz_teste_v2_sair`, `azz_teste_v1_pode_enviar`, `azz_on_demand_criar/conferir`, `azz_simples_compra_criar`.

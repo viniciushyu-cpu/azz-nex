@@ -198,10 +198,10 @@
  const tit=s=>String(s||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
  async function carregarAcomp(){
   try{
-   const [p,vus,ld,mal,tab]=await Promise.all([api('rpc/azz_vendedor_painel',{method:'POST',body:{}}),api('azz_teste_v2_vus?select=placa,modelo,cliente,pedido,vendedor,status&status=eq.Pedido&pedido=not.is.null&excluido_em=is.null'),api('rpc/azz_leads_bolsao_ver',{method:'POST',body:{}}).catch(()=>null),
+   const [p,vus,ld,mal,tab,,pas]=await Promise.all([api('rpc/azz_vendedor_painel',{method:'POST',body:{}}),api('azz_teste_v2_vus?select=placa,modelo,cliente,pedido,vendedor,status&status=eq.Pedido&pedido=not.is.null&excluido_em=is.null'),api('rpc/azz_leads_bolsao_ver',{method:'POST',body:{}}).catch(()=>null),
     api('azz_teste_v2_vus?select=id,placa,modelo,cliente,vendedor,recebido_em&status=eq.Recebido&checklist->>malote=eq.pendente&excluido_em=is.null&order=recebido_em.asc').catch(()=>[]),
-    api('vendas_tabela_precos?select=id,enviado_em&order=id.desc&limit=1').catch(()=>[]),faixas()]);
-   ACOMP={carros:p?.carros||[],trocas:(vus||[]).filter(ehMeu),leads:ld?.leads||[],malote:(mal||[]).filter(ehMeu),tabela:(tab||[])[0]||null};
+    api('vendas_tabela_precos?select=id,enviado_em&order=id.desc&limit=1').catch(()=>[]),faixas(),api('rpc/azz_pastinha_lista',{method:'POST',body:{}}).catch(()=>[])]);
+   ACOMP={carros:p?.carros||[],trocas:(vus||[]).filter(ehMeu),leads:ld?.leads||[],malote:(mal||[]).filter(ehMeu),tabela:(tab||[])[0]||null,pastinha:(pas||[]).filter(x=>x.entregue_em&&!x.confirmada_em)};
   }catch(e){ACOMP={erro:e.message,carros:[],trocas:[]};}
   desenharAcomp();
  }
@@ -221,6 +221,7 @@
    ['vindo','🚚','Vindo do galpão',c.filter(x=>!x.na_loja),'#0e7490'],
    ['homes','📂','Abrir processo no HOMES',semHomes(),'#b91c1c'],
    ['malote','📦','Malote da troca → Tailane',ACOMP?.malote||[],'#b45309'],
+   ['pastinha','📁','Pastinha do 0 km · confirmar',ACOMP?.pastinha||[],'#0e7490'],   // 21/12: Tailane entrega manual, nota e chave reserva → vendedor confirma
    ['vnf','⏳','Aguardando faturar',c.filter(x=>!['FAT','REFAT'].includes(String(x.situacao).toUpperCase())),'#92400e']
   ];
  }
@@ -228,6 +229,8 @@
  function item(k,x){
   if(k==='homes'){const atr=x._uteis>=2;return `<div class="acItem"><div><b>${esc(tit(x.cliente))}</b> · ${esc(tit(x.modelo))}<br><small style="color:#5b6b82">Pedido ${esc(x.pedido||'')} · tirado ${x._dias===0?'hoje':x._dias===1?'ontem':'há '+x._dias+' dias'}</small></div>${atr?'<span class="hmAtr">🚨 +48 h · abra o processo HOJE</span>':'<span class="hmOk">⏳ dentro das 48 h</span>'}</div>`;}
   if(k==='malote')return `<div class="acItem"><div><b>${esc(x.placa)}</b> · ${esc(tit(x.modelo||''))} · ${esc(tit(x.cliente||''))}<br><small style="color:#5b6b82">Recebido ${x.recebido_em?esc(dia(String(x.recebido_em).slice(0,10))):''} · junte <b>manual, chave reserva e laudo</b> e entregue à Tailane</small></div><button class="btn primary" data-malote="${esc(x.id)}">✅ Entreguei à Tailane</button></div>`;
+  if(k==='pastinha'){const ck=(ok,t)=>`<span style="font-weight:800;color:${ok?'#15803d':'#b91c1c'}">${ok?'✅':'❌'} ${t}</span>`;const ent=x.entregue_em?new Date(x.entregue_em):null;
+   return `<div class="acItem"><div><b>${esc(tit(x.cliente||''))}</b> · ${esc(tit(x.modelo||''))} · ${esc(x.chassi||'')}<br>${ck(x.manual,'Manual')} · ${ck(x.nota,'Nota')} · ${ck(x.chave,'Chave reserva')}${x.obs?`<br><small>Obs: ${esc(x.obs)}</small>`:''}<br><small style="color:#5b6b82">A Tailane entregou a você ${ent?ent.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+ent.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):''}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${x.foto?`<button class="btn" data-pastinha-foto="${esc(x.foto)}">📷 Ver foto</button>`:''}<button class="btn primary" data-pastinha="${esc(x.id)}">✅ Recebi a pastinha</button></div></div>`;}
   if(k==='troca')return `<div class="acItem"><div><b>${esc(x.placa)}</b> · ${esc(x.cliente||'')} · pedido ${esc(x.pedido||'')}</div><button class="btn primary" data-troca="${esc(x.placa)}">Receber e conferir</button></div>`;
   const e=x.entrega;
   const vt=VENDAS.find(v=>v.pedido&&String(v.pedido)===String(x.pedido));   // 🚦 em trânsito no Dealernet (gerente 10/12)
@@ -259,6 +262,9 @@
     if(ev.target.closest('[data-cartao]'))return window.AzzCartao?.abrir();
     if(ev.target.closest('[data-tabela]')){const t=ACOMP?.tabela;if(t)try{localStorage.setItem('azz-tabela-vista',String(t.id));}catch{}document.getElementById('btnTabelaPrecos')?.click();desenharAcomp();return;}
     const avOk=ev.target.closest('[data-avok]');if(avOk){try{localStorage.setItem('azz-aviso-ok-'+avOk.dataset.avok,'1');}catch{}desenharAcomp();return;}
+    const pf=ev.target.closest('[data-pastinha-foto]');if(pf){const w=window.open('','_blank');try{const r=await fetch(SB.url+'/storage/v1/object/sign/azz-nex-pastinhas/'+pf.dataset.pastinhaFoto.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:900})});const j=await r.json();if(!r.ok)throw Error(j.message||'erro');const u=SB.url+'/storage/v1'+(j.signedURL||j.signedUrl);if(w)w.location=u;else location.href=u;}catch(e){w?.close();aviso('Não abriu a foto: '+e.message,true);}return;}
+    const pc=ev.target.closest('[data-pastinha]');if(pc){if(!confirm('Confirma que RECEBEU da Tailane a pastinha deste carro (manual, nota e chave reserva)?'))return;pc.disabled=true;
+     try{await api('rpc/azz_pastinha_confirmar',{method:'POST',body:{p_veiculo:pc.dataset.pastinha}});ACOMP.pastinha=(ACOMP.pastinha||[]).filter(x=>x.id!==pc.dataset.pastinha);aviso('Pastinha confirmada ✓');}catch(e){aviso('Não salvou: '+e.message,true);}desenharAcomp();return;}
     const ml=ev.target.closest('[data-malote]');if(ml){if(!confirm('Confirma que entregou manual, chave reserva e laudo para a Tailane?'))return;ml.disabled=true;
      try{await api('rpc/azz_vu_malote_marcar',{method:'POST',body:{p_id:ml.dataset.malote}});ACOMP.malote=(ACOMP.malote||[]).filter(x=>x.id!==ml.dataset.malote);aviso('Malote registrado ✓');}catch(e){aviso('Não salvou: '+e.message,true);}desenharAcomp();return;}
     if(ev.target.closest('[data-prem]')){premAberto=!premAberto;desenharAcomp();return;}
@@ -299,13 +305,14 @@
   if((C.loja||[]).length)pri.push(['verde',`🚗 <b>${C.loja.length}</b> carro${C.loja.length>1?'s':''} na loja sem entrega marcada`,`<button class="vhBt" data-ac="loja">Agendar</button>`]);
   {const h=C.homes||[],atr=h.filter(x=>x._uteis>=2);if(h.length)pri.push([atr.length?'vermelho forte':'laranja',atr.length?`🚨 <b>${atr.length}</b> venda${atr.length>1?'s':''} há <b>mais de 48 h</b> sem processo no HOMES${h.length>atr.length?` (+${h.length-atr.length} no prazo)`:''}`:`📂 <b>${h.length}</b> venda${h.length>1?'s':''} para abrir processo no HOMES`,`<button class="vhBt" data-ac="homes">Ver</button>`]);}
   if((C.vnf||[]).length)pri.push(['marrom',`⏳ <b>${C.vnf.length}</b> venda${C.vnf.length>1?'s':''} aguardando faturar`,`<button class="vhBt" data-ac="vnf">Ver</button>`]);
+  if((ACOMP?.pastinha||[]).length)pri.push(['azul forte',`📁 <b>${ACOMP.pastinha.length}</b> pastinha${ACOMP.pastinha.length>1?'s':''} do 0 km que a Tailane te entregou · confirme`,`<button class="vhBt" data-ac="pastinha">Confirmar</button>`]);
   if((ACOMP?.malote||[]).length)pri.push(['laranja',`📦 <b>${ACOMP.malote.length}</b> malote${ACOMP.malote.length>1?'s':''} da troca para entregar à Tailane`,`<button class="vhBt" data-ac="malote">Ver</button>`]);
   const prioridades=`<div class="vhLinhaPri"><b>⚡ Prioridades:</b>${!ACOMP?' <span class="sub">carregando…</span>':pri.length?pri.map(([c,t,b])=>`<span class="vhPri ${c}"><span>${t}</span>${b}</span>`).join(''):' <span class="vhOk">✅ Tudo em dia</span>'}</div>`;
   const oport=`<div class="vhPainel oportBox"><h3>💡 Oportunidades <small>(opcional — pega quem quiser)</small></h3>
    <div class="vhPri breve"><span>🔧 Clientes com revisão amanhã na oficina — oferecer avaliação do carro para troca</span><i>em breve</i></div>
    <div class="vhPri breve"><span>🚶 Passantes que não fecharam (registro da recepção) — contato em 24 h / 48 h</span><i>em breve</i></div>
    <div class="vhPri breve"><span>♻️ Leads em "Insucesso" para tentar recuperar</span><i>em breve</i></div></div>`;
-  box.innerHTML=ola+motivacao(dm,nome)+desafio()+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+avisos()+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.filter(x=>!['homes','malote'].includes(x[0])).map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
+  box.innerHTML=ola+motivacao(dm,nome)+desafio()+(premAberto?painelPremiacao():'')+(oporAberto?oport:'')+avisos()+prioridades+`<div class="acTopo"><button class="acAgendar" data-agendar-novo>📅 Agendar entrega</button><small>Agende os seus carros que já estão na loja (mínimo 48 h, seg a sex, 9h às 17h).</small></div><div class="acBts">${g.filter(x=>!['homes','malote','pastinha'].includes(x[0])).map(([k,ic,rot,l,cor])=>`<button class="acBt ${aberto===k?'on':''}" data-ac="${k}" style="--c:${cor}" ${l.length?'':'data-zero'}><span>${ic}</span><b>${l.length}</b><small>${rot}</small></button>`).join('')}</div>
    ${sel?`<div class="acLista" style="--c:${sel[4]}"><h3>${sel[1]} ${sel[2]}</h3>${sel[3].length?sel[3].map(x=>item(sel[0],x)).join(''):'<p class="sub">Nada aqui agora.</p>'}</div>`:''}${ACOMP?.erro?`<p class="sub">Acompanhamento: ${esc(ACOMP.erro)}</p>`:''}`;
  }
  window.addEventListener('message',e=>{if(e.source===window.parent&&e.data?.tipo==='azz-atualizar'&&MEU())carregarAcomp();});
@@ -317,7 +324,7 @@
  .vhGrade{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin-bottom:12px}@media(max-width:900px){.vhGrade{grid-template-columns:1fr}}
  .vhPainel{background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:12px 14px}.vhPainel h3{margin:0 0 8px;font-size:16px}.vhPainel h3 small{font-weight:600;color:#5b6b82;font-size:12px}
  .vhPri{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;margin:6px 0;border-left:4px solid #94a3b8;background:#f8fafc;font-size:14px}
- .vhPri.vermelho{border-color:#dc2626;background:#fef2f2}.vhPri.laranja{border-color:#b45309;background:#fff7ed}.vhPri.roxo{border-color:#7c3aed;background:#f5f3ff}.vhPri.verde{border-color:#16a34a;background:#f0fdf4}.vhPri.marrom{border-color:#92400e;background:#fffbeb}
+ .vhPri.vermelho{border-color:#dc2626;background:#fef2f2}.vhPri.laranja{border-color:#b45309;background:#fff7ed}.vhPri.roxo{border-color:#7c3aed;background:#f5f3ff}.vhPri.verde{border-color:#16a34a;background:#f0fdf4}.vhPri.marrom{border-color:#92400e;background:#fffbeb}.vhPri.azul{border-color:#0e7490;background:#ecfeff}
  .vhPri.breve{opacity:.6;border-style:dashed;border-left-style:solid}
  .vhBt{border:0;border-radius:9px;background:#16324f;color:#fff;font:inherit;font-weight:800;font-size:13px;padding:7px 12px;cursor:pointer;text-decoration:none;white-space:nowrap}
  .vhOk{margin:4px 0;color:#166534;font-weight:700}
