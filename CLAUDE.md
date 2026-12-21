@@ -32,7 +32,7 @@ e **nunca quebrar o que a equipe já usa**.
 | recepcao | recepcionista | por enquanto só consulta (futuro: Syonet e fluxo de passagens) |
 | aline, eduardo, fabio, neviton, phelype | vendedor | consulta estoque/agenda e Vendas |
 | acessorios | acessorios | login da função (Cíntia / quem substituir): conferência da instalação dos acessórios |
-| tailane | secretaria | pedidos ao galpão, recebimento, estoque/NF, pastinha do 0 km (login cadastrado 21/12; senha o gerente cria quando liberar) |
+| tailane | secretaria | pedidos ao galpão, recebimento, estoque/NF, pastinha do 0 km (liberada 21/12) |
 
 - Login por **nome + senha**. A função `azz-acesso` acha o e-mail na tabela `azz_logins` (só no servidor).
 - Senhas: **quem cria é o gerente**, no 👥 Equipe e senhas (função `azz-equipe`). Ninguém mais cria ou vê senha.
@@ -257,7 +257,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   auditoria `MALOTE_ENVIADO`).
 - Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_vu_pode_receber`, `azz_saida_rapida`,
   `azz_teste_v2_sair`, `azz_teste_v1_pode_enviar`, `azz_on_demand_criar/conferir`, `azz_simples_compra_criar`.
-- **Ainda não liberado**: login `tailane` cadastrado (21/12) **sem senha** — o gerente cria no 👥 Equipe quando liberar; o gerente olha antes pela **prévia** `painel.html?ver=tailane` (só no login do gerente).
+- **Liberado 21/12**: login `tailane` com senha (criada pelo gerente) — está na lista da tela de entrada como "Tailane (estoque)" (`config.js` `tailane:{role:'secretaria'}`). Prévia do gerente: `painel.html?ver=tailane`.
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
 - **A receber separado (05/12, pedido do gerente)** — `a-receber.js` + RPC `azz_a_receber_painel`: dois quadros lado a lado
