@@ -89,6 +89,8 @@ tem robo-notas.js 'Placa errada NÃO é aceita' 'Robô de notas: placa só se ba
 tem troca.js 'Tire a foto do carro' 'Carro da troca: foto obrigatória (só o gerente recebe sem) + galeria'
 tem tailane.js 'id="tailApp"\|tailApp' 'Tela da Tailane (secretária)'
 tem estoque-foto.js 'ESTOQUE ATUALIZADO 0KM' 'Foto do estoque para o grupo'
+tem tailane.js 'azz_vu_malote_enviar' 'Tailane: Enviei o malote'
+tem tailane.js 'vlibras-plugin.js' 'Tailane: Libras (VLibras) e Como usar'
 tem tailane.js 'azz_pastinha_entregar' 'Pastinha do 0 km: Tailane entrega ao vendedor'
 tem meu-vendas.js 'azz_pastinha_confirmar' 'Pastinha do 0 km: vendedor confirma que recebeu'
 tem painel-compacto.js 'AzzTailane' 'Home da secretária abre a tela da Tailane'

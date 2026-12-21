@@ -248,6 +248,13 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Botão na tela da Tailane e ao lado do "Exportar PDF" do estoque. O **PDF do estoque não tem mais "Seminovos aguardando recebimento"** (gerente 21/12).
 - Tela dela ocupa a **largura toda** (antes ficava estreita no meio, `levyApp` 640 px — gerente: "está muito ruim").
 - **Ela é surda e muda**: tudo visual, sem som; avisos ficam na tela até tocar "OK, entendi".
+- **📖 Como usar + Libras (21/12, gerente)**: botão laranja **📖 Como usar** (abre sozinho na 1ª vez; `azz-tailane-manual-visto`) com 6 passos curtos
+  (estoque na tela · Allan/Alex marcam recebido · nota do seminovo → 📄 Nota → Imprimir → Alex · malote ✅ Recebi / 📤 Enviei · pastinha: marcar + FOTO → vendedor
+  avisado · 📸 foto do estoque no grupo) e o **VLibras** (widget oficial do governo, `vlibras.gov.br/app/vlibras-plugin.js`, só na tela dela) para traduzir em Libras.
+- **Pastinha 21/12 (gerente: "é só colocar a foto que a informação vai aparecer para o vendedor")**: salvar com a foto **já avisa o vendedor**
+  (`azz_pastinha_salvar` grava `entregue_em`); não existe mais o passo "Entreguei". Vendedor vê "📁 pastinha chegou · pegue com a Tailane" → **✅ Peguei a pastinha**.
+- **Malote enviado (21/12)**: depois de ✅ Recebi, botão **📤 Enviei o malote** (`azz_vu_malote_enviar`, ↩ desfaz; `checklist.malote='enviado'` + `malote_enviado_em`;
+  auditoria `MALOTE_ENVIADO`).
 - Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_vu_pode_receber`, `azz_saida_rapida`,
   `azz_teste_v2_sair`, `azz_teste_v1_pode_enviar`, `azz_on_demand_criar/conferir`, `azz_simples_compra_criar`.
 - **Ainda não liberado**: login `tailane` cadastrado (21/12) **sem senha** — o gerente cria no 👥 Equipe quando liberar; o gerente olha antes pela **prévia** `painel.html?ver=tailane` (só no login do gerente).

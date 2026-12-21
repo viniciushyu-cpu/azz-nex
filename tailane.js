@@ -20,7 +20,7 @@
  const fim7=c=>String(c||'').slice(-7).toUpperCase();
  const primeiro=n=>{const p=String(n||'').trim().split(/\s+/)[0]||'';return p?p.charAt(0)+p.slice(1).toLowerCase():'';};
 
- let VENDAS=new Map(),vendasEm=0,busca='',secao='tudo',aviso=null;
+ let VENDAS=new Map(),vendasEm=0,busca='',secao='tudo',aviso=null,manual=(()=>{try{return !localStorage.getItem('azz-tailane-manual-visto');}catch{return true;}})();
  /* 📁 Pastinha do 0 km (21/12, gerente): manual + nota + chave reserva chegam com o carro → Tailane marca o que veio (com foto) →
     "📤 Entreguei ao vendedor" → o vendedor confirma "✅ Recebi a pastinha" na tela dele. RPCs azz_pastinha_*; fotos no bucket azz-nex-pastinhas. */
  let PAST=[],pastEm=0,form=null;const FOTOS=new Map();
@@ -89,7 +89,7 @@
    `${esc(c.plate)} <small>${esc(c.model||'')} ${esc(c.color&&!/a informar/i.test(c.color)?c.color:'')}</small>`,
    [c.client?`Troca de <b>${esc(c.client)}</b>${c.seller?' · '+esc(primeiro(c.seller)):''}`:`<span class="tlMut">${esc(c.origin||'')}</span>`,
     `NF de transferência: ${nf?`<span class="tlOk">✅ Feita</span>`:`<span class="tlAm">⏳ Pendente · pedir emissão</span>`} <button class="tlMini" data-tl="nf" data-id="${esc(c.plate)}">📄 ${temNF(c)?'Abrir':'Anexar / ver'} nota</button>`,
-    mal==='entregue'?`Malote: <span class="tlOk">✅ entregue</span>`:`Malote: ${mal==='pendente'?'<span class="tlAm">📦 vendedor ainda não entregou</span> ':''}<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`,
+    mal==='enviado'?`Malote: <span class="tlAz">📤 enviado ${esc(hora(c.malote_enviado_em))}</span>`:mal==='entregue'?`Malote: <span class="tlOk">✅ recebido</span> <button class="tlMini pri" data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📤 Enviei o malote</button>`:`Malote: ${mal==='pendente'?'<span class="tlAm">📦 vendedor ainda não entregou</span> ':''}<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`,
     c.rastreador==='Sim'||c.rastreador===true?`<span class="tlRuim">⚠ Tem rastreador · não enviar o carro antes de retirar</span>`:''],
    `<button data-tl="ficha" data-id="${esc(c.plate)}">🔎 Ver carro</button><button data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="seminovo">🚚 Saída / transferir</button>`);}).join('');
  }
@@ -112,7 +112,7 @@
      ${form.previa?`<img class="tlFoto" src="${form.previa}" alt="">`:''}
      <div class="tlCarB"><button data-tl="salvar" class="tlPri">💾 Salvar</button><button data-tl="cancelar">Cancelar</button></div></div>`;}
    if(x.confirmada_em){cls='';st=`<span class="tlOk">✅ ${esc(vend)} confirmou que recebeu · ${esc(hora(x.confirmada_em))}</span>`;bt='';}
-   else if(x.entregue_em){cls='azul';st=`<span class="tlAz">📤 Entregue a ${esc(vend)} · ${esc(hora(x.entregue_em))}<br>⏳ Aguardando ${esc(vend)} confirmar</span>`;bt=`<button data-tl="desfazer-pastinha" data-id="${esc(x.id)}">↩ Desfazer entrega</button>`;}
+   else if(x.entregue_em){cls='azul';st=`<span class="tlAz">📤 ${esc(vend)} já recebeu o aviso com a foto · ${esc(hora(x.entregue_em))}<br>⏳ Aguardando ${esc(vend)} confirmar que pegou</span>`;bt=`<button data-tl="marcar" data-id="${esc(x.id)}">✏️ Corrigir</button>`;}
    else if(x.recebida_em){cls='amar';st=`<span class="tlAm">📁 Está com você · falta entregar a ${esc(vend)}</span>`;bt=`<button class="tlPri" data-tl="entregar-pastinha" data-id="${esc(x.id)}">📤 Entreguei a ${esc(vend)}</button><button data-tl="marcar" data-id="${esc(x.id)}">✏️ Corrigir</button>`;}
    else{cls='';st=`<span class="tlMut">Pastinha ainda não marcada</span>`;bt=`<button class="tlPri" data-tl="marcar" data-id="${esc(x.id)}">📁 Marcar o que veio</button>`;}
    return cartao(cls,`📁 ${esc(x.modelo)} <small>${esc(x.cor||'')} · ${esc(x.chassi)}</small>`,
@@ -137,7 +137,7 @@
  function tSemi(l){return tabela(['Placa','Modelo','Cor','Origem / cliente','Vendedor','NF de transferência','Malote',''],
   l.map(c=>{const nf=nfSemiFeita(c),m=c.malote;return tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(/a informar/i.test(c.color||'')?'':c.color||''),esc(c.client||c.origin||''),esc(primeiro(c.seller)||'—'),
    (nf?pill('✅ Feita','vd'):pill('⏳ Pendente','am'))+` <button class="tlMini" data-tl="nf" data-id="${esc(c.plate)}">📄 Nota</button>`,
-   m==='entregue'?pill('✅ Entregue','vd'):(m==='pendente'?pill('📦 Vendedor não entregou','am')+' ':'')+`<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi</button>`,
+   m==='enviado'?pill('📤 Enviado '+esc(hora(c.malote_enviado_em).split(' às')[0]),'az')+` <button class="tlMini" data-tl="malote-desfazer" data-id="${esc(c.remoteId)}">↩</button>`:m==='entregue'?pill('✅ Recebido','vd')+` <button class="tlMini pri" data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📤 Enviei o malote</button>`:(m==='pendente'?pill('📦 Vendedor não entregou','am')+' ':'')+`<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi</button>`,
    `<button class="tlMini" data-tl="ficha" data-id="${esc(c.plate)}">🔎 Ver</button> <button class="tlMini" data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="seminovo">🚚 Saída</button>`],(c.rastreador==='Sim'||c.rastreador===true)?'rast':'');}));}
  function tMalotes(l){return tabela(['Placa','Modelo','Cliente','Vendedor','O que vem',''],
   l.map(c=>tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(c.client||'—'),`<b>${esc(primeiro(c.seller)||'—')}</b>`,'Manual + chave reserva + laudo',`<button class="tlMini pri" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`])));}
@@ -147,11 +147,26 @@
    if(form&&form.id===x.id)return `<tr class="edit"><td colspan="10">${htmlPastinhas([x])}</td></tr>`;
    let st,bt;
    if(x.confirmada_em){st=pill('✅ '+esc(vend)+' confirmou','vd');bt='';}
-   else if(x.entregue_em){st=pill('📤 Entregue · aguardando '+esc(vend)+' confirmar','az');bt=`<button class="tlMini" data-tl="desfazer-pastinha" data-id="${esc(x.id)}">↩ Desfazer</button>`;}
+   else if(x.entregue_em){st=pill('📤 '+esc(vend)+' avisado · aguardando confirmar','az');bt=`<button class="tlMini" data-tl="marcar" data-id="${esc(x.id)}">✏️ Corrigir</button>`;}
    else if(mar){st=pill('📁 Com você · entregar','am');bt=`<button class="tlMini pri" data-tl="entregar-pastinha" data-id="${esc(x.id)}">📤 Entreguei a ${esc(vend)}</button> <button class="tlMini" data-tl="marcar" data-id="${esc(x.id)}">✏️</button>`;}
    else{st=pill('Ainda não marcada','cz');bt=`<button class="tlMini pri" data-tl="marcar" data-id="${esc(x.id)}">📁 Marcar o que veio</button>`;}
    return tr([`<b>${esc(x.modelo)}</b>`,`<b>${esc(x.chassi)}</b>`,esc(x.cliente||'—'),esc(vend),mar?ck(x.manual):'',mar?ck(x.nota):'',mar?ck(x.chave):'',
     x.foto?`<button class="tlMini" data-tl="ver-foto" data-path="${esc(x.foto)}">📷</button>`:'',st+(x.obs?`<br><small>${esc(x.obs)}</small>`:''),bt]);}));}
+ /* 📖 Como usar (21/12, gerente: "manual simples para a Tailane… em Libras") — frases curtas + ícones; o VLibras (tradutor oficial
+    do governo, vlibras.gov.br) mostra o bonequinho que traduz para Libras o texto que ela tocar. */
+ const PASSOS=[
+  ['👀','Todo o estoque aqui','Agora você vê todo o estoque nesta tela: 0 km e seminovos. Não precisa planilha.'],
+  ['🚗','Carro chegou','Allan e Alex marcam o carro como RECEBIDO. O carro aparece aqui sozinho.'],
+  ['📄','Nota do seminovo (troca)','A nota fiscal aparece aqui. Toque em 📄 Nota → Imprimir → entregue ao Alex. Não precisa procurar no Dealernet.'],
+  ['🗂','Malote','Recebeu o malote do vendedor? Toque em ✅ Recebi. Enviou o malote? Toque em 📤 Enviei o malote.'],
+  ['📁','Pastinha do 0 km','Chegou a pastinha (manual, nota, chave reserva)? Toque em 📁 Marcar o que veio → marque o que veio → tire a FOTO → Salvar. O vendedor recebe o aviso com a foto.'],
+  ['📸','Estoque no grupo','Para mandar o estoque no grupo: toque em 📸 Foto do estoque → Copiar → cole no grupo do WhatsApp.']];
+ function htmlManual(){return `<section class="tlManual"><div class="tlManT"><h2>📖 Como usar</h2><button data-tl="manual">✕ Fechar</button></div>
+   <div class="tlManG">${PASSOS.map(([i,t,d],k)=>`<div class="tlPasso"><div class="tlPN">${k+1}</div><div><b>${i} ${t}</b><p>${d}</p></div></div>`).join('')}</div>
+   <p class="tlLibras">🤟 <b>Libras:</b> toque no botão azul de Libras (no canto da tela) e depois toque no texto. O bonequinho mostra em Libras.</p></section>`;}
+ let vlib=false;function ligarLibras(){if(vlib||!ativo())return;vlib=true;try{
+  const w=document.createElement('div');w.setAttribute('vw','');w.className='enabled';w.innerHTML='<div vw-access-button class="active"></div><div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div>';document.body.appendChild(w);
+  const sc=document.createElement('script');sc.src='https://vlibras.gov.br/app/vlibras-plugin.js';sc.onload=()=>{try{new window.VLibras.Widget('https://vlibras.gov.br/app');}catch{}};document.body.appendChild(sc);}catch{}}
  function bloco(id,icone,titulo,n,corpo,extra=''){
   if(secao!=='tudo'&&secao!==id)return '';
   return `<section class="tlBloco" id="tl-${id}"><div class="tlBlocoT"><h2>${icone} ${titulo} <span class="tlN">${n}</span></h2>${extra}</div>${n?(largo()?corpo:`<div class="tlGrade">${corpo}</div>`):`<p class="tlVazio">Nada aqui agora ✓</p>`}</section>`;
@@ -174,7 +189,8 @@
   box.innerHTML=`${previa()?`<div class="tlPrevia">👁 <b>Prévia da tela da Tailane</b> — só você está vendo. Ela ainda não tem login. <button data-tl="sair-previa">✕ Sair da prévia</button></div>`:''}
    ${aviso?`<div class="tlAviso ${aviso.tipo}"><span>${esc(aviso.txt)}</span><button data-tl="fecha-aviso">OK, entendi</button></div>`:''}
    <div class="tlTopo"><div><h1>Olá, Tailane 👋</h1><p>${DS[dt.getUTCDay()]}, ${String(dt.getUTCDate()).padStart(2,'0')}/${String(dt.getUTCMonth()+1).padStart(2,'0')} · Estoque, pedidos ao galpão e recebimento</p></div>
-    <div class="tlAcoes"><button class="tlBig az" data-tl="pedir">📦 Pedir carro ao galpão</button><button class="tlBig vd" data-tl="receber">📥 Receber carro</button><button class="tlBig cz" data-tl="saida-geral">🚚 Saída / transferência</button><button class="tlBig rx" data-tl="foto-estoque">📸 Foto do estoque para o grupo</button></div></div>
+    <div class="tlAcoes"><button class="tlBig az" data-tl="pedir">📦 Pedir carro ao galpão</button><button class="tlBig vd" data-tl="receber">📥 Receber carro</button><button class="tlBig cz" data-tl="saida-geral">🚚 Saída / transferência</button><button class="tlBig rx" data-tl="foto-estoque">📸 Foto do estoque para o grupo</button><button class="tlBig lj" data-tl="manual">📖 Como usar</button></div></div>
+   ${manual?htmlManual():''}
    <div class="tlTiles">
     ${tile('tudo','📋','','Ver tudo','')}
     ${tile('caminho','📦',D.caminho.length,'A caminho do galpão',velho?`🚨 ${velho} com 7+ dias`:'',velho?'ruim':'')}
@@ -202,6 +218,7 @@
   if(a==='limpa'){busca='';desenhar();return;}
   if(a==='fecha-aviso'){aviso=null;desenhar();return;}
   if(a==='sair-previa'){sessionStorage.removeItem('azz-ver-tailane');history.replaceState(null,'',location.pathname+location.search.replace(/[?&]ver=tailane\b/,'').replace(/^&/,'?'));go('inicio');return;}
+  if(a==='manual'){manual=!manual;if(!manual)try{localStorage.setItem('azz-tailane-manual-visto','1');}catch{}desenhar();if(manual)window.scrollTo({top:0,behavior:'smooth'});return;}
   if(a==='foto-estoque')return window.AzzEstoqueFoto?.abrir();
   if(a==='pedir')return go('pedidos');
   if(a==='receber')return go('receber');
@@ -219,11 +236,14 @@
    b.disabled=true;b.textContent='Salvando…';try{let path=null;if(form.arquivo)path=await enviarFoto(form.id,form.arquivo);
     await rpc('azz_pastinha_salvar',{p_veiculo:form.id,p_manual:!!form.manual,p_nota:!!form.nota,p_chave:!!form.chave,p_obs:form.obs||null,p_foto:path});
     const falta=[!form.manual&&'manual',!form.nota&&'nota',!form.chave&&'chave reserva'].filter(Boolean);form=null;await carregarPastinhas(true);
-    avisar(falta.length?'✅ Pastinha salva. Atenção: falta '+falta.join(', ')+'.':'✅ Pastinha salva com manual, nota e chave reserva. Agora entregue ao vendedor e toque em "📤 Entreguei".');}
+    const vx=primeiro(x?.vendedor)||'O vendedor';avisar((falta.length?'✅ Pastinha salva. Atenção: falta '+falta.join(', ')+'. ':'✅ Pastinha salva. ')+vx+' já recebeu o aviso com a foto.');}
    catch(e){b.disabled=false;b.textContent='💾 Salvar';avisar('Não salvou: '+e.message,'erro');}return;}
   if(a==='entregar-pastinha'||a==='desfazer-pastinha'){const x=PAST.find(p=>p.id===id),v=primeiro(x?.vendedor)||'o vendedor',des=a==='desfazer-pastinha';
    if(!confirm(des?'Desfazer a entrega da pastinha para '+v+'?':'Confirmar que você ENTREGOU a pastinha (manual, nota e chave reserva) do carro de '+(x?.cliente||'')+' para '+v+'?'))return;
    b.disabled=true;try{await rpc('azz_pastinha_entregar',{p_veiculo:id,p_desfazer:des});await carregarPastinhas(true);avisar(des?'Entrega desfeita.':'📤 Entrega registrada. Agora '+v+' confirma na tela dele que recebeu.');}catch(e){b.disabled=false;avisar('Não deu certo: '+e.message,'erro');}return;}
+  if(a==='malote-enviar'||a==='malote-desfazer'){const c=(db.cars||[]).find(x=>x.remoteId===id),des=a==='malote-desfazer';
+   if(!confirm(des?'Desfazer o envio do malote do '+(c?.plate||'carro')+'?':'Confirmar que você ENVIOU o malote do '+(c?.plate||'carro')+'?'))return;
+   b.disabled=true;try{const r=await rpc('azz_vu_malote_enviar',{p_id:id,p_desfazer:des});if(c){c.malote=r?.malote;if(!des)c.malote_enviado_em=new Date().toISOString();}avisar(des?'Envio desfeito.':'📤 Envio do malote do '+(c?.plate||'carro')+' registrado.');}catch(e){b.disabled=false;avisar('Não deu certo: '+e.message,'erro');}return;}
   if(a==='malote'){const c=(db.cars||[]).find(x=>x.remoteId===id);if(!confirm('Confirmar que você RECEBEU o malote do '+(c?.plate||'carro')+' (manual, chave reserva e laudo)?'))return;
    b.disabled=true;try{await rpc('azz_vu_malote_marcar',{p_id:id});if(c)c.malote='entregue';avisar('✅ Malote do '+(c?.plate||'carro')+' marcado como recebido.');}catch(e){b.disabled=false;avisar('Não deu certo: '+e.message,'erro');}return;}
  });
@@ -241,7 +261,12 @@
  .tlGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.tlCar{background:#fff;border:2px solid #e2e8f0;border-left:8px solid #16a34a;border-radius:12px;padding:10px 12px}.tlCar.amar{border-left-color:#f59e0b}.tlCar.ruim{border-left-color:#dc2626;background:#fff7f7}
  .tlCarT{font-size:18px;font-weight:900;margin-bottom:4px}.tlCarT small{font-weight:700;color:#475569;font-size:15px}.tlCarL{margin:3px 0;line-height:1.35}.tlCarB{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tlCarB button{min-height:44px;border:2px solid #0b1b2e;background:#fff;border-radius:10px;padding:0 12px;font-weight:800;font-size:15px;cursor:pointer}
  .tlMini{border:1px solid #94a3b8;background:#fff;border-radius:8px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:14px}.tlOk{color:#15803d;font-weight:800}.tlAm{color:#b45309;font-weight:800}.tlRuim{color:#b91c1c;font-weight:800}.tlMut{color:#64748b}.tlTag{background:#e2e8f0;border-radius:8px;padding:1px 8px;font-weight:700}
- .tlDias{display:inline-block;border-radius:8px;padding:1px 8px;font-weight:800;font-size:14px}.tlDias.g{background:#dcfce7;color:#14532d}.tlDias.a{background:#fef3c7;color:#92400e}.tlDias.v{background:#fee2e2;color:#991b1b}.tlVazio{color:#15803d;font-weight:700;margin:4px 0}
+ .tlDias{display:inline-block;border-radius:8px;padding:1px 8px;font-weight:800;font-size:14px}.tlDias.g{background:#dcfce7;color:#14532d}.tlDias.a{background:#fef3c7;color:#92400e}.tlDias.v{background:#fee2e2;color:#991b1b}.tlVazio{color:#15803d;font-weight:700;margin:4px 0}.tlBig.lj{background:#ea580c}
+ .tlManual{background:#fff7ed;border:3px solid #ea580c;border-radius:16px;padding:14px;margin-bottom:14px}.tlManT{display:flex;align-items:center;justify-content:space-between}.tlManT h2{margin:0 0 8px;font-size:24px}
+ #tailApp .tlManT button{border:0;background:#0b1b2e!important;color:#fff!important;border-radius:10px;padding:10px 16px;font-weight:800;font-size:16px;cursor:pointer;width:auto!important}
+ .tlManG{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}.tlPasso{display:flex;gap:12px;background:#fff;border-radius:12px;padding:12px;border:1px solid #fed7aa}
+ .tlPN{flex:0 0 40px;height:40px;border-radius:50%;background:#ea580c;color:#fff;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center}.tlPasso b{font-size:18px}.tlPasso p{margin:4px 0 0;font-size:17px;line-height:1.4}
+ .tlLibras{margin:10px 0 0;font-size:17px;background:#dbeafe;border-radius:10px;padding:10px}
  .tlTabW{overflow-x:auto;background:#fff;border:1px solid #cbd5e1;border-radius:10px}.tlTab{width:100%;border-collapse:collapse;font-size:15px}
  .tlTab th{position:sticky;top:0;background:#e2e8f0;color:#0b1b2e;text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:.02em;padding:8px 10px;border-bottom:2px solid #94a3b8;white-space:nowrap}
  .tlTab td{padding:7px 10px;border-bottom:1px solid #e2e8f0;vertical-align:middle}.tlTab tbody tr:nth-child(even){background:#f8fafc}.tlTab tbody tr:hover{background:#eef6ff}
@@ -250,7 +275,7 @@
  #tailApp .tlMini.pri{background:#2563eb!important;color:#fff!important;border-color:#2563eb}.tlCar.azul{border-left-color:#0e7490}.tlCar.edit{border:3px solid #2563eb;grid-column:1/-1}.tlAz{color:#0e7490;font-weight:800}.tlFoto{display:block;max-width:100%;max-height:180px;border-radius:10px;margin:6px 0;cursor:pointer;object-fit:cover}.tlTog{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.tlObs{width:100%;min-height:44px;border:2px solid #94a3b8;border-radius:10px;padding:0 10px;font-size:16px;box-sizing:border-box}
  #tailApp .tlTog button{min-height:54px;padding:0 16px;border:2px solid #94a3b8!important;border-radius:12px;font-size:17px;font-weight:800;background:#fff!important;color:#0b1b2e!important;width:auto!important;cursor:pointer}#tailApp .tlTog button.on{background:#dcfce7!important;border-color:#16a34a!important}#tailApp .tlCarB button.tlPri{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
  #tailApp .tlCarB button,#tailApp .tlMini,#tailApp .tlBusca button{color:#0b1b2e!important;background:#fff!important;width:auto!important}#tailApp .tlBusca button{background:#e2e8f0!important}#tailApp .tlTile{color:#0b1b2e!important;width:auto!important}#tailApp .tlAviso button{color:#fff!important;background:#0b1b2e!important;width:auto!important}#tailApp .tlPrevia button{color:#fff!important;background:transparent!important;width:auto!important}`;
- function vigiar(){const box=document.getElementById('tailApp');if(box&&!box.dataset.ok){desenhar();carregarVendas();carregarPastinhas(true);}}
+ function vigiar(){const box=document.getElementById('tailApp');if(box&&!box.dataset.ok){desenhar();carregarVendas();carregarPastinhas(true);ligarLibras();}}
  function iniciar(){
   if(/[?&]ver=tailane\b/.test(location.search))sessionStorage.setItem('azz-ver-tailane','1');
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
