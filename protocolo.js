@@ -8,9 +8,10 @@
 'use strict';
 (()=>{
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','Processo de venda assinado pelo cliente']]},
+const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','Processo de venda assinado pelo cliente']]},
   usado:{ic:'🔁',nome:'Usado da troca',itens:[['crlv','CRLV'],['cnh','CNH'],['declaracao','Declaração de residência']]},
   gnv:{ic:'⛽',nome:'GNV',itens:[['ci_csv','CI / CSV'],['selo','Selo GNV']]}};
+ PROC.completo={ic:'📮',nome:'Processo completo (grampeado)',itens:[...PROC.venda.itens,...PROC.usado.itens,...PROC.gnv.itens]};   // 21/12: 1 envio só por venda
  const nomeItem=(p,k)=>(PROC[p]?.itens.find(i=>i[0]===k)||[k,k])[1];
  const nProt=id=>'Nº '+String(id).padStart(4,'0');
  const dh=iso=>{if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
@@ -27,38 +28,38 @@
  }
  let L=[],CAD=[],aba='enviar',busca='',form=null,ov=null,carregando=false,aviso=null;
  const enviado=(v,p)=>(v.envios||[]).find(e=>e.processo===p);
- const precisa=(v,p)=>p==='venda'||(p==='usado'&&!v.sem_usado)||(p==='gnv'&&v.gnv);
- const completo=v=>['venda','usado','gnv'].every(p=>!precisa(v,p)||enviado(v,p));
+ const envioCompleto=v=>(v.envios||[]).find(e=>e.processo==='completo');
+ const completo=v=>!!envioCompleto(v);
  const pendentes=()=>L.filter(v=>!completo(v));
  const atrasada=v=>!completo(v)&&uteis(v.data_venda)>=2;
  const casa=(...xs)=>!busca||xs.some(x=>String(x||'').toUpperCase().includes(busca.toUpperCase()));
  async function carregar(){carregando=true;pintar();try{L=await rpc('azz_protocolo_lista',{p_desde:'2026-12'})||[];if(aba==='caderno')CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(e){aviso={t:e.message,erro:true};}carregando=false;pintar();window.dispatchEvent(new CustomEvent('azz-protocolo',{detail:resumo()}));}
  function resumo(){const p=pendentes();return {pendentes:p.length,atrasadas:p.filter(atrasada).length};}
- function celula(v,p){
-  const e=enviado(v,p);
-  if(e)return `<button class="ptOk" data-pt="comprovante" data-prot="${e.id}" title="Reimprimir comprovante">✅ ${nProt(e.id)}<small>${dm(e.enviado_em)}</small></button>`;
-  if(p==='usado'&&v.sem_usado)return `<span class="ptNa">— sem usado${v.sem_usado_auto?' (automático)':''}</span><button class="ptLink" data-pt="tem-usado" data-v="${v.id}">tem usado?</button>`;
-  if(p==='gnv'&&!v.gnv)return `<span class="ptNa">— sem GNV</span><button class="ptLink" data-pt="tem-gnv" data-v="${v.id}">➕ tem GNV</button>`;
-  return `<button class="ptEnv ${atrasada(v)?'atr':''}" data-pt="abrir-envio" data-v="${v.id}" data-p="${p}">📤 Enviar</button>`+
-   (p==='usado'?`<button class="ptLink" data-pt="sem-usado" data-v="${v.id}">à vista / sem usado</button>`:'')+(p==='gnv'?`<button class="ptLink" data-pt="sem-gnv" data-v="${v.id}">não tem GNV</button>`:'');
- }
+ // 21/12 gerente: "essas 3 informações podem ser juntas… 1 botão de enviar… vai tudo em 1 processo só grampeado"
+ const itensReq=v=>['processo_venda',...(v.sem_usado?[]:['crlv','cnh','declaracao']),...(v.gnv?['ci_csv','selo']:[])];
  function htmlForm(){
-  const v=L.find(x=>x.id===form.v),P=PROC[form.p];if(!v)return'';
-  const ok=P.itens.every(([k])=>form.itens.has(k));
-  return `<div class="ptForm"><h3>${P.ic} Enviar ${P.nome} · venda ${esc(v.numero)} · ${esc(tit(v.cliente))}</h3>
-   <p>Destino: <b>Escritório Barra</b>${p_usado(v)}. Toque em cada documento que está indo no envelope:</p>
-   <div class="ptItens">${P.itens.map(([k,t])=>`<button data-pt="item" data-k="${k}" class="${form.itens.has(k)?'on':''}">${form.itens.has(k)?'✅':'⬜'} ${esc(t)}</button>`).join('')}</div>
+  const v=L.find(x=>x.id===form.v);if(!v)return'';
+  const req=itensReq(v),ok=req.every(k=>form.itens.has(k));
+  const bt=(k,t)=>`<button data-pt="item" data-k="${k}" class="${form.itens.has(k)?'on':''}">${form.itens.has(k)?'✅':'⬜'} ${esc(t)}</button>`;
+  return `<div class="ptForm"><h3>📮 Enviar processo · venda ${esc(v.numero)} · ${esc(tit(v.cliente))}</h3>
+   <p>Destino: <b>Escritório Barra</b>. Confira o processo grampeado e toque em cada documento que está indo:</p>
+   <div class="ptGrupo"><b>📄 Processo de venda</b><div class="ptItens">${bt('processo_venda','Processo de venda assinado pelo cliente')}</div></div>
+   <div class="ptGrupo"><b>🔁 Carro na troca</b>${v.vu_placa&&!v.sem_usado?` <span class="ptNa">placa ${esc(v.vu_placa)}</span>`:''}
+    <div class="ptItens">${v.sem_usado?`<span class="ptIsento">💵 Venda à vista / sem usado na troca — CRLV, CNH e declaração não são necessários</span><button class="ptLink" data-pt="tem-usado" data-v="${v.id}">tem usado na troca?</button>`
+     :bt('crlv','CRLV')+bt('cnh','CNH')+bt('declaracao','Declaração de residência')+`<button class="ptAvista" data-pt="sem-usado" data-v="${v.id}">💵 Venda à vista / sem usado</button>`}</div></div>
+   <div class="ptGrupo"><b>⛽ GNV</b><div class="ptItens">${v.gnv?bt('ci_csv','CI / CSV')+bt('selo','Selo GNV')+`<button class="ptLink" data-pt="sem-gnv" data-v="${v.id}">não tem GNV</button>`
+     :`<span class="ptNa">Sem GNV</span><button class="ptLink" data-pt="tem-gnv" data-v="${v.id}">➕ tem GNV</button>`}</div></div>
    <input class="ptObs" data-campo="obs" placeholder="Observação (opcional)" value="${esc(form.obs||'')}">
-   ${ok?'':`<p class="ptFalta">Para enviar, marque todos: ${P.itens.filter(([k])=>!form.itens.has(k)).map(i=>esc(i[1])).join(', ')}.</p>`}
+   ${ok?'':`<p class="ptFalta">Para enviar, marque: ${req.filter(k=>!form.itens.has(k)).map(k=>esc(nomeItem('completo',k))).join(', ')}.</p>`}
    <div class="ptBts"><button class="ptPri" data-pt="confirmar" ${ok?'':'disabled'}>📮 Confirmar envio e imprimir comprovante</button><button data-pt="cancelar-form">Cancelar</button></div></div>`;
  }
- const p_usado=v=>form?.p==='usado'&&v.vu_placa?` · usado placa <b>${esc(v.vu_placa)}</b>`:'';
  function tabelaEnviar(lista){
-  if(!lista.length)return `<p class="ptVazio">${busca.trim()?'Nada encontrado com essa busca.':'Nada pendente ✓ — todos os documentos foram enviados.'}</p>`;
-  return `<div class="ptTabW"><table class="ptTab"><thead><tr><th>Nº</th><th>Cliente</th><th>Vendedor</th><th>Pedido</th><th>Venda</th><th>📄 Processo de venda</th><th>🔁 Usado (CRLV · CNH · Decl.)</th><th>⛽ GNV (CI/CSV · Selo)</th></tr></thead><tbody>${
-   lista.map(v=>`<tr class="${completo(v)?'ok':atrasada(v)?'atr':''}"><td><b>${esc(v.numero)}</b></td><td><b>${esc(tit(v.cliente))}</b><br><small>${esc(tit(v.modelo||''))}</small></td><td>${esc(tit(v.vendedor||''))}</td><td>${esc(v.pedido||'')}</td>
+  if(!lista.length)return `<p class="ptVazio">${busca.trim()?'Nada encontrado com essa busca.':'Nada pendente ✓ — todos os processos foram enviados.'}</p>`;
+  return `<div class="ptTabW"><table class="ptTab"><thead><tr><th>Nº</th><th>Cliente</th><th>Vendedor</th><th>Pedido</th><th>Venda</th><th>Carro na troca</th><th>GNV</th><th>Processo para o escritório</th></tr></thead><tbody>${
+   lista.map(v=>{const e=envioCompleto(v);return `<tr class="${completo(v)?'ok':atrasada(v)?'atr':''}"><td><b>${esc(v.numero)}</b></td><td><b>${esc(tit(v.cliente))}</b><br><small>${esc(tit(v.modelo||''))}</small></td><td>${esc(tit(v.vendedor||''))}</td><td>${esc(v.pedido||'')}</td>
     <td>${esc(dm(v.data_venda))}${atrasada(v)?'<br><span class="ptAtr">🚨 '+uteis(v.data_venda)+' dias úteis</span>':''}</td>
-    <td>${celula(v,'venda')}</td><td>${celula(v,'usado')}</td><td>${celula(v,'gnv')}</td></tr>`).join('')}</tbody></table></div>`;
+    <td>${v.sem_usado?'<span class="ptNa">💵 à vista / sem usado</span>':`🔁 ${esc(v.vu_placa||'com troca')}`}</td><td>${v.gnv?'⛽ Sim':'<span class="ptNa">—</span>'}</td>
+    <td>${e?`<button class="ptOk" data-pt="comprovante" data-prot="${e.id}" title="Reimprimir comprovante">✅ Enviado ${nProt(e.id)}<small>${dh(e.enviado_em)}</small></button>`:`<button class="ptEnv ${atrasada(v)?'atr':''}" data-pt="abrir-envio" data-v="${v.id}">📤 Enviar processo</button>`}</td></tr>`;}).join('')}</tbody></table></div>`;
  }
  function tabelaCaderno(){
   const l=CAD.filter(c=>casa(c.cliente,c.pedido,c.vendedor,c.vu_placa,String(c.id)));
@@ -109,12 +110,12 @@
   if(a==='fechar'){ov.remove();ov=null;form=null;return;}
   if(a==='fecha-aviso'){aviso=null;pintar();return;}
   if(a==='aba'){aba=b.dataset.a;form=null;if(aba==='caderno'){carregando=true;pintar();try{CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(err){aviso={t:err.message,erro:true};}carregando=false;}pintar();return;}
-  if(a==='abrir-envio'){form={v:b.dataset.v,p:b.dataset.p,itens:new Set(),obs:''};pintar();ov.querySelector('.ptForm')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  if(a==='abrir-envio'){form={v:b.dataset.v,p:'completo',itens:new Set(),obs:''};pintar();ov.querySelector('.ptForm')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
   if(a==='item'&&form){const k=b.dataset.k;form.itens.has(k)?form.itens.delete(k):form.itens.add(k);pintar();return;}
   if(a==='cancelar-form'){form=null;pintar();return;}
   if(a==='confirmar'&&form){const P=PROC[form.p],vv=L.find(x=>x.id===form.v);
-   if(!confirm(`Confirmar o ENVIO ao Escritório Barra?\n\n${P.nome} · ${vv?.cliente||''}\n${[...form.itens].map(k=>'☑ '+nomeItem(form.p,k)).join('\n')}`))return;
-   b.disabled=true;try{const r=await rpc('azz_protocolo_enviar',{p_venda:form.v,p_processo:form.p,p_itens:[...form.itens],p_obs:form.obs||null});form=null;await carregar();
+   if(!confirm(`Confirmar o ENVIO do processo ao Escritório Barra?\n\n${vv?.cliente||''}${vv?.sem_usado?' · venda à vista / sem usado':''}\n${[...form.itens].filter(k=>itensReq(vv).includes(k)).map(k=>'☑ '+nomeItem('completo',k)).join('\n')}`))return;
+   b.disabled=true;try{const req=itensReq(vv);const r=await rpc('azz_protocolo_enviar',{p_venda:form.v,p_processo:'completo',p_itens:[...form.itens].filter(k=>req.includes(k)),p_obs:form.obs||null});form=null;await carregar();
     aviso={t:`📮 Envio registrado: protocolo ${nProt(r.protocolo)}. Imprima o comprovante e peça para o escritório assinar.`};pintar();comprovante(r.protocolo);}
    catch(err){b.disabled=false;aviso={t:'Não registrou: '+err.message,erro:true};pintar();}return;}
   if(a==='comprovante'){comprovante(b.dataset.prot);return;}
@@ -122,8 +123,8 @@
    try{await rpc('azz_protocolo_cancelar',{p_id:+b.dataset.prot,p_motivo:m});CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];await carregar();aviso={t:'Protocolo cancelado. Agora pode enviar de novo.'};pintar();}catch(err){aviso={t:err.message,erro:true};pintar();}return;}
   if(v&&['sem-usado','tem-usado','tem-gnv','sem-gnv'].includes(a)){
    const sem=a==='sem-usado'?true:a==='tem-usado'?false:v.sem_usado,gnv=a==='tem-gnv'?true:a==='sem-gnv'?false:v.gnv;
-   if(a==='sem-usado'&&!confirm('Marcar a venda de '+v.cliente+' como À VISTA / SEM USADO NA TROCA?\nAssim CRLV, CNH e declaração não são pedidos.'))return;
-   try{await rpc('azz_protocolo_config',{p_venda:v.id,p_sem_usado:sem,p_gnv:gnv});await carregar();}catch(err){aviso={t:err.message,erro:true};pintar();}return;}
+   if(a==='sem-usado'&&!confirm('Venda de '+v.cliente+' é À VISTA / SEM USADO NA TROCA?\nAssim CRLV, CNH e declaração ficam dispensados.'))return;
+   try{await rpc('azz_protocolo_config',{p_venda:v.id,p_sem_usado:sem,p_gnv:gnv});await carregar();if(form)ov.querySelector('.ptForm')?.scrollIntoView({block:'center'});}catch(err){aviso={t:err.message,erro:true};pintar();}return;}
  }
  const CSS=`#azzPt{position:fixed;inset:0;z-index:99990;background:rgba(10,20,35,.55);display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:14px}
  #azzPt .ptBox{background:#fff;border-radius:16px;width:min(1280px,100%);padding:14px 16px 20px;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#0b1b2e}
@@ -132,7 +133,7 @@
  #azzPt .ptAbas{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}#azzPt .ptAbas button{border:2px solid #cbd5e1;background:#fff;border-radius:12px;padding:10px 14px;font-weight:800}
  #azzPt .ptAbas button.on{background:#0b1b2e;color:#fff;border-color:#0b1b2e}#azzPt .ptBusca{margin-left:auto;min-width:240px;min-height:44px;border:2px solid #94a3b8;border-radius:12px;padding:0 12px;font-size:16px}
  #azzPt .ptTabW{overflow-x:auto;border:1px solid #cbd5e1;border-radius:10px}#azzPt .ptTab{width:100%;border-collapse:collapse}#azzPt .ptTab th{background:#e2e8f0;text-align:left;font-size:13px;padding:8px 10px;white-space:nowrap}
- #azzPt .ptTab td{padding:8px 10px;border-top:1px solid #e2e8f0;vertical-align:middle}#azzPt .ptTab tr.atr td{background:#fef2f2}#azzPt .ptTab tr.ok td{background:#f0fdf4}#azzPt .ptDica{margin:0 0 10px;color:#475569;font-size:14px}#azzPt .ptTab tr.canc td{opacity:.55;text-decoration:line-through}#azzPt .ptTab tr.canc td:last-child{text-decoration:none}
+ #azzPt .ptTab td{padding:8px 10px;border-top:1px solid #e2e8f0;vertical-align:middle}#azzPt .ptTab tr.atr td{background:#fef2f2}#azzPt .ptTab tr.ok td{background:#f0fdf4}#azzPt .ptDica{margin:0 0 10px;color:#475569;font-size:14px}#azzPt .ptGrupo{background:#fff;border:1px solid #bfdbfe;border-radius:12px;padding:8px 10px;margin:8px 0}#azzPt .ptGrupo>b{font-size:16px}#azzPt .ptIsento{font-weight:800;color:#166534;background:#dcfce7;border-radius:10px;padding:10px 12px}#azzPt .ptTab tr.canc td{opacity:.55;text-decoration:line-through}#azzPt .ptTab tr.canc td:last-child{text-decoration:none}
  #azzPt .ptEnv{border:0;background:#2563eb;color:#fff;border-radius:10px;padding:8px 14px;font-weight:800}#azzPt .ptEnv.atr{background:#dc2626}
  #azzPt .ptOk{border:0;background:#dcfce7;color:#14532d;border-radius:10px;padding:6px 10px;font-weight:800;display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1.15}#azzPt .ptOk small{font-weight:600}
  #azzPt .ptNa{color:#64748b;font-weight:700;margin-right:6px}#azzPt .ptLink{border:0;background:none;color:#2563eb;text-decoration:underline;font-size:13px;padding:2px 4px;display:block}
@@ -150,7 +151,8 @@
  #azzPt .ptOk{background:#dcfce7!important;color:#14532d!important}#azzPt .ptLink{background:none!important;color:#2563eb!important}
  #azzPt .ptMini{background:#fff!important}#azzPt .ptItens button{background:#fff!important;color:#0b1b2e!important}#azzPt .ptItens button.on{background:#dcfce7!important}
  #azzPt .ptBts button{background:#fff!important;color:#0b1b2e!important}#azzPt .ptBts .ptPri{background:#16a34a!important;color:#fff!important}
- #azzPt .ptAviso button{background:#0b1b2e!important;color:#fff!important}`;
+ #azzPt .ptAviso button{background:#0b1b2e!important;color:#fff!important}
+ #azzPt .ptAvista{min-height:54px;padding:0 16px;border:2px dashed #16a34a!important;border-radius:12px;background:#f0fdf4!important;color:#166534!important;font-weight:800;font-size:16px}`;
  function abrir(){
   if(!document.getElementById('azzPtCss')){const st=document.createElement('style');st.id='azzPtCss';st.textContent=CSS;document.head.appendChild(st);}
   ov?.remove();ov=document.createElement('div');ov.id='azzPt';

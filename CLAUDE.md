@@ -257,9 +257,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   auditoria `MALOTE_ENVIADO`).
 - **📮 Documentos enviados ao escritório (21/12, gerente: "caderno de protocolo… o escritório diz não ter recebido")** — `protocolo.js`
   (`AzzProtocolo.abrir()`): botão verde-escuro + número na tela da Tailane, **📮 Docs escritório** na tela principal ao lado do "+ Pedir carro" (gerente e Allan, selo amarelo/vermelho com pendentes) e no Vendas do gerente (some para quem não pode).
-  Por venda (competência ≥ 2026-12), **3 processos separados** para o Escritório Barra: 📄 **Processo de venda** (sempre) · 🔁 **Usado** = **CRLV + CNH +
+  **1 processo só por venda (21/12, gerente: "vai tudo em 1 processo só grampeado")** — botão único **📤 Enviar processo** (`processo='completo'`), que exige: 📄 **Processo de venda** (sempre) · 🔁 **Usado** = **CRLV + CNH +
   Declaração de residência** obrigatórios (não aparece se "à vista / sem usado na troca" — automático quando a venda não tem placa de troca, com
-  "tem usado?" para corrigir) · ⛽ **GNV** = **CI/CSV + Selo** obrigatórios (só se marcar "➕ tem GNV"). Sem marcar todos os itens o envio não libera.
+  "tem usado?" para corrigir) · ⛽ **GNV** = **CI/CSV + Selo** obrigatórios (só se marcar "➕ tem GNV"). Sem marcar todos os itens o envio não libera; **💵 Venda à vista / sem usado** dentro do envio dispensa CRLV/CNH/declaração.
   Cada envio = **protocolo numerado** (`azz_protocolos`: itens, obs, enviado_em/por) + **comprovante A4 com 2 vias** (escritório e loja, "Recebido por ___
   Data ___") que abre para imprimir. Abas ⏳ A enviar (🚨 vermelho com 2+ dias úteis da venda; **venda com tudo enviado sai da lista** e só volta procurando nome, chassi ou pedido — gerente 21/12) · 📒 **Caderno de protocolo** (reimprimir,
   ✕ cancelar com motivo para reenviar). RPCs `azz_protocolo_lista/config/enviar/cancelar/caderno` (gerente, Allan, secretaria). Flags por venda em `azz_protocolo_venda`.
