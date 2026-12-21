@@ -63,7 +63,8 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
     <td>${e?`<button class="ptOk" data-pt="comprovante" data-prot="${e.id}" title="Reimprimir comprovante">✅ Enviado ${nProt(e.id)}<small>${antigo(e.id)?'registro antigo · sem data':dh(e.enviado_em)}</small></button>`:`<button class="ptEnv ${atrasada(v)?'atr':''}" data-pt="abrir-envio" data-v="${v.id}">📤 Enviar processo</button>`}</td></tr>`;}).join('')}</tbody></table></div>`;
  }
  function tabelaCaderno(){
-  const l=CAD.filter(c=>casa(c.cliente,c.pedido,c.vendedor,c.vu_placa,String(c.id)));
+  // 21/12 gerente: numerados (Nº 0001…) em cima, mais novo primeiro; registros antigos embaixo
+  const l=CAD.filter(c=>casa(c.cliente,c.pedido,c.vendedor,c.vu_placa,String(c.id))).sort((x,y)=>(antigo(x.id)-antigo(y.id))||(y.id-x.id));
   if(!l.length)return `<p class="ptVazio">Nenhum protocolo ainda.</p>`;
   return `<div class="ptTabW"><table class="ptTab"><thead><tr><th>Protocolo</th><th>Enviado em</th><th>Documento</th><th>Itens</th><th>Venda / cliente</th><th>Vendedor</th><th>Quem enviou</th><th></th></tr></thead><tbody>${
    l.map(c=>`<tr class="${c.cancelado_em?'canc':''}"><td><b>${nProt(c.id)}</b></td><td>${antigo(c.id)?'registro antigo · sem data':esc(dh(c.enviado_em))}</td><td>${PROC[c.processo]?.ic||''} ${esc(PROC[c.processo]?.nome||c.processo)}</td>
