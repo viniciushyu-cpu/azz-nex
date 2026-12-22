@@ -79,11 +79,12 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   ov.querySelector('.ptCorpo').innerHTML=`
    ${aviso?`<div class="ptAviso ${aviso.erro?'erro':''}"><span>${esc(aviso.t)}</span><button data-pt="fecha-aviso">OK, entendi</button></div>`:''}
    <div class="ptAbas"><button data-pt="aba" data-a="enviar" class="${aba==='enviar'?'on':''}">⏳ A enviar <b>${pend.length}</b>${atr?` <span class="ptAtr">🚨 ${atr}</span>`:''}</button>
+    ${window.AzzTailaneHub?.abas?.(aba)||''}
     <button data-pt="aba" data-a="caderno" class="${aba==='caderno'?'on':''}">📒 Caderno de protocolo</button>
-    <input class="ptBusca" data-campo="busca" placeholder="🔎 procurar enviado: nome, chassi ou pedido" value="${esc(busca)}"></div>
+    <input class="ptBusca" data-campo="busca" placeholder="🔎 procurar: nome, chassi, placa ou pedido" value="${esc(busca)}"></div>
    ${aba==='enviar'?`<p class="ptDica">Aqui ficam só as vendas com documento <b>para enviar</b>. Quando tudo é enviado, a venda sai daqui e fica guardada — para ver de novo, procure pelo <b>nome, chassi ou pedido</b>. (${comp.length} já enviada${comp.length===1?'':'s'})</p>`:''}
    ${form?htmlForm():''}
-   ${carregando?'<p class="ptVazio">Carregando…</p>':aba==='caderno'?tabelaCaderno():tabelaEnviar(lista)}`;
+   ${(aba==='pastinha'||aba==='malote')?(window.AzzTailaneHub?.corpo?.(aba,busca)||''):carregando?'<p class="ptVazio">Carregando…</p>':aba==='caderno'?tabelaCaderno():tabelaEnviar(lista)}`;
  }
  function comprovante(id){
   if(antigo(id)){aviso={t:'Registro antigo: enviado ao escritório antes do protocolo existir — não tem comprovante.'};pintar();return;}
@@ -112,6 +113,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   const b=e.target.closest('#azzPt [data-pt]');if(!b)return;const a=b.dataset.pt,v=L.find(x=>x.id===b.dataset.v);
   if(a==='fechar'){ov.remove();ov=null;form=null;return;}
   if(a==='fecha-aviso'){aviso=null;pintar();return;}
+  if(a==='aba'&&(b.dataset.a==='pastinha'||b.dataset.a==='malote')){aba=b.dataset.a;form=null;pintar();window.AzzTailaneHub?.carregar?.();return;}   // 22/12 gerente: pastinha e malote dentro do 📮
   if(a==='aba'){aba=b.dataset.a;form=null;if(aba==='caderno'){carregando=true;pintar();try{CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(err){aviso={t:err.message,erro:true};}carregando=false;}pintar();return;}
   if(a==='abrir-envio'){form={v:b.dataset.v,p:'completo',itens:new Set(),obs:''};pintar();ov.querySelector('.ptForm')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
   if(a==='item'&&form){const k=b.dataset.k;form.itens.has(k)?form.itens.delete(k):form.itens.add(k);pintar();return;}
@@ -156,16 +158,16 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
  #azzPt .ptBts button{background:#fff!important;color:#0b1b2e!important}#azzPt .ptBts .ptPri{background:#16a34a!important;color:#fff!important}
  #azzPt .ptAviso button{background:#0b1b2e!important;color:#fff!important}
  #azzPt .ptAvista{min-height:54px;padding:0 16px;border:2px dashed #16a34a!important;border-radius:12px;background:#f0fdf4!important;color:#166534!important;font-weight:800;font-size:16px}`;
- function abrir(){
+ function abrir(qual){
   if(!document.getElementById('azzPtCss')){const st=document.createElement('style');st.id='azzPtCss';st.textContent=CSS;document.head.appendChild(st);}
   ov?.remove();ov=document.createElement('div');ov.id='azzPt';
-  ov.innerHTML=`<div class="ptBox"><div class="ptTop"><h2>📮 Documentos enviados ao escritório</h2><button class="ptX" data-pt="fechar">✕ Fechar</button></div><div class="ptCorpo"></div></div>`;
+  ov.innerHTML=`<div class="ptBox"><div class="ptTop"><h2>📮 Documentos ao escritório${window.AzzTailaneHub?.pode?.()?' · pastinha · malote':''}</h2><button class="ptX" data-pt="fechar">✕ Fechar</button></div><div class="ptCorpo"></div></div>`;
   document.body.appendChild(ov);ov.addEventListener('click',clique);
   ov.addEventListener('input',e=>{const c=e.target.dataset?.campo;if(c==='obs'&&form)form.obs=e.target.value;if(c==='busca'){busca=e.target.value;const pos=e.target.selectionStart;pintar();const i=ov.querySelector('.ptBusca');i.focus();try{i.setSelectionRange(pos,pos);}catch{}}});
-  aba='enviar';form=null;carregar();
+  aba=['pastinha','malote','caderno'].includes(qual)?qual:'enviar';form=null;carregar();if(aba==='pastinha'||aba==='malote')window.AzzTailaneHub?.carregar?.();
  }
  async function contar(){try{L=await rpc('azz_protocolo_lista',{p_desde:'2026-12'})||[];}catch{return null;}const r=resumo();window.dispatchEvent(new CustomEvent('azz-protocolo',{detail:r}));return r;}
- window.AzzProtocolo={abrir,contar};
+ window.AzzProtocolo={abrir,contar,pintar:()=>pintar(),badge:()=>{const b=document.querySelector('[data-prot-topo]');if(b&&ultimo)marcar(b,ultimo);}};
  /* botão no Vendas do gerente (ao lado do IPVA), com o número de pendentes */
  function botao(){if(typeof SB==='undefined')return;const ref=document.getElementById('btnIpva')||document.getElementById('btnCartao')||document.getElementById('btnTabelaPrecos');
   if(!ref||document.getElementById('btnProtocolo'))return;let papel='';try{papel=typeof ROLE!=='undefined'?ROLE:'';}catch{}
@@ -178,11 +180,12 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   if(!esq||!['gerente','allan'].includes(papel)||window.AzzTailane?.ativo?.())return;
   let b=esq.querySelector('[data-prot-topo]');
   if(!b){b=document.createElement('button');b.type='button';b.className='compactNew';b.dataset.protTopo='1';b.style.cssText='display:inline-flex;align-items:center;gap:8px;background:#0f766e;position:relative';
-   b.innerHTML='📮 Docs escritório<span data-prot-n style="display:none;position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:999px;color:#fff;font-size:12px;font-weight:900;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff"></span>';
+   b.innerHTML='📮 Documentos ao escritório<span data-prot-n style="display:none;position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:999px;color:#fff;font-size:12px;font-weight:900;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff"></span>';
    b.onclick=abrir;const ped=[...esq.children].find(x=>/pedir carro/i.test(x.textContent));ped?ped.after(b):esq.appendChild(b);}
   if(ultimo)marcar(b,ultimo);else if(!botaoPainel.pediu){botaoPainel.pediu=1;contar();}
  }
- function marcar(b,r){const n=b.querySelector('[data-prot-n]');if(!n)return;if(r.pendentes){n.style.display='inline-flex';n.textContent=r.pendentes;n.style.background=r.atrasadas?'#dc2626':'#f59e0b';}else n.style.display='none';}
+ function marcar(b,r){const n=b.querySelector('[data-prot-n]');if(!n)return;const x=window.AzzTailaneHub?.extra?.()||{n:0,atr:0},q=r.pendentes+x.n;   // 22/12: soma pastinhas e malotes em aberto
+  if(q){n.style.display='inline-flex';n.textContent=q;n.style.background=(r.atrasadas||x.atr)?'#dc2626':'#f59e0b';}else n.style.display='none';}
  window.addEventListener('azz-protocolo',e=>{ultimo=e.detail;const b=document.querySelector('[data-prot-topo]');if(b)marcar(b,ultimo);});
  if(typeof SB==='undefined'){new MutationObserver(()=>{if(!document.querySelector('[data-prot-topo]'))botaoPainel();}).observe(document.documentElement,{childList:true,subtree:true});
   setTimeout(()=>{if(['gerente','allan'].includes(document.getElementById('role')?.value||''))contar();},5000);

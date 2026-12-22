@@ -269,14 +269,18 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **Registro antigo (21/12, gerente)**: 14 vendas de dezembro já enviadas antes do protocolo existir foram marcadas como "enviado antes do sistema"
   (`azz_protocolos.id` 900000 + nº da venda, itens `registro_antigo`, sem data e sem comprovante). As 8 vendas com **carro da troca ainda não recebido**
   (nº 10, 13, 14, 16, 17, 18, 19, 22) ficaram na lista para enviar pelo jeito novo. Protocolos reais começam no Nº 0001.
-- **📦 Malotes e 📁 Pastinha 0 km na tela do gerente (22/12)** — `tailane-hub.js`: na barra da tela inicial (gerente e Allan), ao lado do **📮 Docs escritório**,
-  os botões **📦 Malotes** (vendedor não entregou · com a Tailane falta enviar · enviados 15 dias) e **📁 Pastinha 0 km** (vendedor ainda não pegou · vendido
-  sem pastinha marcada · pegou nos últimos 7 dias, com 📷), com número (amarelo; vermelho se atrasado). RPC `azz_tailane_resumo()` (gerente/Allan).
+- **📮 Documentos ao escritório = processo + pastinha + malote (22/12, gerente: "deixe o botão documentos ao escritório como principal… ao clicar
+  apareça pastinha, malote e processo… quero ter o acesso que a Tailane tem… está muito bagunçado")**: um botão só na barra (gerente e Allan),
+  **📮 Documentos ao escritório**, com número = processos a enviar + pastinhas + malotes em aberto (vermelho se atrasado). A janela (`protocolo.js`) tem as abas
+  **⏳ A enviar** (processos) · **📁 Pastinha 0 km** · **📦 Malote da troca** · **📒 Caderno**, e a **busca por nome, chassi, placa ou pedido** vale para todas.
+  As abas Pastinha/Malote vêm de `tailane-hub.js` (`AzzTailaneHub.abas/corpo`) com **as mesmas ações da Tailane**: 📁 Marcar o que veio (manual/nota/chave + foto
+  obrigatória → `azz_pastinha_salvar`, avisa o vendedor) · ✅ Recebi o malote (`azz_vu_malote_marcar`) · 📤 Enviei (`azz_vu_malote_enviar`) · ↩ Desfazer.
+  RPC `azz_tailane_resumo()` (gerente/Allan; devolve id e pedido). Os botões separados 📦 Malotes / 📁 Pastinha e o botão único "👩 Tailane" **não voltam**
+  (gerente não gostou dos dois).
   **Começa em 22/12 (gerente: "pode retirar os atrasados e começar de hoje")**: `azz_tailane_resumo` só conta carro recebido a partir de 22/12/2026
-  (variável `inicio`) — malotes e pastinhas antigos não aparecem nos botões nem no Minhas pendências (na tela da Tailane e dos vendedores continuam).
-  (O gerente testou um botão único "👩 Tailane" com tudo dentro e **não gostou** — não voltar com ele.)
+  (variável `inicio`) — malotes e pastinhas antigos não aparecem para o gerente (na tela da Tailane e dos vendedores continuam).
   **Minhas pendências** ganhou: pastinha que o vendedor não pegou (2+ dias), malote que o vendedor não entregou (3+ dias), malote recebido e não enviado (2+ dias)
-  → "Abrir 📦 Malotes / 📁 Pastinha 0 km".
+  → abre o 📮 já na aba Malote / Pastinha.
 - **Tailane não recebe usado (22/12, gerente: "pode tirar o recebimento do usado da Tailane")**: o Receber dela vai direto para o 🚗 0 km (sem 🔁 Usado e sem
   🛒 Simples compra), o quadro/bloco "Troca a receber" saiu da tela dela e `azz_vu_pode_receber()` não tem mais `secretaria`. Malote e NF do seminovo continuam com ela.
 - Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_saida_rapida`,

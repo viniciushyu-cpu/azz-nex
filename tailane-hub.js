@@ -1,121 +1,109 @@
-/* AZZ NEX · acompanhamento da Tailane na tela do gerente (22/12).
-   Gerente não gostou do botão único "👩 Tailane" → ficou como estava: 📮 Docs escritório + dois botões ao lado:
-   📦 Malotes e 📁 Pastinha 0 km (gerente e Allan). Cada um abre só a sua lista (RPC azz_tailane_resumo). */
+/* AZZ NEX · 📁 Pastinha e 📦 Malote DENTRO do 📮 Documentos ao escritório (22/12, gerente:
+   "deixe o botão documentos ao escritório como principal… ao clicar apareça pastinha, malote e processo… eu quero ter o acesso que a Tailane tem").
+   Este arquivo só fornece as abas 📁 Pastinha e 📦 Malote para a janela do protocolo.js (gerente e Allan), com as MESMAS ações da Tailane:
+   pastinha → marcar o que veio (manual, nota, chave) + foto obrigatória (azz_pastinha_salvar); malote → ✅ Recebi (azz_vu_malote_marcar) /
+   📤 Enviei (azz_vu_malote_enviar) / ↩ desfazer. A busca da janela (nome, chassi, placa, pedido) vale para as três abas.
+   Dados: azz_tailane_resumo() — conta só carro recebido a partir de 22/12 (gerente: "começar de hoje"). */
 'use strict';
 (()=>{
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const papel=()=>document.getElementById('role')?.value||'';
  const pode=()=>['gerente','allan'].includes(papel())&&!window.AzzTailane?.ativo?.();
  function sessao(){try{return JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null');}catch{return null;}}
- async function req(caminho,{method='GET',body=null}={}){const s=sessao();if(!s?.access_token)throw Error('Entre de novo no AZZ NEX.');
-  const r=await fetch(AZZ_CONFIG.url+caminho,{method,headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:body?JSON.stringify(body):null});
-  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch{}if(!r.ok)throw Error(j?.message||'Não deu certo.');return j;}
+ async function req(caminho,{method='GET',body=null,raw=null,tipo='application/json'}={}){const s=sessao();if(!s?.access_token)throw Error('Entre de novo no AZZ NEX.');
+  const r=await fetch(AZZ_CONFIG.url+caminho,{method,headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token,'Content-Type':tipo},body:raw||(body?JSON.stringify(body):null)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch{}if(!r.ok)throw Error(j?.message||j?.error||'Não deu certo.');return j;}
  const rpc=(n,a)=>req('/rest/v1/rpc/'+n,{method:'POST',body:a||{}});
  const primeiro=n=>{const p=String(n||'').trim().split(/\s+/)[0]||'';return p?p.charAt(0)+p.slice(1).toLowerCase():'—';};
- const diasTxt=(d,lim)=>d==null?'':`<span class="thD ${d>=lim?'v':d>=1?'a':'g'}">${d===0?'hoje':d===1?'1 dia':d+' dias'}</span>`;
+ const dias=(d,lim)=>d==null?'':`<span class="thD ${d>=lim?'v':d>=1?'a':'g'}">${d===0?'hoje':d===1?'1 dia':d+' dias'}</span>`;
  const quando=iso=>iso?new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'';
+ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
 
- let R=null,PROT=null,box=null,erro='';
- window.addEventListener('azz-protocolo',e=>{PROT=e.detail;pintarBotao();if(box)desenhar();});
- async function carregar(){try{R=await rpc('azz_tailane_resumo');erro='';}catch(e){erro=e.message;}pintarBotao();if(box)desenhar();}
- function contagem(){
-  const docs=PROT?.pendentes||0,pa=(R?.past_aguardando||[]).length,mp=(R?.mal_pendente||[]).length,mr=(R?.mal_recebido||[]).length;
-  const atras=(PROT?.atrasadas||0)+(R?.past_aguardando||[]).filter(x=>x.dias>=2).length+(R?.mal_pendente||[]).filter(x=>x.dias>=3).length+(R?.mal_recebido||[]).filter(x=>x.dias>=2).length;
-  return {docs,pa,mp,mr,total:docs+pa+mp+mr,atras,paAtr:(R?.past_aguardando||[]).filter(x=>x.dias>=2).length,mAtr:(R?.mal_pendente||[]).filter(x=>x.dias>=3).length+(R?.mal_recebido||[]).filter(x=>x.dias>=2).length};
+ let R=null,form=null,erro='';
+ const repintar=()=>window.AzzProtocolo?.pintar?.();
+ async function carregar(){if(!pode())return;try{R=await rpc('azz_tailane_resumo');erro='';}catch(e){erro=e.message;}window.AzzProtocolo?.badge?.();repintar();}
+ const n=k=>!R?0:k==='pastinha'?(R.past_aguardando.length+R.past_sem.length):(R.mal_pendente.length+R.mal_recebido.length);
+ const atr=k=>!R?0:k==='pastinha'?R.past_aguardando.filter(x=>x.dias>=2).length+R.past_sem.filter(x=>x.dias>=3).length:R.mal_pendente.filter(x=>x.dias>=3).length+R.mal_recebido.filter(x=>x.dias>=2).length;
+
+ /* ---- abas e corpo para a janela do 📮 ---- */
+ function abas(aba){if(!pode())return '';
+  const b=(k,t)=>`<button data-pt="aba" data-a="${k}" class="${aba===k?'on':''}">${t} <b>${n(k)}</b>${atr(k)?` <span class="ptAtr">🚨 ${atr(k)}</span>`:''}</button>`;
+  return b('pastinha','📁 Pastinha 0 km')+b('malote','📦 Malote da troca');}
+ const casa=(busca,...xs)=>{const q=norm(busca).replace(/[^A-Z0-9]/g,'');return !q||xs.some(x=>norm(x).replace(/[^A-Z0-9]/g,'').includes(q));};
+ const tabela=(cab,linhas,vazio)=>linhas.length?`<div class="thTb"><table class="ptTab"><thead><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map(l=>`<tr>${l.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<p class="ptVazio">${vazio}</p>`;
+ const quem=x=>`<b>${esc(x.cliente||'—')}</b><br><small>${esc(primeiro(x.vendedor))}${x.pedido?' · pedido '+esc(x.pedido):''}</small>`;
+ const veio=x=>[['manual','Manual'],['nota','Nota'],['chave','Chave reserva']].map(([k,t])=>`<span class="thIt ${x[k]?'ok':'no'}">${x[k]?'✓':'✕'} ${t}</span>`).join(' ');
+ function formPastinha(){const f=form;const t=(k,txt)=>`<button type="button" data-th="pf-item" data-k="${k}" class="${f[k]?'on':''}">${f[k]?'✓':'○'} ${txt}</button>`;
+  return `<div class="ptForm thForm"><h3>📁 Pastinha do ${esc(f.chassi)} · ${esc(f.cliente||'')}</h3>
+   <p class="ptDica">Marque o que veio na pastinha e tire a <b>foto</b> (obrigatória). Ao salvar, o vendedor já é avisado para pegar.</p>
+   <div class="ptItens">${t('manual','Manual')}${t('nota','Nota')}${t('chave','Chave reserva')}</div>
+   <input class="ptBusca" style="width:100%;margin:8px 0" data-th-campo="obs" placeholder="Observação (opcional)" value="${esc(f.obs||'')}">
+   <label class="thFoto">📷 ${f.file?'Foto escolhida ✓ (trocar)':'Tirar / escolher a foto'}<input type="file" accept="image/*" data-th-campo="foto" hidden></label>
+   <div class="ptBts"><button class="ptPri" data-th="pf-salvar" ${f.enviando?'disabled':''}>${f.enviando?'Salvando…':'✅ Salvar e avisar o vendedor'}</button><button data-th="pf-cancelar">Cancelar</button></div></div>`;}
+ const CSS=`<style>#azzPt .thD{display:inline-block;border-radius:999px;padding:1px 8px;font-weight:800;font-size:12.5px}#azzPt .thD.g{background:#dcfce7;color:#166534}#azzPt .thD.a{background:#fef3c7;color:#92400e}#azzPt .thD.v{background:#fee2e2;color:#b91c1c}
+   #azzPt .thIt{font-size:12.5px;font-weight:700}#azzPt .thIt.ok{color:#166534}#azzPt .thIt.no{color:#b91c1c}#azzPt h4{margin:16px 0 6px;font-size:15px;color:#334155}
+   #azzPt .thB{cursor:pointer;display:inline-block;background:#16a34a!important;color:#fff!important;font-weight:800;border:0;border-radius:9px;padding:6px 11px;font-size:13.5px;margin:2px 4px 2px 0}
+   #azzPt .thB.cz{background:#e2e8f0!important;color:#0f172a!important}#azzPt .thB.az{background:#2563eb!important}
+   #azzPt .thFoto{display:inline-block;cursor:pointer;background:#0f766e;color:#fff;font-weight:800;border-radius:10px;padding:10px 14px;margin:4px 0}
+   #azzPt .thForm{background:#f0f9ff;border:2px solid #0369a1;border-radius:14px;padding:14px;margin:10px 0}#azzPt .thForm h3{margin:0 0 6px}
+   #azzPt .ptItens button.on{background:#dcfce7!important}#azzPt .thTb{overflow-x:auto}</style>`;
+ function corpo(aba,busca){
+  if(!R)return `<p class="ptVazio">${erro?esc(erro):'Carregando…'}</p>`;
+  if(aba==='pastinha'){
+   const ac=x=>casa(busca,x.cliente,x.chassi,x.pedido,x.vendedor,x.modelo);
+   const sem=R.past_sem.filter(ac),ag=R.past_aguardando.filter(ac),ok=R.past_ok.filter(ac);
+   return CSS+(form?formPastinha():'')+
+    `<h4>📭 Chegou o 0 km vendido · marcar a pastinha (${sem.length})</h4>`+
+    tabela(['Chassi · modelo','Cliente · vendedor · pedido','Na loja há',''],sem.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,quem(x),dias(x.dias,3),`<button class="thB" data-th="pf-abrir" data-id="${esc(x.id)}">📁 Marcar o que veio</button>`]),'Nada para marcar. 👍')+
+    `<h4>⏳ Pastinha pronta · vendedor ainda não pegou (${ag.length})</h4>`+
+    tabela(['Chassi · modelo','Cliente · vendedor · pedido','Veio','Há'],ag.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,quem(x),veio(x)+(x.foto?` <button class="thB cz" data-th="foto" data-f="${esc(x.foto)}">📷 Foto</button>`:''),dias(x.dias,2)]),'Nenhuma esperando o vendedor. 👍')+
+    `<h4>✅ Vendedor pegou (últimos 7 dias)</h4>`+
+    tabela(['Chassi','Cliente · vendedor · pedido','Pegou em',''],ok.map(x=>[`<b>${esc(x.chassi)}</b>`,quem(x),esc(quando(x.quando)),x.foto?`<button class="thB cz" data-th="foto" data-f="${esc(x.foto)}">📷 Foto</button>`:'']),'Nenhuma nos últimos 7 dias.');
+  }
+  const ac=x=>casa(busca,x.cliente,x.placa,x.pedido,x.vendedor,x.modelo);
+  const mp=R.mal_pendente.filter(ac),mr=R.mal_recebido.filter(ac),me=R.mal_enviado.filter(ac);
+  const pl=x=>`<b>${esc(x.placa)}</b><br><small>${esc(x.modelo||'')}</small>`;
+  return CSS+`<p class="ptDica">Malote do carro da troca = manual + chave reserva + laudo. O vendedor entrega → <b>✅ Recebi</b> → envia → <b>📤 Enviei</b>.</p>`+
+   `<h4>⏳ Vendedor ainda não entregou o malote (${mp.length})</h4>`+
+   tabela(['Placa · modelo','Cliente · vendedor · pedido','Troca recebida há',''],mp.map(x=>[pl(x),quem(x),dias(x.dias,3),`<button class="thB" data-th="mal-receber" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">✅ Recebi o malote</button>`]),'Nenhum. 👍')+
+   `<h4>🗂 Malote recebido · falta enviar (${mr.length})</h4>`+
+   tabela(['Placa · modelo','Cliente · vendedor · pedido','Recebido há',''],mr.map(x=>[pl(x),quem(x),dias(x.dias,2),`<button class="thB az" data-th="mal-enviar" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">📤 Enviei o malote</button>`]),'Nenhum parado. 👍')+
+   `<h4>📤 Enviados (últimos 15 dias)</h4>`+
+   tabela(['Placa','Cliente · vendedor · pedido','Enviado em',''],me.map(x=>[`<b>${esc(x.placa)}</b>`,quem(x),esc(quando(x.quando)),`<button class="thB cz" data-th="mal-desfazer" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">↩ Desfazer</button>`]),'Nenhum enviado nos últimos 15 dias.');
  }
 
- /* ---------- botões na barra: 📦 Malotes e 📁 Pastinha 0 km (ao lado do 📮 Docs escritório) ---------- */
- const BTS=[['malote','📦 Malotes','#b45309','Malotes da troca: vendedor entrega à Tailane → ela envia'],['pastinha','📁 Pastinha 0 km','#0369a1','Pastinha do 0 km: manual, nota e chave reserva → vendedor pega']];
- function pintarBotao(){
-  const c=contagem();
-  BTS.forEach(([k])=>{const b=document.querySelector(`[data-tail-topo="${k}"]`);if(!b)return;const n=b.querySelector('[data-tail-n]');
-   const q=k==='malote'?c.mp+c.mr:c.pa,atr=k==='malote'?c.mAtr:c.paAtr;
-   if(q){n.style.display='inline-flex';n.textContent=q;n.style.background=atr?'#dc2626':'#f59e0b';}else n.style.display='none';});
- }
- function botao(){
-  const esq=document.querySelector('#azzBarra .esq');if(!esq)return;
-  if(!pode()){esq.querySelectorAll('[data-tail-topo]').forEach(x=>x.remove());return;}
-  let ref=esq.querySelector('[data-prot-topo]')||[...esq.children].find(x=>/pedir carro/i.test(x.textContent));
-  BTS.forEach(([k,t,cor,tit])=>{
-   let b=esq.querySelector(`[data-tail-topo="${k}"]`);
-   if(!b){b=document.createElement('button');b.type='button';b.className='compactNew';b.dataset.tailTopo=k;b.title=tit;
-    b.style.cssText=`display:inline-flex;align-items:center;gap:8px;background:${cor};position:relative`;
-    b.innerHTML=t+'<span data-tail-n style="display:none;position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:999px;color:#fff;font-size:12px;font-weight:900;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff"></span>';
-    b.onclick=()=>abrir(k);if(ref)ref.after(b);else esq.appendChild(b);}
-   ref=b;});
-  if(!botao.pediu){botao.pediu=1;carregar();}
-  pintarBotao();
- }
-
- /* ---------- janela ---------- */
- function fechar(){box?.remove();box=null;document.documentElement.style.overflow='';}
- let qual='malote';
- function abrir(k){qual=k==='pastinha'?'pastinha':'malote';fechar();box=document.createElement('div');box.id='azzTailHub';document.body.appendChild(box);document.documentElement.style.overflow='hidden';desenhar();carregar();window.AzzProtocolo?.contar?.();}
- const tabela=(cab,linhas,vazio)=>linhas.length?`<div class="thTb"><table><thead><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map(l=>`<tr>${l.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<p class="thVazio">${vazio}</p>`;
- const itens=x=>[['manual','Manual'],['nota','Nota'],['chave','Chave reserva']].map(([k,n])=>`<span class="thIt ${x[k]?'ok':'no'}">${x[k]?'✓':'✕'} ${n}</span>`).join(' ');
- function desenhar(){
-  if(!box)return;const c=contagem(),G=papel()==='gerente';
-  const f=(a,ic,t,sub,cor,n)=>`<button type="button" class="thF" data-th="${a}" style="--c:${cor}"><span class="ic">${ic}</span><b>${t}</b><small>${sub}</small>${n?`<em>${n}</em>`:''}</button>`;
-  const pa=R?.past_aguardando||[],ps=R?.past_sem||[],pk=R?.past_ok||[],mp=R?.mal_pendente||[],mr=R?.mal_recebido||[],me=R?.mal_enviado||[];
-  box.innerHTML=`<style>
-   #azzTailHub{position:fixed;inset:0;z-index:99980;background:rgba(15,23,42,.55);display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;overflow:auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-   #azzTailHub .thC{background:#f4f6fa;border-radius:18px;width:min(1180px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
-   #azzTailHub .thTop{background:#7c3aed;color:#fff;padding:16px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-   #azzTailHub .thTop h2{margin:0;font-size:24px;flex:1}#azzTailHub .thTop small{display:block;font-size:13px;font-weight:500;opacity:.9}
-   #azzTailHub .thTop button{all:unset;cursor:pointer;background:#fff;color:#4c1d95!important;font-weight:800;padding:9px 14px;border-radius:10px;font-size:14px}
-   #azzTailHub .thTop .x{background:rgba(255,255,255,.18);color:#fff!important}
-   #azzTailHub .thB{padding:18px 20px;display:flex;flex-direction:column;gap:18px}
-   #azzTailHub .thFs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
-   #azzTailHub .thF{all:unset;box-sizing:border-box;cursor:pointer;position:relative;background:#fff;border:2px solid #e2e8f0;border-left:6px solid var(--c);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;color:#0f172a!important}
-   #azzTailHub .thF:hover{border-color:var(--c)}#azzTailHub .thF .ic{font-size:24px}#azzTailHub .thF b{font-size:16px}#azzTailHub .thF small{font-size:12.5px;color:#64748b}
-   #azzTailHub .thF em{position:absolute;top:8px;right:10px;font-style:normal;background:var(--c);color:#fff;border-radius:999px;padding:1px 9px;font-weight:900;font-size:13px}
-   #azzTailHub section{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 16px}
-   #azzTailHub h3{margin:0 0 10px;font-size:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}#azzTailHub h4{margin:14px 0 6px;font-size:14.5px;color:#334155}
-   #azzTailHub .cnt{background:#e2e8f0;border-radius:999px;padding:1px 9px;font-size:13px}#azzTailHub .cnt.v{background:#fee2e2;color:#b91c1c}#azzTailHub .cnt.a{background:#fef3c7;color:#92400e}#azzTailHub .cnt.g{background:#dcfce7;color:#166534}
-   #azzTailHub .thTb{overflow-x:auto}#azzTailHub table{width:100%;border-collapse:collapse;font-size:14px}
-   #azzTailHub th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;padding:6px 8px;border-bottom:1px solid #e2e8f0}
-   #azzTailHub td{padding:7px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
-   #azzTailHub .thD{display:inline-block;border-radius:999px;padding:1px 8px;font-weight:800;font-size:12.5px}#azzTailHub .thD.g{background:#dcfce7;color:#166534}#azzTailHub .thD.a{background:#fef3c7;color:#92400e}#azzTailHub .thD.v{background:#fee2e2;color:#b91c1c}
-   #azzTailHub .thIt{font-size:12.5px;font-weight:700}#azzTailHub .thIt.ok{color:#166534}#azzTailHub .thIt.no{color:#b91c1c}
-   #azzTailHub .thVazio{color:#64748b;margin:4px 0;font-size:14px}#azzTailHub .thMini{all:unset;cursor:pointer;background:#ede9fe;color:#5b21b6!important;font-weight:800;border-radius:8px;padding:3px 9px;font-size:12.5px}
-   #azzTailHub .thErro{background:#fee2e2;color:#991b1b;border-radius:10px;padding:10px;font-weight:700}
-   #azzTailHub .thCols{display:block}#azzTailHub .thC{width:min(900px,100%)!important}
-  </style>
-  <div class="thC" role="dialog" aria-label="Tailane">
-   <div class="thTop" style="background:${qual==='malote'?'#b45309':'#0369a1'}"><h2>${qual==='malote'?'📦 Malotes da troca':'📁 Pastinha do 0 km'}<small>${qual==='malote'?'Manual + chave reserva + laudo do carro da troca: vendedor entrega à Tailane → ela envia':'Manual, nota e chave reserva do 0 km: Tailane marca com foto → vendedor pega'}</small></h2>
-    <button type="button" class="x" data-th="fechar">✕ Fechar</button></div>
-   <div class="thB">
-    ${erro?`<div class="thErro">${esc(erro)}</div>`:''}
-    <div class="thCols">
-    ${qual!=='pastinha'?'':`<section><h3>📁 Pastinhas do 0 km <span class="cnt ${pa.some(x=>x.dias>=2)?'v':pa.length?'a':'g'}">${pa.length} com o vendedor para pegar</span></h3>
-     <h4>⏳ Tailane marcou e avisou · vendedor ainda não pegou</h4>
-     ${tabela(['Chassi · modelo','Cliente · vendedor','Veio','Há'],pa.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,`${esc(x.cliente||'—')}<br><b>${esc(primeiro(x.vendedor))}</b>`,itens(x)+(x.foto?` <button type="button" class="thMini" data-th="foto-past" data-f="${esc(x.foto)}">📷</button>`:''),diasTxt(x.dias,2)]),'Nenhuma pastinha esperando o vendedor. 👍')}
-     <h4>📭 0 km vendido na loja · Tailane ainda não marcou a pastinha</h4>
-     ${tabela(['Chassi · modelo','Cliente · vendedor','Na loja há'],ps.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,`${esc(x.cliente||'—')}<br><b>${esc(primeiro(x.vendedor))}</b>`,diasTxt(x.dias,3)]),'Todas marcadas.')}
-     <h4>✅ Vendedor pegou (últimos 7 dias)</h4>
-     ${tabela(['Chassi','Cliente · vendedor','Pegou em'],pk.map(x=>[`<b>${esc(x.chassi)}</b>`,`${esc(x.cliente||'—')} · ${esc(primeiro(x.vendedor))}`,esc(quando(x.quando))]),'Nenhuma nos últimos 7 dias.')}
-    </section>`}
-    ${qual!=='malote'?'':`<section><h3>📦 Malotes da troca <span class="cnt ${mr.some(x=>x.dias>=2)||mp.some(x=>x.dias>=3)?'v':mp.length+mr.length?'a':'g'}">${mp.length+mr.length} em aberto</span></h3>
-     <h4>⏳ Vendedor ainda não entregou à Tailane</h4>
-     ${tabela(['Placa · modelo','Cliente · vendedor','Troca recebida há'],mp.map(x=>[`<b>${esc(x.placa)}</b><br><small>${esc(x.modelo||'')}</small>`,`${esc(x.cliente||'—')}<br><b>${esc(primeiro(x.vendedor))}</b>`,diasTxt(x.dias,3)]),'Nenhum. 👍')}
-     <h4>🗂 Com a Tailane · falta enviar</h4>
-     ${tabela(['Placa · modelo','Cliente · vendedor','Com ela há'],mr.map(x=>[`<b>${esc(x.placa)}</b><br><small>${esc(x.modelo||'')}</small>`,`${esc(x.cliente||'—')}<br><b>${esc(primeiro(x.vendedor))}</b>`,diasTxt(x.dias,2)]),'Nenhum parado com ela. 👍')}
-     <h4>📤 Enviados (últimos 15 dias)</h4>
-     ${tabela(['Placa','Cliente · vendedor','Enviado em'],me.map(x=>[`<b>${esc(x.placa)}</b>`,`${esc(x.cliente||'—')} · ${esc(primeiro(x.vendedor))}`,esc(quando(x.quando))]),'Nenhum enviado nos últimos 15 dias.')}
-    </section>`}
-    </div>
-    ${R?'':'<p class="thVazio">Carregando…</p>'}
-   </div></div>`;
- }
+ /* ---- ações (as mesmas da Tailane) ---- */
+ function reduzir(file){return new Promise(ok=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);ok(b||null);},'image/jpeg',.82);};img.onerror=()=>{URL.revokeObjectURL(u);ok(null);};img.src=u;});}
  async function verFoto(path){try{const j=await req('/storage/v1/object/sign/azz-nex-pastinhas/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:600}});window.open(AZZ_CONFIG.url+'/storage/v1'+(j.signedURL||j.signedUrl),'_blank');}catch(e){alert('Não consegui abrir a foto: '+e.message);}}
- document.addEventListener('click',ev=>{
-  if(box&&ev.target===box)return fechar();
-  const b=ev.target.closest('#azzTailHub [data-th]');if(!b)return;const a=b.dataset.th;
-  if(a==='fechar')return fechar();
-  if(a==='foto-past')return verFoto(b.dataset.f);
+ document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('#azzPt [data-th]');if(!b)return;const a=b.dataset.th,id=b.dataset.id;
+  if(a==='foto')return verFoto(b.dataset.f);
+  if(a==='pf-abrir'){const x=R.past_sem.find(y=>y.id===id);form={id,chassi:x?.chassi,cliente:x?.cliente,manual:false,nota:false,chave:false,obs:'',file:null};repintar();document.querySelector('#azzPt .thForm')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  if(a==='pf-item'&&form){form[b.dataset.k]=!form[b.dataset.k];repintar();return;}
+  if(a==='pf-cancelar'){form=null;repintar();return;}
+  if(a==='pf-salvar'&&form){
+   if(!form.file)return alert('Tire ou escolha a foto da pastinha (obrigatória).');
+   form.enviando=true;repintar();
+   try{const blob=await reduzir(form.file);if(!blob)throw Error('Esse arquivo não abre como foto. Tire a foto de novo.');
+    const path=form.id+'/'+Date.now()+'.jpg';
+    await req('/storage/v1/object/azz-nex-pastinhas/'+path,{method:'POST',raw:blob,tipo:'image/jpeg'});
+    await rpc('azz_pastinha_salvar',{p_veiculo:form.id,p_manual:!!form.manual,p_nota:!!form.nota,p_chave:!!form.chave,p_obs:form.obs||null,p_foto:path});
+    form=null;await carregar();
+   }catch(e){form.enviando=false;repintar();alert('Não deu certo: '+e.message);}
+   return;}
+  if(a==='mal-receber'||a==='mal-enviar'||a==='mal-desfazer'){
+   const p=b.dataset.p||'carro',msg=a==='mal-receber'?`Confirmar que o malote do ${p} foi RECEBIDO (manual, chave reserva e laudo)?`:a==='mal-enviar'?`Confirmar que o malote do ${p} foi ENVIADO?`:`Desfazer o envio do malote do ${p}?`;
+   if(!confirm(msg))return;b.disabled=true;
+   try{if(a==='mal-receber')await rpc('azz_vu_malote_marcar',{p_id:id});else await rpc('azz_vu_malote_enviar',{p_id:id,p_desfazer:a==='mal-desfazer'});await carregar();}
+   catch(e){b.disabled=false;alert('Não deu certo: '+e.message);}
+   return;}
  });
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box)fechar();});
- new MutationObserver(()=>{const esq=document.querySelector('#azzBarra .esq');if(!esq)return;const tem=esq.querySelectorAll('[data-tail-topo]').length;if(pode()?tem<2:tem)botao();}).observe(document.documentElement,{childList:true,subtree:true});
- setInterval(()=>{if(!document.hidden&&document.querySelector('[data-tail-topo]'))carregar();},300000);
- window.AzzTailaneHub={abrir,fechar,carregar,malotes:()=>abrir('malote'),pastinhas:()=>abrir('pastinha')};
+ document.addEventListener('input',ev=>{const c=ev.target.closest?.('#azzPt [data-th-campo="obs"]');if(c&&form)form.obs=c.value;});
+ document.addEventListener('change',ev=>{const c=ev.target.closest?.('#azzPt [data-th-campo="foto"]');if(!c||!form)return;form.file=c.files?.[0]||null;repintar();});
+
+ /* número no botão 📮 = processos + pastinhas + malotes em aberto */
+ function extra(){return pode()&&R?{n:n('pastinha')+n('malote'),atr:atr('pastinha')+atr('malote')}:{n:0,atr:0};}
+ new MutationObserver(()=>{document.querySelectorAll('[data-tail-topo]').forEach(x=>x.remove());if(pode()&&!carregar.foi&&document.querySelector('[data-prot-topo]')){carregar.foi=1;carregar();}}).observe(document.documentElement,{childList:true,subtree:true});
+ setInterval(()=>{if(!document.hidden&&pode()&&document.querySelector('[data-prot-topo]'))carregar();},300000);
+ window.AzzTailaneHub={abas,corpo,carregar,extra,pode,abrir:k=>window.AzzProtocolo?.abrir?.(k)};
 })();
