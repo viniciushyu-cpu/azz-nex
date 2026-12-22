@@ -34,7 +34,7 @@ $("fav").href="javascript:(function(){window.__azzVigiaWin=window.open('"+BASE+"
 $("fav").onclick=e=>{e.preventDefault();alert("Não clique aqui: ARRASTE este botão para a barra de favoritos do Chrome.");};
 function sess(){try{return JSON.parse(localStorage.getItem(SESS_KEY));}catch(e){return null;}}
 async function token(){
- let s=sess(); if(!s) throw new Error("Entre no AZZ NEX neste Chrome (como gerente) e abra esta janela de novo.");
+ let s=sess(); if(!s) throw new Error("Entre no AZZ NEX neste Chrome (login do gerente ou da Recepção) e abra esta janela de novo.");
  if(Date.now()>(s.expires_at||0)-120000){
   const r=await fetch(SB.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SB.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:s.refresh_token})});
   const j=await r.json(); if(!r.ok) throw new Error("O login do AZZ NEX venceu. Entre de novo no AZZ NEX.");

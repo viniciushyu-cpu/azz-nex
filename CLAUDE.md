@@ -281,6 +281,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   pelo cabeçalho (DATA, EVENTO, AUTO AVALIAR/PLACA, NOME, TELEFONE, VENDEDOR, PASSANTE/LIGAÇÃO ou MIDIA, VEÍCULO, STATUS, OBS, ATUALIZAÇÃO DO VENDEDOR).
   Não fechou / negociando com **2+ dias** = amarelo "📞 Liguei" (`azz_rec_planilha_marcar`, guarda a observação da ligação; chave = aba|evento|nome|telefone).
 - **Syonet**: bolsão (`azz_leads_bolsao_ver`, prazo 30 min, Montadora urgente) + situação do vigia (favorito 👁 Vigia AZZ NEX no PC da recepção) + Leads do mês da planilha.
+  **O vigia pode rodar no PC da recepção (22/12)**: `azz_leads_registrar` aceita `gerente` e `recepcionista` (antes só gerente); instala pela `vigia.html` com o login da Recepção.
 - **Faturados e pedidos do dia** (`azz_rec_dia`): pedidos pela data da venda, faturados pela data da nota + total do mês → 📋 Copiar texto / 📤 WhatsApp.
 - **Pós-entrega** (`azz_rec_pos_entrega`, `azz_pos_entrega`): entregues 35 dias → **✅ Lancei na fábrica** (↩ desfaz).
 - **Revisões da oficina** (`azz_revisoes`): ela envia a planilha do e-mail (.xlsx/.csv, colunas achadas pelo nome) → 📤 Mensagem de avaliação para troca (wa.me) →
