@@ -123,7 +123,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   elétrico (Sim → carregador?), blindado (Sim → delaminação?), **rastreador (Sim/Não, obrigatório; Sim → 🖨 imprimir aviso "VEND: <vendedor> · NÃO ENVIAR O CARRO · AGUARDANDO RETIRAR RASTREADOR" — só finaliza depois de imprimir; `checklist.rastreador` / `rastreador_aviso_impresso_em`)**, Revenda/Salão **opcional** (classe pode ficar nula = a definir).
   **Foto do carro obrigatória (17/12, gerente; só o gerente recebe sem), com câmera ou 🖼 Galeria**; as demais fotos são opcionais. A vistoria cautelar já olha o resto. Vendedor/Levy veem
   só essa lista; gerente/Allan/Alex mantêm a tela completa. Depois: vendedor junta manual + chave reserva + laudo → Tailane (malote).
-  Receber seminovo: `azz_vu_pode_receber()` = gerente, preparador, aprendiz, vendedor, entregador.
+  Receber seminovo: `azz_vu_pode_receber()` = gerente, preparador, aprendiz, vendedor, entregador (Tailane não, 22/12).
 - **Onde está o carro?** (campo ao lado do botão Entregas e no topo da Saída): chassi, final, placa ou cliente →
   onde está, se saiu, e quem mexeu por último (`azz_localizar`).
   **Ações no carro (16/12, gerente)**: no cartão do resultado — **🚚 Transferir de loja / dar saída** (carro na loja; gerente/Allan/Alex/Levy →
@@ -269,14 +269,15 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **Registro antigo (21/12, gerente)**: 14 vendas de dezembro já enviadas antes do protocolo existir foram marcadas como "enviado antes do sistema"
   (`azz_protocolos.id` 900000 + nº da venda, itens `registro_antigo`, sem data e sem comprovante). As 8 vendas com **carro da troca ainda não recebido**
   (nº 10, 13, 14, 16, 17, 18, 19, 22) ficaram na lista para enviar pelo jeito novo. Protocolos reais começam no Nº 0001.
-- **👩 Botão Tailane do gerente (22/12, gerente: "unificar… 1 botão TAILANE… apareça todas as funções dela")** — `tailane-hub.js`: na barra da tela inicial
-  (gerente e Allan) o **📮 Docs escritório** foi trocado por **👩 Tailane** (roxo, número = docs a enviar + pastinhas esperando o vendedor + malotes em aberto;
-  vermelho se tem atrasado). Abre uma janela com as funções dela (📮 Documentos ao escritório · 📦 Pedir ao galpão · 📥 Receber · 🚚 Saída · 🚗 Estoque ·
-  📸 Foto do estoque · 👁 Abrir a tela dela) + **📁 Pastinhas** (vendedor ainda não pegou · vendido sem pastinha marcada · pegou nos últimos 7 dias, com 📷)
-  + **📦 Malotes** (vendedor não entregou · com a Tailane falta enviar · enviados 15 dias). RPC `azz_tailane_resumo()` (gerente/Allan).
+- **📦 Malotes e 📁 Pastinha 0 km na tela do gerente (22/12)** — `tailane-hub.js`: na barra da tela inicial (gerente e Allan), ao lado do **📮 Docs escritório**,
+  os botões **📦 Malotes** (vendedor não entregou · com a Tailane falta enviar · enviados 15 dias) e **📁 Pastinha 0 km** (vendedor ainda não pegou · vendido
+  sem pastinha marcada · pegou nos últimos 7 dias, com 📷), com número (amarelo; vermelho se atrasado). RPC `azz_tailane_resumo()` (gerente/Allan).
+  (O gerente testou um botão único "👩 Tailane" com tudo dentro e **não gostou** — não voltar com ele.)
   **Minhas pendências** ganhou: pastinha que o vendedor não pegou (2+ dias), malote que o vendedor não entregou (3+ dias), malote recebido e não enviado (2+ dias)
-  → "Abrir 👩 Tailane".
-- Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_vu_pode_receber`, `azz_saida_rapida`,
+  → "Abrir 📦 Malotes / 📁 Pastinha 0 km".
+- **Tailane não recebe usado (22/12, gerente: "pode tirar o recebimento do usado da Tailane")**: o Receber dela vai direto para o 🚗 0 km (sem 🔁 Usado e sem
+  🛒 Simples compra), o quadro/bloco "Troca a receber" saiu da tela dela e `azz_vu_pode_receber()` não tem mais `secretaria`. Malote e NF do seminovo continuam com ela.
+- Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_saida_rapida`,
   `azz_teste_v2_sair`, `azz_teste_v1_pode_enviar`, `azz_on_demand_criar/conferir`, `azz_simples_compra_criar`.
 - **Liberado 21/12**: login `tailane` com senha (criada pelo gerente) — está na lista da tela de entrada como "Tailane (estoque)" (`config.js` `tailane:{role:'secretaria'}`). Prévia do gerente: `painel.html?ver=tailane`.
 

@@ -195,7 +195,6 @@
    <div class="tlTiles">
     ${tile('tudo','📋','','Ver tudo','')}
     ${tile('caminho','📦',D.caminho.length,'A caminho do galpão',velho?`🚨 ${velho} com 7+ dias`:'',velho?'ruim':'')}
-    ${tile('troca','🔁',D.troca.length,'Troca a receber','')}
     ${tile('km','🚗',D.km.length,'0 km na loja',`${kmFat} faturado${kmFat===1?'':'s'}`)}
     ${tile('semi','🚙',D.semi.length,'Seminovos na loja',nfPend?`⏳ ${nfPend} NF pendente${nfPend>1?'s':''}`:'NF em dia ✓',nfPend?'amar':'')}
     ${tile('malote','🗂',mal.length,'Malotes a receber','',mal.length?'amar':'')}
@@ -205,7 +204,6 @@
    <div class="tlBusca"><input id="tlBusca" placeholder="🔎 Procurar: chassi, placa, cliente, modelo…" value="${esc(busca)}" autocomplete="off">${busca?'<button data-tl="limpa">✕ Limpar</button>':''}</div>
    ${bloco('caminho','📦','Pedidos ao galpão · a caminho',cam.length,(largo()?tCaminho(cam):htmlCaminho(cam)),'<button class="tlMini" data-tl="pedir">📄 PDF para o escritório / pedir</button>')}
    ${bloco('pastinha','📁','Pastinha do 0 km · manual, nota e chave reserva',pas.length,(largo()?tPastinhas(pas):htmlPastinhas(pas)))}
-   ${bloco('troca','🔁','Carro da troca · a receber',tro.length,(largo()?tTroca(tro):htmlTroca(tro)))}
    ${bloco('km','🚗','Estoque 0 km · na loja',km.length,(largo()?tKm(km):htmlKm(km)))}
    ${bloco('semi','🚙','Estoque seminovo · na loja',semi.length,(largo()?tSemi(semi):htmlSemi(semi)))}
    ${bloco('malote','🗂','Malotes da troca · vendedor ainda não entregou',malF.length,(largo()?tMalotes(malF):htmlMalotes(malF)))}`;

@@ -1,7 +1,6 @@
-/* AZZ NEX · 👩 Tailane (22/12, gerente: "unificar… 1 botão TAILANE, quando eu clicar apareça todas as funções dela").
-   Botão na barra da tela inicial (gerente e Allan), no lugar do 📮 Docs escritório (que fica dentro dele).
-   Janela com: atalhos das funções dela (Docs escritório, Pedir ao galpão, Receber, Saída, Estoque, Foto do estoque, abrir a tela dela)
-   + acompanhamento das 📁 pastinhas do 0 km e dos 📦 malotes da troca (RPC azz_tailane_resumo). */
+/* AZZ NEX · acompanhamento da Tailane na tela do gerente (22/12).
+   Gerente não gostou do botão único "👩 Tailane" → ficou como estava: 📮 Docs escritório + dois botões ao lado:
+   📦 Malotes e 📁 Pastinha 0 km (gerente e Allan). Cada um abre só a sua lista (RPC azz_tailane_resumo). */
 'use strict';
 (()=>{
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,31 +21,36 @@
  function contagem(){
   const docs=PROT?.pendentes||0,pa=(R?.past_aguardando||[]).length,mp=(R?.mal_pendente||[]).length,mr=(R?.mal_recebido||[]).length;
   const atras=(PROT?.atrasadas||0)+(R?.past_aguardando||[]).filter(x=>x.dias>=2).length+(R?.mal_pendente||[]).filter(x=>x.dias>=3).length+(R?.mal_recebido||[]).filter(x=>x.dias>=2).length;
-  return {docs,pa,mp,mr,total:docs+pa+mp+mr,atras};
+  return {docs,pa,mp,mr,total:docs+pa+mp+mr,atras,paAtr:(R?.past_aguardando||[]).filter(x=>x.dias>=2).length,mAtr:(R?.mal_pendente||[]).filter(x=>x.dias>=3).length+(R?.mal_recebido||[]).filter(x=>x.dias>=2).length};
  }
 
- /* ---------- botão na barra ---------- */
+ /* ---------- botões na barra: 📦 Malotes e 📁 Pastinha 0 km (ao lado do 📮 Docs escritório) ---------- */
+ const BTS=[['malote','📦 Malotes','#b45309','Malotes da troca: vendedor entrega à Tailane → ela envia'],['pastinha','📁 Pastinha 0 km','#0369a1','Pastinha do 0 km: manual, nota e chave reserva → vendedor pega']];
  function pintarBotao(){
-  const b=document.querySelector('[data-tail-topo]');if(!b)return;const c=contagem(),n=b.querySelector('[data-tail-n]');
-  if(c.total){n.style.display='inline-flex';n.textContent=c.total;n.style.background=c.atras?'#dc2626':'#f59e0b';}else n.style.display='none';
+  const c=contagem();
+  BTS.forEach(([k])=>{const b=document.querySelector(`[data-tail-topo="${k}"]`);if(!b)return;const n=b.querySelector('[data-tail-n]');
+   const q=k==='malote'?c.mp+c.mr:c.pa,atr=k==='malote'?c.mAtr:c.paAtr;
+   if(q){n.style.display='inline-flex';n.textContent=q;n.style.background=atr?'#dc2626':'#f59e0b';}else n.style.display='none';});
  }
  function botao(){
   const esq=document.querySelector('#azzBarra .esq');if(!esq)return;
-  if(!pode()){esq.querySelector('[data-tail-topo]')?.remove();return;}
-  const prot=esq.querySelector('[data-prot-topo]');if(prot)prot.style.display='none';   // o 📮 Docs escritório fica dentro do botão Tailane
-  let b=esq.querySelector('[data-tail-topo]');
-  if(!b){b=document.createElement('button');b.type='button';b.className='compactNew';b.dataset.tailTopo='1';b.title='Tudo da Tailane: documentos ao escritório, pastinhas, malotes, pedidos, recebimento, saída';
-   b.style.cssText='display:inline-flex;align-items:center;gap:8px;background:#7c3aed;position:relative';
-   b.innerHTML='👩 Tailane<span data-tail-n style="display:none;position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:999px;color:#fff;font-size:12px;font-weight:900;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff"></span>';
-   b.onclick=abrir;
-   const ref=prot||[...esq.children].find(x=>/pedir carro/i.test(x.textContent));if(ref)ref.after(b);else esq.appendChild(b);
-   if(!botao.pediu){botao.pediu=1;carregar();window.AzzProtocolo?.contar?.();}}
+  if(!pode()){esq.querySelectorAll('[data-tail-topo]').forEach(x=>x.remove());return;}
+  let ref=esq.querySelector('[data-prot-topo]')||[...esq.children].find(x=>/pedir carro/i.test(x.textContent));
+  BTS.forEach(([k,t,cor,tit])=>{
+   let b=esq.querySelector(`[data-tail-topo="${k}"]`);
+   if(!b){b=document.createElement('button');b.type='button';b.className='compactNew';b.dataset.tailTopo=k;b.title=tit;
+    b.style.cssText=`display:inline-flex;align-items:center;gap:8px;background:${cor};position:relative`;
+    b.innerHTML=t+'<span data-tail-n style="display:none;position:absolute;top:-8px;right:-8px;min-width:22px;height:22px;border-radius:999px;color:#fff;font-size:12px;font-weight:900;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff"></span>';
+    b.onclick=()=>abrir(k);if(ref)ref.after(b);else esq.appendChild(b);}
+   ref=b;});
+  if(!botao.pediu){botao.pediu=1;carregar();}
   pintarBotao();
  }
 
  /* ---------- janela ---------- */
  function fechar(){box?.remove();box=null;document.documentElement.style.overflow='';}
- function abrir(){fechar();box=document.createElement('div');box.id='azzTailHub';document.body.appendChild(box);document.documentElement.style.overflow='hidden';desenhar();carregar();window.AzzProtocolo?.contar?.();}
+ let qual='malote';
+ function abrir(k){qual=k==='pastinha'?'pastinha':'malote';fechar();box=document.createElement('div');box.id='azzTailHub';document.body.appendChild(box);document.documentElement.style.overflow='hidden';desenhar();carregar();window.AzzProtocolo?.contar?.();}
  const tabela=(cab,linhas,vazio)=>linhas.length?`<div class="thTb"><table><thead><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map(l=>`<tr>${l.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<p class="thVazio">${vazio}</p>`;
  const itens=x=>[['manual','Manual'],['nota','Nota'],['chave','Chave reserva']].map(([k,n])=>`<span class="thIt ${x[k]?'ok':'no'}">${x[k]?'✓':'✕'} ${n}</span>`).join(' ');
  function desenhar(){
@@ -75,40 +79,30 @@
    #azzTailHub .thIt{font-size:12.5px;font-weight:700}#azzTailHub .thIt.ok{color:#166534}#azzTailHub .thIt.no{color:#b91c1c}
    #azzTailHub .thVazio{color:#64748b;margin:4px 0;font-size:14px}#azzTailHub .thMini{all:unset;cursor:pointer;background:#ede9fe;color:#5b21b6!important;font-weight:800;border-radius:8px;padding:3px 9px;font-size:12.5px}
    #azzTailHub .thErro{background:#fee2e2;color:#991b1b;border-radius:10px;padding:10px;font-weight:700}
-   #azzTailHub .thCols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+   #azzTailHub .thCols{display:block}#azzTailHub .thC{width:min(900px,100%)!important}
   </style>
   <div class="thC" role="dialog" aria-label="Tailane">
-   <div class="thTop"><h2>👩 Tailane<small>Secretária · logística de estoque, recebimento, documentos, pastinhas e malotes</small></h2>
-    ${G?'<button type="button" data-th="tela">👁 Abrir a tela dela (como ela vê)</button>':''}
+   <div class="thTop" style="background:${qual==='malote'?'#b45309':'#0369a1'}"><h2>${qual==='malote'?'📦 Malotes da troca':'📁 Pastinha do 0 km'}<small>${qual==='malote'?'Manual + chave reserva + laudo do carro da troca: vendedor entrega à Tailane → ela envia':'Manual, nota e chave reserva do 0 km: Tailane marca com foto → vendedor pega'}</small></h2>
     <button type="button" class="x" data-th="fechar">✕ Fechar</button></div>
    <div class="thB">
     ${erro?`<div class="thErro">${esc(erro)}</div>`:''}
-    <div class="thFs">
-     ${f('docs','📮','Documentos ao escritório',PROT?(c.docs?c.docs+' venda'+(c.docs>1?'s':'')+' a enviar · caderno de protocolo':'tudo enviado · caderno de protocolo'):'protocolos enviados','#0f766e',c.docs)}
-     ${f('pedir','📦','Pedir carro ao galpão','pedido + PDF do escritório','#2563eb')}
-     ${f('receber','📥','Receber carro','0 km e carro da troca','#16a34a')}
-     ${f('saida','🚚','Saída / transferência','galpão, outras lojas','#ea580c')}
-     ${f('estoque','🚗','Estoque','0 km e seminovos com a NF','#475569')}
-     ${f('foto','📸','Foto do estoque','imagem para o grupo','#db2777')}
-    </div>
     <div class="thCols">
-    <section><h3>📁 Pastinhas do 0 km <span class="cnt ${pa.some(x=>x.dias>=2)?'v':pa.length?'a':'g'}">${pa.length} com o vendedor para pegar</span></h3>
+    ${qual!=='pastinha'?'':`<section><h3>📁 Pastinhas do 0 km <span class="cnt ${pa.some(x=>x.dias>=2)?'v':pa.length?'a':'g'}">${pa.length} com o vendedor para pegar</span></h3>
      <h4>⏳ Tailane marcou e avisou · vendedor ainda não pegou</h4>
      ${tabela(['Chassi · modelo','Cliente · vendedor','Veio','Há'],pa.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,`${esc(x.cliente||'—')}<br><b>${esc(primeiro(x.vendedor))}</b>`,itens(x)+(x.foto?` <button type="button" class="thMini" data-th="foto-past" data-f="${esc(x.foto)}">📷</button>`:''),diasTxt(x.dias,2)]),'Nenhuma pastinha esperando o vendedor. 👍')}
      <h4>📭 0 km vendido na loja · Tailane ainda não marcou a pastinha</h4>
      ${tabela(['Chassi · modelo','Cliente · vendedor','Na loja há'],ps.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,`${esc(x.cliente||'—')}<br><b>${esc(primeiro(x.vendedor))}</b>`,diasTxt(x.dias,3)]),'Todas marcadas.')}
      <h4>✅ Vendedor pegou (últimos 7 dias)</h4>
      ${tabela(['Chassi','Cliente · vendedor','Pegou em'],pk.map(x=>[`<b>${esc(x.chassi)}</b>`,`${esc(x.cliente||'—')} · ${esc(primeiro(x.vendedor))}`,esc(quando(x.quando))]),'Nenhuma nos últimos 7 dias.')}
-    </section>
-    <section><h3>📦 Malotes da troca <span class="cnt ${mr.some(x=>x.dias>=2)||mp.some(x=>x.dias>=3)?'v':mp.length+mr.length?'a':'g'}">${mp.length+mr.length} em aberto</span></h3>
-     <p class="thVazio">Manual + chave reserva + laudo do carro da troca: vendedor entrega à Tailane → ela envia.</p>
+    </section>`}
+    ${qual!=='malote'?'':`<section><h3>📦 Malotes da troca <span class="cnt ${mr.some(x=>x.dias>=2)||mp.some(x=>x.dias>=3)?'v':mp.length+mr.length?'a':'g'}">${mp.length+mr.length} em aberto</span></h3>
      <h4>⏳ Vendedor ainda não entregou à Tailane</h4>
      ${tabela(['Placa · modelo','Cliente · vendedor','Troca recebida há'],mp.map(x=>[`<b>${esc(x.placa)}</b><br><small>${esc(x.modelo||'')}</small>`,`${esc(x.cliente||'—')}<br><b>${esc(primeiro(x.vendedor))}</b>`,diasTxt(x.dias,3)]),'Nenhum. 👍')}
      <h4>🗂 Com a Tailane · falta enviar</h4>
      ${tabela(['Placa · modelo','Cliente · vendedor','Com ela há'],mr.map(x=>[`<b>${esc(x.placa)}</b><br><small>${esc(x.modelo||'')}</small>`,`${esc(x.cliente||'—')}<br><b>${esc(primeiro(x.vendedor))}</b>`,diasTxt(x.dias,2)]),'Nenhum parado com ela. 👍')}
      <h4>📤 Enviados (últimos 15 dias)</h4>
      ${tabela(['Placa','Cliente · vendedor','Enviado em'],me.map(x=>[`<b>${esc(x.placa)}</b>`,`${esc(x.cliente||'—')} · ${esc(primeiro(x.vendedor))}`,esc(quando(x.quando))]),'Nenhum enviado nos últimos 15 dias.')}
-    </section>
+    </section>`}
     </div>
     ${R?'':'<p class="thVazio">Carregando…</p>'}
    </div></div>`;
@@ -117,19 +111,11 @@
  document.addEventListener('click',ev=>{
   if(box&&ev.target===box)return fechar();
   const b=ev.target.closest('#azzTailHub [data-th]');if(!b)return;const a=b.dataset.th;
-  const ir=t=>{fechar();if(typeof go==='function')go(t);};
   if(a==='fechar')return fechar();
-  if(a==='docs'){fechar();return window.AzzProtocolo?.abrir();}
-  if(a==='pedir')return ir('pedidos');
-  if(a==='receber')return ir('receber');
-  if(a==='saida')return ir('saida');
-  if(a==='estoque')return ir('estoque');
-  if(a==='foto'){fechar();return window.AzzEstoqueFoto?.abrir();}
   if(a==='foto-past')return verFoto(b.dataset.f);
-  if(a==='tela'){fechar();sessionStorage.setItem('azz-ver-tailane','1');if(typeof go==='function')go('inicio');else location.reload();window.scrollTo(0,0);return;}
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&box)fechar();});
- new MutationObserver(()=>{const esq=document.querySelector('#azzBarra .esq');if(esq&&(pode()?!esq.querySelector('[data-tail-topo]')||esq.querySelector('[data-prot-topo]')?.style.display!=='none':esq.querySelector('[data-tail-topo]')))botao();}).observe(document.documentElement,{childList:true,subtree:true});
+ new MutationObserver(()=>{const esq=document.querySelector('#azzBarra .esq');if(!esq)return;const tem=esq.querySelectorAll('[data-tail-topo]').length;if(pode()?tem<2:tem)botao();}).observe(document.documentElement,{childList:true,subtree:true});
  setInterval(()=>{if(!document.hidden&&document.querySelector('[data-tail-topo]'))carregar();},300000);
- window.AzzTailaneHub={abrir,fechar,carregar};
+ window.AzzTailaneHub={abrir,fechar,carregar,malotes:()=>abrir('malote'),pastinhas:()=>abrir('pastinha')};
 })();

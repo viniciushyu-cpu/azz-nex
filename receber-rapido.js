@@ -7,6 +7,7 @@
  if(typeof receive!=='function')return;
  const legacyReceive=receive, legacyType=receiveType, legacyFromQueue=window.receiveFromQueue;
  let modo='rapido';
+ const semUsado=()=>document.getElementById('role')?.value==='secretaria';
  let tipoRec=null; // 11/12 (gerente): primeiro escolhe 🚗 0 km ou 🔁 Usado
  const usados=()=>(db.vuOrders||[]).filter(o=>o.status==='pedido');
  // 11/12 (gerente): ➕ cadastrar no próprio Receber o carro que chegou e ainda não estava no sistema (gerente, Allan, Alex e Levy)
@@ -58,6 +59,7 @@
   const lista=pendentes();
   if(st.sel&&!pedido())st.sel=null;
   if(cad){box.innerHTML=telaCad();return;}
+  if(!st.sel&&!tipoRec&&semUsado())tipoRec='0km';   // 22/12 gerente: a Tailane não recebe usado — vai direto para o 0 km
   if(!st.sel&&!tipoRec){
    box.innerHTML=`<div class="rrTopo"><h2>📥 Receber</h2></div><p class="rrSub">O que chegou?</p>
     <div class="srTipos rrTipos"><button type="button" data-rr="tipo" data-v="0km"><span>🚗</span><b>0 km</b><small>${lista.length} aguardando</small></button>
@@ -170,7 +172,7 @@
   return `<div class="rrTopo"><button type="button" class="rrTroca" data-rr="cadSair">← Voltar</button><h2>${z?'➕ Cadastrar 0 km':simples()?'🛒 Simples compra':'➕ Cadastrar usado'}</h2></div>
    <p class="rrSub">${simples()?'Usado comprado do cliente na porta da loja (não tem pedido, por isso preencha tudo à mão).':'Carro que chegou e ainda não estava no sistema.'} Depois de cadastrar, já abre o recebimento${z?'':' (checklist do seminovo)'}.</p>
    ${z?`<div class="rrPasso"><span class="rrNum ${cad.tipo0?'ok':''}">0</span><div><b>O que é?</b>
-    <div class="rrGrade">${bt('cadTipo0','galpao',cad.tipo0==='galpao','📦 Galpão / outra loja')}${bt('cadTipo0','od',cad.tipo0==='od','🚘 On Demand (emplacado)')}${bt('cadTipo0','compra',false,'🛒 Simples compra (usado do cliente)')}</div></div></div>`:''}
+    <div class="rrGrade">${bt('cadTipo0','galpao',cad.tipo0==='galpao','📦 Galpão / outra loja')}${bt('cadTipo0','od',cad.tipo0==='od','🚘 On Demand (emplacado)')}${semUsado()?'':bt('cadTipo0','compra',false,'🛒 Simples compra (usado do cliente)')}</div></div></div>`:''}
    <div class="rrPasso"><span class="rrNum ${(z?/^[A-Z0-9]{7}$/.test(cad.id)&&(cad.tipo0!=='od'||placaOk(cad.placa)):placaOk(cad.id))?'ok':''}">1</span><div><b>${z?'Chassi (7 últimos)':'Placa'}</b>
     <input class="rrBres" data-rr="cadId" maxlength="${z?7:8}" placeholder="${z?'Ex.: J768258':'Ex.: ABC1D23'}" value="${e(cad.id)}" autocapitalize="characters" autocomplete="off" spellcheck="false">
     ${z&&cad.tipo0==='od'?`<b style="display:block;margin-top:8px">Placa</b><input class="rrBres" data-rr="cadPlaca" maxlength="7" placeholder="Ex.: ABC1D23" value="${e(cad.placa)}" autocapitalize="characters" autocomplete="off" spellcheck="false">`:''}</div></div>
