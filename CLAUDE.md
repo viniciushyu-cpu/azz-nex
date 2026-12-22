@@ -257,6 +257,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Pastinha só começa quando a Tailane recebe (22/12, gerente: "quando o carro chega no estoque não quer dizer que a pastinha chegou")**: 0 km vendido
   na loja sem pastinha marcada = **"⏳ a pastinha ainda não chegou"** (neutro, sem dias/vermelho, não conta no número) com o botão **📁 A pastinha chegou**;
   só depois que ela marca (itens + foto) a pastinha conta como pendente do vendedor. Vale na tela dela e na aba Pastinha do 📮 do gerente.
+  **Só 0 km FATURADO e ainda NA LOJA (22/12, gerente: "tem carro que nem faturou ainda e aparece")**: `azz_pastinha_lista` só traz carro com venda FAT/REFAT
+  (ou pastinha já marcada) e sem saída; carro que já saiu não aparece mais.
 - **Pastinha 21/12 (gerente: "é só colocar a foto que a informação vai aparecer para o vendedor")**: salvar com a foto **já avisa o vendedor**
   (`azz_pastinha_salvar` grava `entregue_em`); não existe mais o passo "Entreguei". Vendedor vê "📁 pastinha chegou · pegue com a Tailane" → **✅ Peguei a pastinha**.
 - **Quadro Malotes da Tailane (22/12, gerente: "na minha tela aparece o Paulo pra enviar e na da Tailane está tudo certo")**: o quadro/bloco **🗂 Malotes**
