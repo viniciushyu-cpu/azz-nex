@@ -272,6 +272,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **📦 Malotes e 📁 Pastinha 0 km na tela do gerente (22/12)** — `tailane-hub.js`: na barra da tela inicial (gerente e Allan), ao lado do **📮 Docs escritório**,
   os botões **📦 Malotes** (vendedor não entregou · com a Tailane falta enviar · enviados 15 dias) e **📁 Pastinha 0 km** (vendedor ainda não pegou · vendido
   sem pastinha marcada · pegou nos últimos 7 dias, com 📷), com número (amarelo; vermelho se atrasado). RPC `azz_tailane_resumo()` (gerente/Allan).
+  **Começa em 22/12 (gerente: "pode retirar os atrasados e começar de hoje")**: `azz_tailane_resumo` só conta carro recebido a partir de 22/12/2026
+  (variável `inicio`) — malotes e pastinhas antigos não aparecem nos botões nem no Minhas pendências (na tela da Tailane e dos vendedores continuam).
   (O gerente testou um botão único "👩 Tailane" com tudo dentro e **não gostou** — não voltar com ele.)
   **Minhas pendências** ganhou: pastinha que o vendedor não pegou (2+ dias), malote que o vendedor não entregou (3+ dias), malote recebido e não enviado (2+ dias)
   → "Abrir 📦 Malotes / 📁 Pastinha 0 km".
