@@ -22,12 +22,28 @@
 #azzLeads .li b{font-size:15px}#azzLeads .li small{color:#5b6b82}
 #azzLeads .tag{border-radius:6px;padding:2px 7px;font-size:11px;font-weight:900;background:#e8eefc;color:#2758df}
 #azzLeads .tag.m{background:#dc2626;color:#fff}
+#azzLeads .lf.op{background:#c2410c;animation:azzOp 1s infinite}#azzLeads .lf.opm{background:#0f766e}
+@keyframes azzOp{50%{background:#f97316}}
+#azzLeads .lf.op button,#azzLeads .lf.opm button{color:#9a3412}#azzLeads .lf.opm button{color:#0f766e}#azzLeads .lf.opm a{color:#0f766e}
 body.azzComLeads{padding-top:var(--azzLeadsH,46px)!important}`;
+ /* 22/12 gerente: 🔧 oportunidade da oficina (cliente aceitou avaliação) pisca para os vendedores como o lead do Syonet → ✋ Pegar → WhatsApp → ✅ Avaliei / ✕ Não quis */
+ let oport=null, opVistos=null;
  function sess(){try{return JSON.parse(localStorage.getItem(SESS_KEY));}catch(e){return null;}}
  async function rpc(){
   const s=sess(); if(!s||!s.access_token||(s.expires_at||0)<Date.now()) return null;   // quem renova o login é a própria tela
   const r=await fetch(SB.url+"/rest/v1/rpc/azz_leads_bolsao_ver",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:"{}"});
   return r.ok?r.json():null;
+ }
+ async function rpcN(n,a){const s=sess();if(!s||!s.access_token||(s.expires_at||0)<Date.now())return null;
+  const r=await fetch(SB.url+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify(a||{})});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch(e){}if(!r.ok)throw new Error(j&&j.message||'Não deu certo.');return j;}
+ const fone=t=>{const d=String(t||'').replace(/\D/g,'');return d.length===11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d;};
+ function htmlOport(){
+  if(!oport||oport.papel!=='vendedor')return '';const it=oport.itens||[];
+  const ab=it.filter(o=>!o.pego_por),mi=it.filter(o=>o.pego_por&&o.pego_por===oport.eu&&!o.resultado);
+  const carro=o=>[o.modelo,o.ano,o.placa].filter(Boolean).join(' · ');
+  return ab.slice(0,3).map(o=>`<div class="lf op"><span class="tx">🔧 OPORTUNIDADE DA OFICINA${o.destino?' · <u>para você</u>':''} · ${esc(o.cliente)}${carro(o)?' · '+esc(carro(o)):''} · aceitou avaliar o carro · há ${ha(o.criado_em)}</span><button data-op="pegar" data-id="${o.id}">✋ Pegar cliente</button></div>`).join('')
+   +mi.map(o=>`<div class="lf opm"><span class="tx">🔧 Seu cliente da oficina: ${esc(o.cliente)}${carro(o)?' · '+esc(carro(o)):''} · ${esc(fone(o.telefone))}</span><a href="https://wa.me/55${String(o.telefone||'').replace(/\D/g,'').replace(/^55/,'')}" target="_blank" rel="noopener">💬 WhatsApp</a><button data-op="avaliado" data-id="${o.id}">✅ Avaliei</button><button data-op="sem_interesse" data-id="${o.id}" class="sec">✕ Não quis</button></div>`).join('');
  }
  const mont=l=>/montadora/i.test(l.central||'');
  const ha=d=>{const m=Math.max(0,Math.round((Date.now()-new Date(d))/60000));return m<60?m+' min':Math.floor(m/60)+'h'+String(m%60).padStart(2,'0');};
@@ -47,13 +63,14 @@ body.azzComLeads{padding-top:var(--azzLeadsH,46px)!important}`;
   // aviso do vigia só no horário da loja (seg–sex 8h–18h30; gerente 06/12: à noite e no fim de semana atrapalhava)
   const agora=new Date(), hm=agora.getHours()*60+agora.getMinutes(), util=agora.getDay()>=1&&agora.getDay()<=5&&hm>=480&&hm<=1110;
   const parado=gerente&&util&&(!dados.vigia_em||Date.now()-new Date(dados.vigia_em)>5*60000||dados.vigia_situacao!=='ok');
-  if(!leads.length&&!parado){ box?.remove(); document.body.classList.remove('azzComLeads'); return; }
+  const op=htmlOport();
+  if(!leads.length&&!parado&&!op){ box?.remove(); document.body.classList.remove('azzComLeads'); return; }
   if(!box){ box=document.createElement('div'); box.id='azzLeads'; document.body.appendChild(box);
    box.addEventListener('click',e=>{
     if(e.target.closest('a'))return;
-    const b=e.target.closest('button'); if(b&&b.dataset.l==='notif'){ e.stopPropagation(); Notification.requestPermission().then(pinta); return; }
+    const b=e.target.closest('button'); if(b&&b.dataset.op){ e.stopPropagation(); acaoOp(b); return; } if(b&&b.dataset.l==='notif'){ e.stopPropagation(); Notification.requestPermission().then(pinta); return; }
     if(e.target.closest('.lf')&&!e.target.closest('.lf.vig')){ aberto=!aberto; pinta(); } }); }
-  let h='';
+  let h=op;
   if(leads.length){
    const m=leads.filter(mont).length, prim=leads[0];
    const tx=leads.length===1?`${mont(prim)?'🚨 MONTADORA — URGENTE · ':'🔴 Lead novo no bolsão · '}${esc(curto(prim.cliente))} · ${esc(prim.origem||'')} · há ${ha(prim.incluso_em)}`
@@ -64,7 +81,20 @@ body.azzComLeads{padding-top:var(--azzLeadsH,46px)!important}`;
   }
   if(parado) h+=`<div class="lf vig">⚠ Vigia do Syonet parado${dados.vigia_em?' desde '+new Date(dados.vigia_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):''} — no PC da loja, abra Syonet → Central de Leads e clique no favorito 👁 Vigia AZZ NEX.</div>`;
   box.innerHTML=h; document.body.classList.add('azzComLeads');
-  document.body.style.setProperty('--azzLeadsH',(box.querySelector('.lf')?.offsetHeight||40)+(box.querySelectorAll('.lf').length>1?box.querySelectorAll('.lf')[1].offsetHeight:0)+'px');
+  document.body.style.setProperty('--azzLeadsH',([...box.querySelectorAll('.lf')].reduce((t,x)=>t+x.offsetHeight,0)||40)+'px');
+ }
+ async function acaoOp(b){
+  const id=+b.dataset.id,a=b.dataset.op;b.disabled=true;
+  try{ if(a==='pegar'){const r=await rpcN('azz_oport_pegar',{p_id:id});alert('✅ Cliente é seu: '+(r&&r.cliente||'')+'\nTelefone: '+fone(r&&r.telefone)+'\nChame no WhatsApp e marque ✅ Avaliei quando fizer a avaliação.');}
+   else{let obs=null;if(a==='sem_interesse'){obs=prompt('Por que não quis? (opcional)');if(obs===null){b.disabled=false;return;}}await rpcN('azz_oport_resultado',{p_id:id,p_resultado:a,p_obs:obs});}
+  }catch(err){alert(err.message);}
+  await cicloOp();
+ }
+ async function cicloOp(){
+  try{ const r=await rpcN('azz_oport_lista'); if(!r)return; oport=r;
+   if(r.papel==='vendedor'){const ab=(r.itens||[]).filter(o=>!o.pego_por).map(o=>o.id);if(opVistos&&ab.some(i=>!opVistos.has(i)))bip();opVistos=new Set(ab);}
+   pinta();
+  }catch(e){}
  }
  async function ciclo(){
   try{ const r=await rpc(); if(!r)return; dados=r;
@@ -74,5 +104,5 @@ body.azzComLeads{padding-top:var(--azzLeadsH,46px)!important}`;
   }catch(e){}
  }
  const st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st);
- ciclo(); setInterval(ciclo,30000); setInterval(()=>{ if(dados?.leads?.length) pinta(); },60000);
+ ciclo(); setInterval(ciclo,30000); cicloOp(); setInterval(cicloOp,30000); setInterval(()=>{ if(dados?.leads?.length) pinta(); },60000);
 })();

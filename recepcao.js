@@ -26,7 +26,7 @@
  const SYONET='https://azzurra.syonet.com/portal/acessaSistema.do#/centralLeads.do';
 
  let aba='passantes',aviso=null,form=null,filtro='abertos',filtroL='abertos',dia=hojeISO();
- let PLAN=null,LEADS=null,TROCA=[],DIA=null,POS=[],REV=[],carregado={};
+ let PLAN=null,LEADS=null,TROCA=[],OPS=[],VEND=[],formOp=null,filtroRev='todos',DIA=null,POS=[],REV=[],carregado={};
  async function carregar(qual,force){
   if(!force&&carregado[qual]&&Date.now()-carregado[qual]<60e3)return;carregado[qual]=Date.now();
   try{
@@ -34,7 +34,7 @@
    if(qual==='syonet')LEADS=await rpc('azz_leads_bolsao_ver');
    if(qual==='dia')DIA=await rpc('azz_rec_dia',{p_dia:dia});
    if(qual==='pos')POS=await rpc('azz_rec_pos_entrega',{p_dias:35})||[];
-   if(qual==='rev')REV=await rpc('azz_rec_revisoes',{p_dias:7})||[];
+   if(qual==='rev'){REV=await rpc('azz_rec_revisoes',{p_dias:7})||[];OPS=(await rpc('azz_oport_lista'))?.itens||[];if(!VEND.length)VEND=await rpc('azz_rec_vendedores')||[];}
    if(qual==='troca'){const s=sessao(),d=new Date(Date.now()-3*3600e3-7*864e5).toISOString().slice(0,10);
     const r=await fetch(AZZ_CONFIG.url+'/rest/v1/azz_entregas?select=id,dia,hora,cliente,vendedor,pedido,modelo,chassi,etapa,vu_placa,radar_em,detran_em,homes_saida_em&vu_placa=not.is.null&vu_sem_troca=is.false&etapa=in.(agendada,pendencia,pronto,entregue)&dia=gte.'+d+'&order=dia.asc,hora.asc',{headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token}});
     if(!r.ok)throw Error('Não carregou as entregas com troca.');TROCA=await r.json()||[];}
@@ -45,13 +45,13 @@
 
  const nAtras=()=>linhasPlan('pers').filter(precisaLigar).length;
  const nPos=()=>POS.filter(e=>!e.lancado_em).length;
- const nRev=()=>REV.filter(r=>r.dia>=hojeISO()&&!r.msg_em).length;
+ const nRev=()=>REV.filter(r=>r.dia>=hojeISO()&&!r.msg_em).length+OPS.filter(o=>!o.pego_por&&!o.resultado).length;
  const libOk=e=>e.radar_em&&e.detran_em&&e.homes_saida_em;
  const nTroca=()=>TROCA.filter(e=>!libOk(e)&&e.etapa!=='entregue').length;
  const nLeads=()=>(LEADS?.leads||[]).length;
 
  const ABAS=[['passantes','📋','Passantes e avaliações',()=>nAtras(),'vm'],['syonet','🔔','Syonet · leads',()=>nLeads(),'vm'],['dia','📊','Faturados e pedidos do dia',()=>0,''],
-  ['troca','🔁','Liberação da troca',()=>nTroca(),'vm'],['pos','🎉','Pós-entrega',()=>nPos(),'am'],['rev','🔧','Revisões da oficina',()=>nRev(),'am']];
+  ['troca','🔁','Liberação da troca',()=>nTroca(),'vm'],['pos','🎉','Pós-entrega',()=>nPos(),'am'],['rev','🔧','Oficina · oportunidades',()=>nRev(),'am']];
 
  // 📋 Planilha Google "Renault Caxias" (Perseguição/Autoavaliar + Leads do mês) — chega sozinha pelo script da planilha (azz_rec_planilha_*)
  const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -142,16 +142,45 @@
    <td>${e.lancado_em?`<span class="rcPill vd">✅ Lançado ${esc(dh(e.lancado_em))}</span> <button class="rcMini" data-rc="pos" data-desf="1" data-id="${e.id}">↩</button>`:`<button class="rcMini pri" data-rc="pos" data-id="${e.id}">✅ Lancei na fábrica</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="rcVazio">Nenhuma entrega nos últimos 35 dias.</p>'}`;
  }
  const msgRev=r=>`Olá, ${prim(r.cliente)}! Aqui é da Renault Azzurra Caxias 😊 Vimos que ${r.veiculo?'o seu '+tit(r.veiculo):'o seu carro'} tem revisão agendada conosco ${r.dia===hojeISO()?'hoje':'no dia '+dm(r.dia)}. Aproveitando a visita, que tal fazer uma avaliação gratuita do seu carro para troca por um 0 km? Este mês temos condições especiais. Posso pedir para um consultor te esperar?`;
+ // 🔧 Oficina (22/12, gerente): 1) cliente aceitou avaliação → oportunidade pisca para os vendedores (todos ou um) · 2) agenda de revisões com rastreio
+ const stRev=r=>r.resultado==='interessado'?'aceitou':r.resultado==='sem_interesse'?'naoquis':r.resultado==='sem_resposta'?'semresp':r.msg_em?'enviada':'falta';
+ const ST_REV={falta:['⬜ Falta enviar','cz'],enviada:['📤 Enviada · aguardando resposta','az'],aceitou:['⭐ Aceitou avaliar','vd'],naoquis:['✕ Não quis','cz'],semresp:['🔕 Não respondeu','am']};
+ function htmlOp(){
+  const f=formOp,v=f.vend||'';const okPl=String(f.placa||'').replace(/[^A-Za-z0-9]/g,'').length>=7;
+  return `<div class="rcForm"><h3>⭐ Cliente da oficina aceitou a avaliação</h3>
+   <div class="rcGrid"><label>Nome do cliente<input data-op="cliente" value="${esc(f.cliente||'')}" placeholder="Nome e sobrenome"></label>
+   <label>Telefone / WhatsApp<input data-op="telefone" inputmode="tel" value="${esc(f.telefone||'')}" placeholder="(21) 99999-9999"></label>
+   <label>Placa do carro<input data-op="placa" value="${esc(f.placa||'')}" placeholder="ABC1D23" style="text-transform:uppercase"></label></div>
+   ${okPl?`<div class="rcGrid"><label>Modelo<input data-op="modelo" value="${esc(f.modelo||'')}" placeholder="Ex.: Sandero, Kwid, Duster…"></label><label>Ano<input data-op="ano" inputmode="numeric" value="${esc(f.ano||'')}" placeholder="Ex.: 2019"></label>
+    <label>Observação (opcional)<input data-op="obs" value="${esc(f.obs||'')}" placeholder="Ex.: quer trocar por Kardian"></label></div>
+   <p class="rcLbl">Para quem vai?</p><div class="rcTog"><button data-rc="opdest" data-v="" class="${!v?'on':''}">📣 Todos os vendedores</button>${VEND.map(x=>`<button data-rc="opdest" data-v="${esc(x)}" class="${v===x?'on':''}">${esc(tit(x))}</button>`).join('')}</div>
+   <div class="rcBts"><button class="rcPri" data-rc="opsalvar">🚀 Enviar ${v?'para '+esc(tit(v)):'para todos os vendedores'}</button><button data-rc="opcancelar">Cancelar</button></div>`
+   :`<p class="rcDica">Digite a placa para abrir modelo, ano e para quem enviar.</p><div class="rcBts"><button data-rc="opcancelar">Cancelar</button></div>`}</div>`;
+ }
+ function tOps(){
+  const l=OPS.slice(0,40);if(!l.length)return '';
+  const sit=o=>o.resultado==='avaliado'?'<span class="rcPill vd">✅ Avaliado</span>':o.resultado==='vendeu'?'<span class="rcPill vd">🎉 Vendeu</span>':o.resultado==='sem_interesse'?`<span class="rcPill cz">✕ Não quis</span>${o.resultado_obs?'<br><small>'+esc(o.resultado_obs)+'</small>':''}`
+   :o.pego_por?`<span class="rcPill az">✋ ${esc(tit(o.pego_por))} pegou</span><br><small>${esc(dh(o.pego_em))}</small>`:`<span class="rcPill ${horas(o.criado_em)>.5?'vm':'am'}">⏳ Ninguém pegou ainda</span>`;
+  return `<h3>⭐ Oportunidades enviadas aos vendedores · ${l.length}</h3><div class="rcTabW"><table class="rcTab"><thead><tr><th>Quando</th><th>Cliente</th><th>Telefone</th><th>Carro</th><th>Para</th><th>Situação</th><th></th></tr></thead><tbody>${l.map(o=>`<tr class="${o.resultado?'ok':!o.pego_por&&horas(o.criado_em)>.5?'atr':''}"><td>${esc(dh(o.criado_em))}</td><td><b>${esc(tit(o.cliente))}</b>${o.obs?`<br><small>${esc(o.obs)}</small>`:''}</td><td>${esc(fone(o.telefone))}</td>
+   <td>${esc(tit(o.modelo||''))} ${esc(o.ano||'')}<br><small>${esc(o.placa||'')}</small></td><td>${o.destino?esc(tit(o.destino)):'Todos'}</td><td>${sit(o)}</td>
+   <td>${o.pego_por&&!o.resultado?`<button class="rcMini" data-rc="opres" data-a="liberar" data-id="${o.id}" title="Devolver para os vendedores">↩ Liberar</button>`:''}${!o.resultado?`<button class="rcMini" data-rc="opres" data-a="cancelar" data-id="${o.id}">🗑</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+ }
  function tRev(){
-  const grupos={};for(const r of REV)(grupos[r.dia]=grupos[r.dia]||[]).push(r);
+  const vis=REV.filter(r=>filtroRev==='todos'||stRev(r)===filtroRev);
+  const cont=k=>REV.filter(r=>stRev(r)===k).length;
+  const grupos={};for(const r of vis)(grupos[r.dia]=grupos[r.dia]||[]).push(r);
   const dias=Object.keys(grupos).sort().filter(d=>d>=hojeISO()).concat(Object.keys(grupos).sort().filter(d=>d<hojeISO()).reverse());
-  return `<div class="rcTopo"><label class="rcPri lk up">📥 Enviar a agenda de revisões (planilha do e-mail)<input type="file" data-campo="planilha" accept=".xlsx,.xls,.csv" hidden></label></div>
-  <p class="rcDica">Envie a planilha de revisões que chega por e-mail. Para cada cliente: <b>📤 Mensagem</b> abre o WhatsApp com o convite para avaliar o carro na troca. Se tiver interesse, toque em <b>⭐ Interessado</b>, lance na planilha e passe para um vendedor.</p>
-  ${dias.length?dias.map(d=>`<h3>${d===hojeISO()?'HOJE':dm(d)} · ${grupos[d].length} revisões</h3><div class="rcTabW"><table class="rcTab"><thead><tr><th>Hora</th><th>Cliente</th><th>Carro</th><th>Telefone</th><th>Mensagem</th><th>Resultado</th></tr></thead><tbody>${grupos[d].map(r=>`<tr class="${r.resultado==='interessado'?'ok':''}"><td>${esc(r.hora||'')}</td><td><b>${esc(tit(r.cliente))}</b></td><td>${esc(r.veiculo||'')}${r.ano?' '+esc(r.ano):''}<br><small>${esc(r.placa||'')}</small></td><td>${esc(fone(r.telefone))||'—'}</td>
-   <td>${r.msg_em?`<span class="rcPill vd">✔ ${esc(dh(r.msg_em))}</span> <button class="rcMini" data-rc="rev" data-a="msg_desfazer" data-id="${r.id}">↩</button>`:zap(r.telefone)?`<a class="rcMini pri" data-rc="rev" data-a="msg" data-id="${r.id}" href="${zap(r.telefone,msgRev(r))}" target="_blank" rel="noopener">📤 Mensagem</a>`:'<small class="rcCinza">sem telefone</small>'}</td>
-   <td>${r.resultado==='interessado'?`<span class="rcPill vd">⭐ Interessado</span> <small>lance na planilha e passe para o vendedor</small>`:r.resultado==='sem_interesse'?'<span class="rcPill cz">Sem interesse</span>':''}
-    <div class="rcAcoes">${r.resultado?`<button class="rcMini" data-rc="rev" data-a="limpar" data-id="${r.id}">↩</button>`:`<button class="rcMini" data-rc="rev" data-a="interessado" data-id="${r.id}">⭐ Interessado</button><button class="rcMini" data-rc="rev" data-a="sem_interesse" data-id="${r.id}">Sem interesse</button>`}</div></td></tr>`).join('')}</tbody></table></div>`).join('')
-   :'<p class="rcVazio">Nenhuma revisão carregada. Envie a planilha do e-mail.</p>'}`;
+  const chip=(k,t)=>`<button class="${filtroRev===k?'on':''}" data-rc="filtroRev" data-f="${k}">${t} <b>${k==='todos'?REV.length:cont(k)}</b></button>`;
+  return `<div class="rcTopo"><button class="rcPri vd" data-rc="opnovo">⭐ Cliente aceitou avaliação</button><label class="rcPri lk up">📥 Enviar a agenda de revisões (planilha do e-mail)<input type="file" data-campo="planilha" accept=".xlsx,.xls,.csv" hidden></label></div>
+  ${formOp?htmlOp():''}${tOps()}
+  <h3>🔧 Agenda de revisões · mensagens</h3>
+  <p class="rcDica">Mande a mensagem para <b>todos</b> da agenda (📤 abre o WhatsApp já com o texto; ao tocar fica registrado que foi enviada). Depois marque a resposta: <b>⭐ Aceitou</b> (abre o cadastro e vai para os vendedores) · <b>✕ Não quis</b> · <b>🔕 Não respondeu</b>.</p>
+  <div class="rcFil rcFilRev">${chip('todos','Todas')}${chip('falta','⬜ Falta enviar')}${chip('enviada','📤 Aguardando resposta')}${chip('aceitou','⭐ Aceitaram')}${chip('naoquis','✕ Não quiseram')}${chip('semresp','🔕 Não responderam')}</div>
+  ${dias.length?dias.map(d=>`<h3>${d===hojeISO()?'HOJE':dm(d)} · ${grupos[d].length}</h3><div class="rcTabW"><table class="rcTab"><thead><tr><th>Hora</th><th>Cliente</th><th>Carro</th><th>Telefone</th><th>Mensagem</th><th>Resposta</th></tr></thead><tbody>${grupos[d].map(r=>{const st=stRev(r);return `<tr class="${st==='aceitou'?'ok':st==='enviada'&&horas(r.msg_em)>=24?'lig':''}"><td>${esc(r.hora||'')}</td><td><b>${esc(tit(r.cliente))}</b></td><td>${esc(r.veiculo||'')}${r.ano?' '+esc(r.ano):''}<br><small>${esc(r.placa||'')}</small></td><td>${esc(fone(r.telefone))||'—'}</td>
+   <td>${r.msg_em?`<span class="rcPill vd">✔ enviada ${esc(dh(r.msg_em))}</span> <a class="rcMini" data-rc="rev" data-a="msg" data-id="${r.id}" href="${zap(r.telefone,msgRev(r))}" target="_blank" rel="noopener" title="Mandar de novo">↻</a> <button class="rcMini" data-rc="rev" data-a="msg_desfazer" data-id="${r.id}" title="Não foi enviada">↩</button>`:zap(r.telefone)?`<a class="rcMini pri" data-rc="rev" data-a="msg" data-id="${r.id}" href="${zap(r.telefone,msgRev(r))}" target="_blank" rel="noopener">📤 Enviar mensagem</a>`:'<small class="rcCinza">sem telefone</small>'}</td>
+   <td><span class="rcPill ${ST_REV[st][1]}">${ST_REV[st][0]}</span>${st==='enviada'&&horas(r.msg_em)>=24?'<br><small>já passou 1 dia</small>':''}
+    <div class="rcAcoes">${r.resultado?`<button class="rcMini" data-rc="rev" data-a="limpar" data-id="${r.id}">↩</button>`:`<button class="rcMini" data-rc="revaceitou" data-id="${r.id}">⭐ Aceitou</button><button class="rcMini" data-rc="rev" data-a="sem_interesse" data-id="${r.id}">✕ Não quis</button>${r.msg_em?`<button class="rcMini" data-rc="rev" data-a="sem_resposta" data-id="${r.id}">🔕 Não respondeu</button>`:''}`}</div></td></tr>`;}).join('')}</tbody></table></div>`).join('')
+   :`<p class="rcVazio">${REV.length?'Nada neste filtro.':'Nenhuma revisão carregada. Envie a planilha do e-mail.'}</p>`}`;
  }
  function desenhar(){
   const box=document.getElementById('recApp');if(!box)return;box.dataset.ok='1';
@@ -187,6 +216,15 @@
   if(a==='filtro'){filtro=b.dataset.f;desenhar();return;}
   if(a==='copiar-placa'){try{await navigator.clipboard.writeText(b.dataset.p);aviso={t:'📋 Placa '+b.dataset.p+' copiada.'};}catch{aviso={t:'Placa: '+b.dataset.p};}desenhar();return;}
   if(a==='lib'){b.disabled=true;try{await rpc('azz_ent_liberacao_marcar',{p_entrega:id,p_item:b.dataset.k,p_desfazer:!!b.dataset.desf});await carregar('troca',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
+  if(a==='filtroRev'){filtroRev=b.dataset.f;desenhar();return;}
+  if(a==='opnovo'){formOp={cliente:'',telefone:'',placa:'',modelo:'',ano:'',obs:'',vend:''};desenhar();return;}
+  if(a==='opcancelar'){formOp=null;desenhar();return;}
+  if(a==='opdest'){formOp.vend=b.dataset.v;desenhar();return;}
+  if(a==='revaceitou'){const r=REV.find(x=>x.id==id);formOp={revisao:+id,cliente:tit(r?.cliente),telefone:r?.telefone||'',placa:r?.placa||'',modelo:tit(r?.veiculo||''),ano:r?.ano||'',obs:'',vend:''};desenhar();document.querySelector('#recApp .rcForm')?.scrollIntoView({block:'center'});return;}
+  if(a==='opsalvar'){b.disabled=true;try{await rpc('azz_oport_criar',{p_cliente:formOp.cliente,p_telefone:formOp.telefone,p_placa:formOp.placa,p_modelo:formOp.modelo,p_ano:formOp.ano,p_obs:formOp.obs,p_vendedor:formOp.vend||null,p_revisao:formOp.revisao||null});
+    aviso={t:'🚀 Enviado '+(formOp.vend?'para '+tit(formOp.vend):'para todos os vendedores')+'. Já está piscando na tela deles.'};formOp=null;await carregar('rev',true);}catch(e){b.disabled=false;aviso={t:e.message,erro:true};desenhar();}return;}
+  if(a==='opres'){const ac=b.dataset.a;if(ac==='cancelar'&&!confirm('Apagar esta oportunidade? Ela some da tela dos vendedores.'))return;if(ac==='liberar'&&!confirm('Devolver para os vendedores pegarem de novo?'))return;
+   b.disabled=true;try{await rpc('azz_oport_resultado',{p_id:+id,p_resultado:ac});await carregar('rev',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
   if(a==='filtroL'){filtroL=b.dataset.f;desenhar();return;}
   if(a==='lig'){let obs=null;if(!b.dataset.desf){obs=prompt('Como foi a ligação? (o que o cliente achou da negociação, se dá para fechar)');if(obs===null)return;}
    b.disabled=true;try{await rpc('azz_rec_planilha_marcar',{p_chave:b.dataset.k,p_desfazer:!!b.dataset.desf,p_obs:obs});await carregar('passantes',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
@@ -194,7 +232,7 @@
   if(a==='pos'){b.disabled=true;try{await rpc('azz_rec_pos_entrega_marcar',{p_entrega:id,p_desfazer:!!b.dataset.desf});await carregar('pos',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
   if(a==='rev'){const ac=b.dataset.a;if(ac!=='msg')ev.preventDefault();try{await rpc('azz_rec_revisao_marcar',{p_id:+id,p_acao:ac});await carregar('rev',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
  });
- document.addEventListener('input',ev=>{const k=ev.target.dataset?.campo;if(!ev.target.closest?.('#recApp')||!k)return;});
+ document.addEventListener('input',ev=>{const o=ev.target.dataset?.op;if(o&&formOp&&ev.target.closest?.('#recApp')){const antes=String(formOp.placa||'').replace(/[^A-Za-z0-9]/g,'').length>=7;formOp[o]=o==='placa'?ev.target.value.toUpperCase():ev.target.value;if(o==='placa'&&(String(formOp.placa).replace(/[^A-Za-z0-9]/g,'').length>=7)!==antes){const pos=ev.target.selectionStart;desenhar();const n=document.querySelector('#recApp [data-op="placa"]');if(n){n.focus();n.setSelectionRange(pos,pos);}}return;}const k=ev.target.dataset?.campo;if(!ev.target.closest?.('#recApp')||!k)return;});
  document.addEventListener('change',async ev=>{const k=ev.target.dataset?.campo;if(!ev.target.closest?.('#recApp')||!k)return;
   if(k==='dia'){dia=ev.target.value||hojeISO();DIA=null;desenhar();carregar('dia',true);}
   if(k==='planilha'){const f=ev.target.files?.[0];if(!f)return;try{const l=await lerPlanilha(f);if(!l.length)throw Error('Não achei nenhum cliente na planilha.');
@@ -212,7 +250,7 @@
  #recApp .rcPri,#recApp .rcBts button{min-height:48px;padding:0 16px;border-radius:12px;border:0!important;font-weight:800;font-size:15px;background:#2563eb!important;color:#fff!important;width:auto!important;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
  #recApp .rcEnt .rcPri{background:#7c3aed!important}#recApp .rcEnt .rcPri.az{background:#334155!important}#recApp .rcEnt .rcPri.vd{background:#0f766e!important}
  #recApp .rcPri.az{background:#0e7490!important}#recApp .rcPri.vd{background:#16a34a!important}#recApp .rcBts button+button{background:#e2e8f0!important;color:#0b1b2e!important}
- #recApp .rcFil{margin-left:auto;display:flex;gap:4px}#recApp .rcFil button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #cbd5e1!important;background:#fff!important;color:#0b1b2e!important;font-weight:700;width:auto!important}#recApp .rcFil button.on{background:#0b1b2e!important;color:#fff!important}
+ #recApp .rcFil{margin-left:auto;display:flex;gap:4px}#recApp .rcFil button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #cbd5e1!important;background:#fff!important;color:#0b1b2e!important;font-weight:700;width:auto!important}#recApp .rcFilRev{margin:6px 0;flex-wrap:wrap}#recApp .rcFil button b{margin-left:4px}#recApp .rcFil button.on{background:#0b1b2e!important;color:#fff!important}
  #recApp .rcDica{background:#f1f5f9;border-radius:10px;padding:8px 12px;margin:6px 0;color:#334155}
  #recApp .rcVazio{padding:18px;text-align:center;color:#64748b;background:#f8fafc;border-radius:12px}
  #recApp .rcTabW{overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
@@ -243,7 +281,7 @@
   if(/[?&]ver=recepcao\b/.test(location.search))sessionStorage.setItem('azz-ver-recepcao','1');
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   new MutationObserver(vigiar).observe(document.body,{childList:true,subtree:true});vigiar();
-  setInterval(()=>{if(document.hidden||!document.getElementById('recApp')||form||document.activeElement?.closest?.('#recApp input'))return;carregarTudo(false);if(aba==='dia')carregar('dia');},60e3);
+  setInterval(()=>{if(document.hidden||!document.getElementById('recApp')||form||formOp||document.activeElement?.closest?.('#recApp input'))return;carregarTudo(false);if(aba==='dia')carregar('dia');},60e3);
  }
  window.AzzRecepcao={ativo,previa,desenhar};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',iniciar):iniciar();

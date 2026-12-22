@@ -292,8 +292,13 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (baixa de gravame) · **3 HOMES liberação de saída** (`azz_ent_liberacao_marcar`, colunas `radar_em/detran_em/homes_saida_em`; gerente/Allan/recepção/secretária).
 - **Faturados e pedidos do dia** (`azz_rec_dia`): pedidos pela data da venda, faturados pela data da nota + total do mês → 📋 Copiar texto / 📤 WhatsApp.
 - **Pós-entrega** (`azz_rec_pos_entrega`, `azz_pos_entrega`): entregues 35 dias → **✅ Lancei na fábrica** (↩ desfaz).
-- **Revisões da oficina** (`azz_revisoes`): ela envia a planilha do e-mail (.xlsx/.csv, colunas achadas pelo nome) → 📤 Mensagem de avaliação para troca (wa.me) →
-  ⭐ Interessado / Sem interesse.
+- **🔧 Oficina · oportunidades (22/12, gerente)**: **⭐ Cliente aceitou avaliação** → nome, telefone, placa (com a placa abre modelo, ano, obs) → **📣 Todos os vendedores**
+  ou um vendedor → `azz_oport_criar` (tabela `azz_oportunidades`). Na tela dos vendedores (faixa do `leads.js`, igual ao lead do Syonet) pisca laranja
+  "🔧 OPORTUNIDADE DA OFICINA" com **✋ Pegar cliente** (`azz_oport_pegar`: o primeiro leva; direcionada só o escolhido) → vira faixa verde com 💬 WhatsApp,
+  **✅ Avaliei** / **✕ Não quis** (`azz_oport_resultado`). A Recepção vê quem pegou e quando (vermelho com 30 min sem ninguém), ↩ Liberar e 🗑.
+  **Agenda de revisões** (`azz_revisoes`, planilha do e-mail): 📤 Enviar mensagem (wa.me, registra `msg_em`; ↻ manda de novo) → resposta **⭐ Aceitou** (abre o
+  cadastro da oportunidade já preenchido) / **✕ Não quis** / **🔕 Não respondeu**; filtros com números (Falta enviar · Aguardando · Aceitaram · Não quiseram ·
+  Não responderam). "Abriu/leu a mensagem" só com a API paga do WhatsApp (pelo wa.me não dá para saber).
 - Banco: `azz_rec_pode()` = gerente, recepcionista, aprendiz. Tabela `azz_passantes` + RPCs `azz_rec_passante_*` existem mas a tela usa a planilha (não lançar em dois lugares).
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
