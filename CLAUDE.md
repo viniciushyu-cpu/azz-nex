@@ -256,6 +256,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   avisado · 📸 foto do estoque no grupo) e o **VLibras** (widget oficial do governo, `vlibras.gov.br/app/vlibras-plugin.js`, só na tela dela) para traduzir em Libras.
 - **Pastinha 21/12 (gerente: "é só colocar a foto que a informação vai aparecer para o vendedor")**: salvar com a foto **já avisa o vendedor**
   (`azz_pastinha_salvar` grava `entregue_em`); não existe mais o passo "Entreguei". Vendedor vê "📁 pastinha chegou · pegue com a Tailane" → **✅ Peguei a pastinha**.
+- **Quadro Malotes da Tailane (22/12, gerente: "na minha tela aparece o Paulo pra enviar e na da Tailane está tudo certo")**: o quadro/bloco **🗂 Malotes**
+  mostra os dois passos — vendedor não entregou (✅ Recebi) **e** recebido falta enviar (📤 Enviei); antes só mostrava o 1º e o 2º ficava escondido no estoque seminovo.
 - **Malote enviado (21/12)**: depois de ✅ Recebi, botão **📤 Enviei o malote** (`azz_vu_malote_enviar`, ↩ desfaz; `checklist.malote='enviado'` + `malote_enviado_em`;
   auditoria `MALOTE_ENVIADO`).
 - **📮 Documentos enviados ao escritório (21/12, gerente: "caderno de protocolo… o escritório diz não ter recebido")** — `protocolo.js`

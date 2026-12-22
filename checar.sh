@@ -12,6 +12,7 @@ tem levy.js 'sem salvar o contato' 'Levy no celular: Enviar no WhatsApp abre a c
 tem entregas.js 'Agenda · hoje e próximos' 'Agendados: abre na Agenda (hoje + próximos + atrasados); entregues de dias anteriores só no relatório da semana'
 tem entregas.js 'azz_ent_pedir_autorizacao' 'Vendedor com carro que não chegou: Enviar autorização para o gerente (faixa azul no gerente)'
 tem entregas.js 'const operaQuadro' 'Recepção e secretária: mesmo quadro + ficha do gerente (só olhando acessórios/preparação/entrega)'
+tem tailane.js "c.malote==='entregue'" 'Tailane: malote recebido e não enviado aparece no quadro Malotes (Enviei)'
 tem painel.html 'tailane-hub.js' 'Botões Malotes e Pastinha 0 km do gerente'
 tem tailane-hub.js 'azz_pastinha_salvar' 'Pastinha e malote dentro do 📮 Documentos ao escritório (gerente com as ações da Tailane)'
 tem protocolo.js 'AzzTailaneHub?.abas' '📮 Documentos ao escritório com abas Pastinha e Malote'

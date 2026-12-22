@@ -95,8 +95,8 @@
  }
  function htmlMalotes(l){
   return l.map(c=>cartao('amar',`📦 ${esc(c.plate)} <small>${esc(c.model||'')}</small>`,
-   [`Vendedor <b>${esc(primeiro(c.seller)||'—')}</b>${c.client?' · cliente '+esc(c.client):''}`,'Manual + chave reserva + laudo'],
-   `<button data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`)).join('');
+   [`Vendedor <b>${esc(primeiro(c.seller)||'—')}</b>${c.client?' · cliente '+esc(c.client):''}`,c.malote==='entregue'?'✅ Recebido · falta enviar':'Manual + chave reserva + laudo'],
+   c.malote==='entregue'?`<button data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📤 Enviei o malote</button>`:`<button data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`)).join('');
  }
 
  const hora=iso=>{if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
@@ -140,7 +140,7 @@
    m==='enviado'?pill('📤 Enviado '+esc(hora(c.malote_enviado_em).split(' às')[0]),'az')+` <button class="tlMini" data-tl="malote-desfazer" data-id="${esc(c.remoteId)}">↩</button>`:m==='entregue'?pill('✅ Recebido','vd')+` <button class="tlMini pri" data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📤 Enviei o malote</button>`:(m==='pendente'?pill('📦 Vendedor não entregou','am')+' ':'')+`<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi</button>`,
    `<button class="tlMini" data-tl="ficha" data-id="${esc(c.plate)}">🔎 Ver</button> <button class="tlMini" data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="seminovo">🚚 Saída</button>`],(c.rastreador==='Sim'||c.rastreador===true)?'rast':'');}));}
  function tMalotes(l){return tabela(['Placa','Modelo','Cliente','Vendedor','O que vem',''],
-  l.map(c=>tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(c.client||'—'),`<b>${esc(primeiro(c.seller)||'—')}</b>`,'Manual + chave reserva + laudo',`<button class="tlMini pri" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`])));}
+  l.map(c=>tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(c.client||'—'),`<b>${esc(primeiro(c.seller)||'—')}</b>`,c.malote==='entregue'?'<span class="tlOk">✅ recebido · falta enviar</span>':'Manual + chave reserva + laudo',c.malote==='entregue'?`<button class="tlMini pri" data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📤 Enviei o malote</button>`:`<button class="tlMini pri" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`])));}
  function tPastinhas(l){const ck=ok=>ok?'<span class="tlOk">✅</span>':'<span class="tlRuim">❌</span>';
   return tabela(['Modelo','Chassi','Cliente','Vendedor','Manual','Nota','Chave res.','Foto','Situação',''],
   l.map(x=>{const vend=primeiro(x.vendedor)||'—',mar=!!x.recebida_em;
@@ -179,7 +179,7 @@
   const tro=D.troca.filter(o=>casa(o.plate,o.model,o.client,o.seller));
   const km=D.km.filter(c=>{const v=VENDAS.get(fim7(c.chassis));return casa(c.chassis,c.model,c.client,c.seller,c.color,v?.cliente,v?.nf_numero);});
   const semi=D.semi.filter(c=>casa(c.plate,c.model,c.client,c.seller,c.color));
-  const nfPend=D.semi.filter(c=>!nfSemiFeita(c)).length,mal=D.semi.filter(c=>c.malote==='pendente');
+  const nfPend=D.semi.filter(c=>!nfSemiFeita(c)).length,mal=D.semi.filter(c=>c.malote==='pendente'||c.malote==='entregue');   // 22/12 gerente: recebido e ainda não enviado também aparece aqui
   const malF=mal.filter(c=>casa(c.plate,c.model,c.client,c.seller));
   const velho=D.caminho.filter(o=>dias(o.createdAtISO)>=7).length;
   const kmFat=D.km.filter(c=>VENDAS.get(fim7(c.chassis))?.nf_numero).length;
@@ -197,7 +197,7 @@
     ${tile('caminho','📦',D.caminho.length,'A caminho do galpão',velho?`🚨 ${velho} com 7+ dias`:'',velho?'ruim':'')}
     ${tile('km','🚗',D.km.length,'0 km na loja',`${kmFat} faturado${kmFat===1?'':'s'}`)}
     ${tile('semi','🚙',D.semi.length,'Seminovos na loja',nfPend?`⏳ ${nfPend} NF pendente${nfPend>1?'s':''}`:'NF em dia ✓',nfPend?'amar':'')}
-    ${tile('malote','🗂',mal.length,'Malotes a receber','',mal.length?'amar':'')}
+    ${tile('malote','🗂',mal.length,'Malotes',(()=>{const r=mal.filter(c=>c.malote==='pendente').length,e=mal.length-r;return [r?r+' a receber':'',e?e+' a enviar':''].filter(Boolean).join(' · ');})(),mal.length?'amar':'')}
     <button class="tlTile ${PROT?.atrasadas?'ruim':PROT?.pendentes?'amar':''}" data-tl="protocolo"><span class="tlTileN">📮 ${PROT?PROT.pendentes:'…'}</span><span class="tlTileT">Docs para o escritório</span>${PROT?.atrasadas?`<span class="tlTileS">🚨 ${PROT.atrasadas} com 2+ dias</span>`:''}</button>
     ${tile('pastinha','📁',pasFaz,'Pastinhas do 0 km',pasAg?`⏳ ${pasAg} aguardando vendedor`:'',pasFaz?'amar':'')}
    </div>
@@ -206,7 +206,7 @@
    ${bloco('pastinha','📁','Pastinha do 0 km · manual, nota e chave reserva',pas.length,(largo()?tPastinhas(pas):htmlPastinhas(pas)))}
    ${bloco('km','🚗','Estoque 0 km · na loja',km.length,(largo()?tKm(km):htmlKm(km)))}
    ${bloco('semi','🚙','Estoque seminovo · na loja',semi.length,(largo()?tSemi(semi):htmlSemi(semi)))}
-   ${bloco('malote','🗂','Malotes da troca · vendedor ainda não entregou',malF.length,(largo()?tMalotes(malF):htmlMalotes(malF)))}`;
+   ${bloco('malote','🗂','Malotes da troca · receber do vendedor e enviar',malF.length,(largo()?tMalotes(malF):htmlMalotes(malF)))}`;
   pintarFotos();
  }
  function pintarFotos(){document.querySelectorAll('#tailApp img[data-foto]:not([src])').forEach(async im=>{try{im.src=await urlFoto(im.dataset.foto);}catch{im.remove();}});}
