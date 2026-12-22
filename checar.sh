@@ -12,6 +12,8 @@ tem levy.js 'sem salvar o contato' 'Levy no celular: Enviar no WhatsApp abre a c
 tem entregas.js 'Agenda · hoje e próximos' 'Agendados: abre na Agenda (hoje + próximos + atrasados); entregues de dias anteriores só no relatório da semana'
 tem entregas.js 'azz_ent_pedir_autorizacao' 'Vendedor com carro que não chegou: Enviar autorização para o gerente (faixa azul no gerente)'
 tem entregas.js 'const operaQuadro' 'Recepção e secretária: mesmo quadro + ficha do gerente (só olhando acessórios/preparação/entrega)'
+tem levy.js 'registra já no toque' 'Entrega: foto/mensagem registradas no toque (no celular o WhatsApp pausava a tela e não registrava)'
+tem entregas.js 'data-v="ja"' 'Entregues: botão ✅ Já enviei (só marcar)'
 tem meu-vendas.js 'data-reagendar' 'Vendedor reagenda a entrega do carro dele (só horários livres)'
 tem meu-vendas.js 'VENDAS.filter(ehMeu)' 'Desafio da semana conta só as vendas do próprio vendedor (não a loja toda)'
 tem pedir-rapido.js 'On Demand' 'On Demand: 0 km emplacado (chassi + placa + itens) ao lado do pedido ao galpão'

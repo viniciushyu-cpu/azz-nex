@@ -483,6 +483,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
      ${u?`<button data-v="foto" style="${bt};background:#25d366;color:#fff">📤 ${x.foto_enviada_em&&x.agradecimento_em?'Enviar de novo (foto + mensagem)':'Enviar foto + mensagem'}</button>`:`<button data-v="msg" style="${bt};background:#25d366;color:#fff">⭐ ${x.agradecimento_em?'Enviar mensagem de novo':'Enviar mensagem com avaliação'}</button>`}
      ${u?`<a href="${u}" target="_blank" rel="noopener" style="${bt};background:#fff;color:#16324f">Tamanho real</a>`:''}
+     ${x.foto_enviada_em&&x.agradecimento_em?'':`<button data-v="ja" style="${bt};background:#fff;color:#15803d">✅ Já enviei (só marcar)</button>`}
      <button data-v="x" style="${bt};background:#475569;color:#fff">✕ Fechar</button></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
      <label style="${bt};background:#fff;color:#16324f;display:inline-flex;align-items:center;gap:6px">📷 ${u?'Trocar foto':'Colocar foto'}<input type="file" accept="image/*" data-v="nova" hidden></label>
@@ -505,15 +506,17 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
     if(k==='del'){if(!confirm('Excluir a foto da entrega de '+(x.cliente||'')+'? Depois você pode colocar outra.'))return;
      try{await rpc('azz_ent_momento_trocar',{p_id:x.id,p_caminho:null});fechar();aviso('Foto excluída ✓');await carregarEntregues();}catch(err){aviso(err.message,'erro');}return;}
     const n=String(x.telefone||'').replace(/\D/g,''),num=n.length>=10?(n.length<=11?'55'+n:n):'';
+    if(k==='ja'){try{await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'foto'});await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});fechar();aviso('Marcado como enviado ✓');await carregarEntregues();}catch(err){aviso(err.message,'erro');}return;}
+    const reg=k==='foto'?Promise.all([rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'foto'}),rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'})]):k==='msg'?rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'}):null;   // 22/12: registra já no toque
     try{
-     if(k==='msg'){window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(x)),'_blank');await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});}
+     if(k==='msg'){window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(x)),'_blank');await reg;}
      if(k==='foto'&&azzEhPC()){await azzZapFotoPC((async()=>(window.azzMarca||(y=>y))(await (await fetch(u)).blob()))(),num,msgZap(x),m=>aviso(m));
-      await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'foto'});await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});fechar();await carregarEntregues();return;}
+      await reg;fechar();await carregarEntregues();return;}
      if(k==='foto'){const blob=await (window.azzMarca||(y=>y))(await (await fetch(u)).blob());const file=new File([blob],'momento-especial.jpg',{type:'image/jpeg'});
       const legenda=msgZap(x);
       if(navigator.canShare?.({files:[file],text:legenda}))await navigator.share({files:[file],text:legenda});
       else{const a2=document.createElement('a');a2.href=URL.createObjectURL(blob);a2.download='entrega-renault.jpg';a2.click();try{await navigator.clipboard.writeText(legenda);}catch{}window.open('https://wa.me/'+num,'_blank');aviso('Foto baixada e mensagem copiada: anexe a foto (📎) e cole o texto como legenda.');}
-      await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'foto'});await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});}
+      await reg;}
      fechar();aviso('Registrado como enviado ✓');await carregarEntregues();
     }catch(err){if(err?.name!=='AbortError')aviso(err.message||'Não deu certo.','erro');}
    };
@@ -609,6 +612,8 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    return;}
   if(a==='zapGer'){const n=(e.telefone||'').replace(/\D/g,'');const num=n.length>=10?(n.length<=11?'55'+n:n):'';const txt=msgZap(e);
    const blobP=(async()=>(window.azzMarca||(x=>x))(await (await fetch(await urlFoto(e.foto_momento))).blob()))();
+   if(!azzEhPC()&&!num){aviso('Digite o WhatsApp do cliente primeiro.','erro');return;}
+   const reg=Promise.all([rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}),rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'})]);   // 22/12: registra já no toque
    try{
     if(azzEhPC())await azzZapFotoPC(blobP,num,txt,m=>aviso(m));
     else{/* celular (gerente 17/12): abre a conversa pelo número, sem salvar o contato, com a mensagem; a foto fica salva → 📎 → Galeria */
@@ -616,8 +621,8 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
      window.open('https://wa.me/'+num+'?text='+encodeURIComponent(txt),'_blank');
      aviso('No WhatsApp: toque no 📎 → Galeria → escolha a foto do cliente e envie.');
      try{const b=await blobP;const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='entrega-'+String(e.cliente||'cliente').trim().split(/\s+/)[0].toLowerCase()+'.jpg';document.body.appendChild(l);l.click();l.remove();}catch{}}
-    trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}));trocar(await rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'}));desenhar();
    }catch(err){if(err?.name!=='AbortError')aviso('Não consegui abrir a foto para enviar.','erro');}
+   try{const [r1,r2]=await reg;trocar(r1);trocar(r2);desenhar();}catch(err){aviso('Não consegui registrar o envio: '+err.message,'erro');}
    return;}
   if(a==='entregueGer'){
    const falta=[!e.prep_ok_em&&'a preparação do Alex',(e.acessorios||[]).length&&!e.acess_ok_em&&'a conferência dos acessórios'].filter(Boolean);
