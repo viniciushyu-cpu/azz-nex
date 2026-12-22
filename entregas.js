@@ -21,7 +21,10 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  const ACESS_RAPIDOS=['Tapete','Película','Multimídia','Protetor de cárter','Engate'];
  const papelTela=()=>document.getElementById('role')?.value||'';          // gerente | allan | alex | secretaria
  const ehGerente=()=>papelTela()==='gerente';
- const ehQuadro=()=>ehGerente()||papelTela()==='allan';   // 16/12 gerente: Allan usa o mesmo quadro + ficha (confere acessórios, preparação e entrega)
+ const operaQuadro=()=>ehGerente()||papelTela()==='allan';   // 16/12 gerente: Allan usa o mesmo quadro + ficha (confere acessórios, preparação e entrega)
+ /* 22/12 gerente ("colocar a tela da recepção da agenda conforme eu uso, padrão para todos"): Recepção e secretária veem o MESMO quadro + ficha,
+    só olhando (acessórios, preparação e entrega continuam com quem faz). */
+ const ehQuadro=()=>operaQuadro()||ehRec()||papelTela()==='secretaria';
  const ehAlex=()=>papelTela()==='alex';
  const podeAgendar=()=>['gerente','allan','secretaria','entregador','vendedor'].includes(papelTela());
  const ehRec=()=>{try{return papelTela()==='vendedor'&&operacional.identidade()?.funcao==='recepcionista';}catch{return false;}};   // 22/12 gerente: Recepção agenda/reagenda e vê a preparação (não edita/cancela, não marca preparação)
@@ -202,7 +205,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  function partesCarro(e){
   const ck=e.checklist||{},acc=e.acessorios||[];
   const okItens=ITENS.every(([k])=>ck[k])&&e.foto_bateria&&e.foto_chassi;
-  const podePrep=ehAlex()||ehQuadro()||papelTela()==='entregador';
+  const podePrep=ehAlex()||operaQuadro()||papelTela()==='entregador';
   return {
    info:`<div class="entInfo">
     <div class="entLinha1"><b>${esc(e.modelo)} · ${esc(e.cor||'')}</b><span class="entChip ${e.etapa}">${etapaNome(e)}</span></div>
@@ -273,7 +276,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   const c=colunasGer();
   const atv=tela.col||(c.prep.length?'prep':c.ag.length?'ag':'ok');
   const col=(cls,tit,sub,l,vazio)=>`<section class="gCol ${cls} ${atv===cls?'ativo':''}"><h2>${tit}<span>${l.length}</span></h2><p>${sub}</p>${l.map(cardGer).join('')||`<p class="gVazio">${vazio}</p>`}</section>`;
-  return `<div class="gTopo"><div class="gBts">${`<button class="gBt azul" data-a="agendar">＋ Agendar entrega</button>`}<button class="gBt" data-a="entregues">✅ Entregues · foto e avaliação</button><button class="gBt" data-a="bloquear">🔒 Bloquear horários</button></div>
+  return `<div class="gTopo"><div class="gBts">${`<button class="gBt azul" data-a="agendar">＋ Agendar entrega</button>`}${operaQuadro()?'<button class="gBt" data-a="entregues">✅ Entregues · foto e avaliação</button>':''}${podeBloquear()?'<button class="gBt" data-a="bloquear">🔒 Bloquear horários</button>':''}${ehQuadro()&&!operaQuadro()?'<button class="gBt" data-a="agendadosQ">📋 Agendados</button>':''}</div>
    <div class="gAlertas">${alertas().replace(/entAlerta/g,'gAlerta')}</div></div>
    <div class="gTabs">${[['prep','Preparação',c.prep.length],['ag','Agendado',c.ag.length],['ok','Pronto',c.ok.length]].map(([k,n,q])=>`<button type="button" class="${k} ${atv===k?'on':''}" data-a="gColuna" data-v="${k}">${n} <b>${q}</b></button>`).join('')}</div>
    <div class="gCols">
@@ -286,6 +289,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  }
  function accGer(e){   // gerente marca item a item e confirma a instalação ali mesmo (sem abrir a tela da Cíntia)
   const acc=e.acessorios||[];
+  if(!operaQuadro())return acc.length?`${acc.map(x=>`<div class="fAcc"><span class="entCheck ${x.instalado_em?'on':''}" style="cursor:default"><span class="box">${x.instalado_em?'✓':''}</span><span>${esc(x.nome)}<br><small>${x.os?'OS '+esc(x.os):ehTapete(x)?'<b class="gSemOS">tapete sem OS</b>':'OS opcional'}</small></span></span></div>`).join('')}${window.azzOSHtml?azzOSHtml(e):''}<p class="entMuted">${e.acess_ok_em?'✅ Acessórios instalados e conferidos':'⏳ Aguardando a instalação dos acessórios'}</p>`:`<p class="entMuted">${e.sem_acessorio?'Sem acessório.':'Nenhum acessório lançado.'}</p>`;
   if(!acc.length)return `<p class="entMuted">${e.sem_acessorio?'Sem acessório.':'Nenhum acessório lançado.'}</p><button class="entMini largo" data-a="addacc">＋ Acessório</button>`;
   return `${acc.map((x,i)=>`<div class="fAcc"><button class="entCheck ${x.instalado_em?'on':''}" data-a="instalar" data-i="${i}"><span class="box">${x.instalado_em?'✓':''}</span><span>${esc(x.nome)}<br><small>${x.os?'OS '+esc(x.os):ehTapete(x)?'<b class="gSemOS">tapete sem OS</b>':'OS opcional'}</small></span></button>
     ${!x.os?`<button class="entMini" data-a="os" data-i="${i}">OS</button>`:''}${!x.instalado_em?`<button class="entMini x" data-a="remAcc" data-i="${i}" title="Tirar acessório">✕</button>`:''}</div>`).join('')}
@@ -323,8 +327,8 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
       `<div class="fDados"><span>Dia e hora: <b>${dataCurta(e.dia)} · ${hora(e.hora)}</b></span><span>Local: <b>${esc(e.local||'Loja')}</b></span><span>Emplacamento: <b>${e.emplacamento?'SIM':'NÃO'}</b></span><span>WhatsApp: <b>${esc(e.telefone||'—')}</b></span><span>Carro da troca: <b>${e.vu_sem_troca?'sem troca':esc(e.vu_placa||'—')}</b>${podeAgendar()?' <button type="button" class="entMini" data-a="trocaPlaca">✏️</button>':''}</span></div>
        ${e.pendencia?`<div class="entPend">⚠ Pendência: ${esc(e.pendencia)}</div>`:''}${p.acoes}`)}
     ${sec(accOk?'feito':'abre','🧩 2 · Acessórios',accOk?(temAcc?'conferidos ✓':'sem acessório'):'a conferir',accGer(e))}
-    ${sec(prepOk?'feito':'abre','🧽 3 · Preparação',prepOk?'pronta ✓':'Alex',p.prep+p.prepFim)}
-    ${sec(e.etapa==='pronto'?'abre':'','🎉 4 · Entrega',e.etapa==='pronto'?'liberado':'ainda não liberado (pode entregar com aviso)',entregaGer(e))}
+    ${sec(prepOk?'feito':'abre','🧽 3 · Preparação',prepOk?'pronta ✓':'Alex',operaQuadro()?p.prep+p.prepFim:`<p class="entMuted">${prepOk?'✅ Preparação pronta (Alex).':'⏳ Preparação ainda não feita. Falta: '+esc(faltas(e).join(', ')||'—')}</p>`)}
+    ${sec(e.etapa==='pronto'?'abre':'','🎉 4 · Entrega',e.etapa==='pronto'?'liberado':operaQuadro()?'ainda não liberado (pode entregar com aviso)':'ainda não liberado',operaQuadro()?entregaGer(e):`<p class="entMuted">${e.etapa==='pronto'?'✅ Carro liberado: a entrega é com o Levy.':'A entrega é feita pelo Levy / gerente depois de liberado.'}</p>`)}
    </div></div></div>`;
  }
  const ENT_ITENS=[['manual','Manual explicado e entregue'],['chave','Chave reserva entregue'],['explicado','Carro explicado por inteiro']];
@@ -515,6 +519,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    };
    return;}
   if(a==='entFiltro'){tela.filtro=b.dataset.f;return desenhar();}
+  if(a==='agendadosQ'){fechar();abrirAgendados();return;}
   if(a==='bloquear'){if(window.azzBloqueios)azzBloqueios.abrir();return;}
   if(a==='carro'){tela=ehQuadro()?{nome:'lista',id:b.dataset.id,col:tela.col}:{nome:'carro',id:b.dataset.id};return desenhar();}
   if(a==='fichaFechar'){tela={nome:'lista',col:tela.col};return desenhar();}
@@ -558,7 +563,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(!e)return;
   const atualizar=async(fn,msg)=>{try{const r=await agir(fn,msg);trocar(r);if(['cancelada','entregue'].includes(r.etapa))tela={nome:'lista'};desenhar();}catch{carregar();}};
   if(a==='item'){const k=b.dataset.k;return atualizar(()=>rpc('azz_ent_prep',{p_id:e.id,p_versao:e.versao,p_item:k,p_ok:!(e.checklist||{})[k]}));}
-  if(a==='accOkGer'){if(!ehQuadro())return;const ok=!e.acess_ok_em;
+  if(a==='accOkGer'){if(!operaQuadro())return;const ok=!e.acess_ok_em;
    if(ok&&(e.acessorios||[]).some(x=>!x.instalado_em)&&!confirm('Tem acessório sem ✓. Confirmar a instalação mesmo assim?'))return;
    return atualizar(()=>rpc('azz_ent_acess_ok',{p_id:e.id,p_versao:e.versao,p_ok:ok}),ok?'Acessórios conferidos ✓':'Conferência desfeita');}
   if(a==='instalar'){const i=Number(b.dataset.i);const ja=!!e.acessorios[i].instalado_em;return atualizar(()=>rpc('azz_ent_acessorio',{p_id:e.id,p_versao:e.versao,p_acao:ja?'desfazer':'instalar',p_indice:i,p_nome:null,p_os:null}));}

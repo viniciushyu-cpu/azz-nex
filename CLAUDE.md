@@ -227,6 +227,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Tocar no cartão abre a ficha; ao fechar Entregas volta para a tela de Agendados (`abrirAgendados`/`agDesenhar`/`agAtrasada`).
   **Faixa vermelha de pendência (16/12)**: entrega atrasada aparece no topo da tela inicial de **toda a equipe (menos vendedores)** com 🕐 Reagendar
   (quem pode agendar) e 📋 Ver agendados (`faixaAtrasadas`, confere a cada 5 min).
+  **Recepção e Tailane veem o mesmo quadro + ficha (22/12, gerente: "tela da recepção da agenda conforme eu uso, padrão")** — `ehQuadro()` inclui recepcionista e
+  secretaria; `operaQuadro()` (gerente/Allan) é quem marca acessórios, preparação e faz a entrega na ficha — para elas essas partes só mostram a situação.
+  Elas agendam/reagendam e corrigem a placa da troca; botão 📋 Agendados no topo do quadro.
   **Alex, Levy, Cíntia e vendedores continuam com as telas de antes** (o gerente vai perguntar a cada um depois).
 
 ## Tela da Tailane (secretária) — 21/12, gerente
