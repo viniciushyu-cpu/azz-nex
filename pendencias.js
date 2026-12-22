@@ -24,7 +24,7 @@
   return `<div class="pdTit">📋 Minhas pendências <b>${total}</b><small>toque para ver</small></div>`+gs.map(g=>{
    const [bg,fg]=COR[g.cor]||COR.azul,ab=abertos.has(g.k);
    return `<div class="pdG"><button type="button" class="pdL" data-pd="${esc(g.k)}"><span class="pdN" style="background:${bg};color:${fg}">${g.itens.length}</span><span class="pdT">${esc(g.titulo)}</span><span class="pdS">${ab?'▲':'▼'}</span></button>
-    ${ab?`<div class="pdI">${g.itens.map(i=>`<div>• ${esc(i)}</div>`).join('')}<button type="button" class="pdA" data-pd-abre="${esc(g.abre)}">Abrir ${g.abre==='vendas'?'Vendas':g.abre==='entregas'?'Entregas':g.abre==='estoque'?'Estoque':'quadro A receber'} ▸</button></div>`:''}</div>`;}).join('');
+    ${ab?`<div class="pdI">${g.itens.map(i=>`<div>• ${esc(i)}</div>`).join('')}<button type="button" class="pdA" data-pd-abre="${esc(g.abre)}">Abrir ${g.abre==='vendas'?'Vendas':g.abre==='entregas'?'Entregas':g.abre==='estoque'?'Estoque':g.abre==='tailane'?'👩 Tailane':'quadro A receber'} ▸</button></div>`:''}</div>`;}).join('');
  }
  function pintar(){
   if(!ehGerente()||typeof tab!=='undefined'&&tab!=='inicio'){document.getElementById('azzPend')?.remove();return;}
@@ -39,6 +39,7 @@
  document.addEventListener('click',e=>{
   const l=e.target.closest('[data-pd]');if(l){const k=l.dataset.pd;abertos.has(k)?abertos.delete(k):abertos.add(k);pintar();return;}
   const a=e.target.closest('[data-pd-abre]');if(!a)return;const d=a.dataset.pdAbre;
+  if(d==='tailane')return window.AzzTailaneHub?.abrir();
   if(d==='vendas')window.AzzVendas?.abrir();else if(d==='entregas')window.AzzEntregas?.abrir();else if(d==='estoque'&&typeof go==='function')go('estoque');
   else document.getElementById('azzAReceber')?.scrollIntoView({behavior:'smooth',block:'start'});
  });
