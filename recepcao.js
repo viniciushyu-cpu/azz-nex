@@ -67,7 +67,7 @@
  const diasDe=iso=>iso?Math.floor((Date.parse(hojeISO())-Date.parse(iso))/864e5):null;
  const fechou=st=>/^FECHOU|VENDID|SUCESSO/.test(st);
  const marca=l=>PLAN?.marcas?.[l.chave];
- const precisaLigar=l=>!fechou(l.status)&&!/^PERDID|DESIST/.test(l.status)&&diasDe(l.iso)>=2&&!marca(l);
+ const precisaLigar=l=>!fechou(l.status)&&!/^PERDID|DESIST/.test(l.status)&&diasDe(l.iso)>=2&&diasDe(l.iso)<=15&&!marca(l);   // só os últimos 15 dias (os mais antigos ficam na lista, sem cobrar)
  const pillSt=st=>`<span class="rcPill ${fechou(st)?'vd':/NEGOCI|ANDAMENTO|AGEND/.test(st)?'az':/NAO FECHOU|INSUCESSO|PERDID/.test(st)?'vm':'cz'}">${esc(st||'—')}</span>`;
  const syncTxt=()=>PLAN?.ultimo_em?`Atualizado da planilha ${esc(dh(PLAN.ultimo_em))}`:'A planilha ainda não enviou nada — falta instalar o script nela (o Vinicius faz uma vez).';
  const linkPlan=()=>PLAN?.url?`<a class="rcPri az lk" href="${esc(PLAN.url)}" target="_blank" rel="noopener">📄 Abrir a planilha</a>`:'';
@@ -80,10 +80,10 @@
    <td>${x.tel?`<a href="${zap(x.tel)}" target="_blank" rel="noopener">${esc(fone(x.tel))}</a>`:'—'}</td><td><b>${esc(prim(x.vend))}</b></td><td>${esc(tit(x.veic))}</td>
    <td>${pillSt(x.status)}${x.obs?`<br><small>${esc(x.obs)}</small>`:''}</td>
    <td>${m?`<span class="rcPill vd">📞 ${esc(dh(m.ligacao_em))}</span>${m.ligacao_obs?`<br><small>${esc(m.ligacao_obs)}</small>`:''} <button class="rcMini" data-rc="lig" data-desf="1" data-k="${esc(x.chave)}">↩</button>`
-     :fechou(x.status)?'':lig?`<button class="rcMini pri" data-rc="lig" data-k="${esc(x.chave)}">📞 Liguei</button>`:`<small class="rcCinza">ligar a partir de ${esc(dm(new Date(Date.parse(x.iso||hojeISO())+1728e5).toISOString()))}</small>`}</td></tr>`;}).join('');
+     :fechou(x.status)?'':lig?`<button class="rcMini pri" data-rc="lig" data-k="${esc(x.chave)}">📞 Liguei</button>`:d!=null&&d>15?`<button class="rcMini" data-rc="lig" data-k="${esc(x.chave)}">📞 Liguei</button>`:`<small class="rcCinza">ligar a partir de ${esc(dm(new Date(Date.parse(x.iso||hojeISO())+1728e5).toISOString()))}</small>`}</td></tr>`;}).join('');
   return `<div class="rcTopo">${linkPlan()}<span class="rcCinza">${syncTxt()}</span>
    <span class="rcFil"><button class="${filtro==='abertos'?'on':''}" data-rc="filtro" data-f="abertos">Não fechou / negociando</button><button class="${filtro==='todos'?'on':''}" data-rc="filtro" data-f="todos">Todos do mês</button></span></div>
-   <p class="rcDica">Vem direto da planilha <b>Perseguição / Autoavaliar</b> (passantes, preferência, avaliações). Continue lançando lá — aqui atualiza sozinho. Quem <b>não fechou</b> ou está <b>negociando</b> há 2 dias ou mais fica amarelo: ligue para saber se dá para fazer algo e o que o cliente achou da negociação, e toque em <b>📞 Liguei</b>.${nL?` <b class="rcVm">${nL} para ligar.</b>`:''}</p>
+   <p class="rcDica">Vem direto da planilha <b>Perseguição / Autoavaliar</b> (passantes, preferência, avaliações). Continue lançando lá — aqui atualiza sozinho. Quem <b>não fechou</b> ou está <b>negociando</b> há 2 dias ou mais (até 15 dias) fica amarelo: ligue para saber se dá para fazer algo e o que o cliente achou da negociação, e toque em <b>📞 Liguei</b>.${nL?` <b class="rcVm">${nL} para ligar.</b>`:''}</p>
    ${l.length?`<div class="rcTabW"><table class="rcTab"><thead><tr><th>Data</th><th>Tipo</th><th>Cliente</th><th>Telefone</th><th>Vendedor</th><th>Carro</th><th>Status</th><th>Ligação da recepção</th></tr></thead><tbody>${linhas}</tbody></table></div>`:`<p class="rcVazio">${PLAN?.ultimo_em?'Nenhum em aberto.':'Aguardando a planilha.'}</p>`}`;
  }
  function tLeadsPlan(){
