@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Condições do mês · AZZ NEX</title>
+<!-- 22/12 gerente: "Condições do mês" no lugar da Tabela de preços. Mesmo formato do painel de condições Renault (artifact do Grupo);
+     os DADOS (versões, preços, bônus, promoções) ficam no banco (azz_condicoes_mes, só com login) e o robô atualiza quando o painel original muda. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root{--bg:#F4F4F4;--surface:#FFFFFF;--soft:#E9E9E9;--line:#D2D2D2;--ink:#000;--muted:#4a4a4a;--head:#000;--head-ink:#FFF;--head-muted:#C8C8C8;
+ --green:#000;--green-soft:#FBF6A8;--green-ink:#1A1A1A;--orange:#EFDF00;--orange-soft:#FCF8C4;--orange-ink:#5E5700;--ok-soft:#E1F0DC;--ok-ink:#24551A;--focus:#000;--red-soft:#F9E0DC;--red-ink:#9B2414;
+ --display:"Barlow Condensed","Arial Narrow",sans-serif;--body:Barlow,"Segoe UI",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45}
+[hidden]{display:none!important}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:20px}
+header{--focus:#EFDF00;background:var(--head);color:var(--head-ink);padding-block:22px;border-bottom:6px solid var(--orange)}
+header .wrap{display:flex;flex-direction:column;gap:16px}
+.eyebrow{font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--orange)}
+h1{margin:0;font-family:var(--display);font-weight:800;font-size:46px;line-height:1}
+h2{margin:0;display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:27px;font-weight:700}
+header h2{font-size:22px}
+.step{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:17px;flex:none;background:var(--head);color:var(--head-ink)}
+header .step{background:var(--orange);color:#000}
+.status{font-size:14px;color:var(--head-muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.tab,.ver,.ano,.pay,.yn{all:unset;box-sizing:border-box;cursor:pointer}
+.tab{padding:10px 22px;border-radius:999px;border:2px solid rgba(255,255,255,.25);font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:.03em;text-transform:uppercase;color:var(--head-ink)}
+.tab:hover{border-color:rgba(255,255,255,.55)}
+.tab.on{background:var(--head-ink);color:var(--head);border-color:var(--head-ink)}
+.tab.ext{border-color:var(--orange);color:var(--orange)}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ver{min-height:64px;padding:12px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--head-ink);font-family:var(--display);font-size:22px;font-weight:700;line-height:1.1;display:flex;align-items:center}
+.ver.on{background:var(--head-ink);border-color:var(--head-ink);color:var(--head)}
+.ano{min-height:46px;padding:8px 18px;border-radius:10px;border:2px solid rgba(255,255,255,.25);color:var(--head-ink);font-family:var(--display);font-weight:700;font-size:20px;display:flex;align-items:center}
+.ano.on{background:var(--orange);border-color:var(--orange);color:#000}
+:is(.tab,.ver,.ano,.pay,.yn,.lnk):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+main.wrap{padding-block:26px 40px;display:flex;flex-direction:column;gap:30px}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;align-items:end}
+.fact{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lbl{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fact b{font-family:var(--display);font-size:30px;font-variant-numeric:tabular-nums}
+.fact small{font-size:14px;color:var(--muted)}
+.money{position:relative;display:block}
+.money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-family:var(--display);font-weight:700;font-size:17px;color:var(--muted)}
+.money input{width:100%;min-height:50px;padding:0 12px 0 42px;border-radius:10px;border:2px solid var(--focus);background:var(--bg);color:var(--ink);font:700 23px var(--display);font-variant-numeric:tabular-nums}
+.money input:focus{outline:none;background:var(--surface)}
+.yn{flex:1 1 220px;min-height:58px;padding:10px 16px;border-radius:12px;border:2px solid var(--line);background:var(--surface);font-family:var(--display);font-weight:700;font-size:21px;display:flex;flex-direction:column;justify-content:center}
+.yn small{font-family:var(--body);font-weight:500;font-size:14px;color:var(--muted)}
+.yn.on{border-color:var(--green);background:var(--green-soft)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.pay{padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:3px;min-width:0}
+.pay b{font-family:var(--display);font-size:21px;line-height:1.1}
+.pay small{font-size:14px;color:var(--muted)}
+.pay.on{border-color:var(--green);background:var(--green-soft)}
+.dre{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.col h3{margin:0;font-family:var(--display);font-size:22px;font-weight:700}
+.ln{display:flex;justify-content:space-between;gap:12px;padding-block:5px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ln span{color:var(--muted);min-width:0}
+.ln b{white-space:nowrap}
+.ln.tot{border-bottom:none;border-top:2px solid var(--ink);padding-top:8px;font-family:var(--display);font-size:25px;font-weight:800}
+.ln.tot span{color:var(--ink)}
+.ln.tot.nota{margin-bottom:10px}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;padding:7px 14px;border-radius:10px;border:2px solid var(--line);background:var(--surface);display:flex;flex-direction:column;justify-content:center;font-weight:700}
+.opt small{font-weight:500;font-size:13px;color:var(--muted)}
+.opt.on{background:var(--orange);border-color:var(--orange);color:#000}
+.opt.on small{color:#333000}
+.opt.off{opacity:.45;border-style:dashed}
+.sumline{display:flex;flex-wrap:wrap;gap:6px 28px;padding-top:12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.sumline span{color:var(--muted)}
+.sumline b{font-family:var(--display);font-size:23px;color:var(--ink);margin-left:6px}
+.note{font-size:15px;color:var(--muted);max-width:90ch;margin:0}
+.warn{padding:12px 14px;border-radius:10px;background:var(--orange-soft);color:var(--orange-ink);font-size:15px}
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--surface)}
+td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-size:17px}
+td b{font-size:18px}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+td small{display:block;font-size:13px;color:var(--muted)}
+#geral td small{white-space:normal;max-width:180px;margin-left:auto}
+#geral td:first-child small{margin-left:0}
+#geral tr.go td:first-child{min-width:160px}
+tr.go{cursor:pointer}
+tr.go:hover td{background:var(--soft)}
+tr.grp td{background:#000;font-size:14px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--orange);text-align:left}
+.gfil{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.gfil .opt{min-height:42px;font-size:17px}
+.simwrap{display:flex;flex-direction:column;gap:30px}
+body.ab-geral .sim{display:none!important}
+body:not(.ab-geral) .geralOnly{display:none!important}
+body.ab-neg .sim{display:none!important}
+body:not(.ab-neg) .negOnly{display:none!important}
+.cta{all:unset;box-sizing:border-box;cursor:pointer;min-height:54px;padding:12px 24px;border-radius:12px;background:var(--orange);color:#000;font-family:var(--display);font-weight:800;font-size:22px;text-align:center;align-self:flex-start}
+.panel.nhead{flex-direction:row;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.nhead b{font-family:var(--display);font-size:27px;line-height:1.1;display:block}
+.nhead small{font-size:15px;color:var(--muted)}
+.ngrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.ncol{display:flex;flex-direction:column;gap:20px;min-width:0}
+.nsum{position:sticky;top:16px}
+.ncampos{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;align-items:start}
+.nf{display:flex;flex-direction:column;gap:5px;min-width:0}
+.nf small{font-size:14px;color:var(--muted)}
+.nf small.err{color:var(--red-ink);font-weight:700}
+.money input.err{border-color:var(--red-ink)}
+.nbt{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--line);background:var(--surface);font-weight:700;font-size:15px;display:inline-flex;align-items:center;align-self:flex-start}
+.nst{padding:14px 18px;border-radius:14px;font-size:15px}
+.nst b{display:block;font-family:var(--display);font-size:25px;line-height:1.15}
+.nst.ok{background:var(--ok-soft);color:var(--ok-ink)}
+.nst.no{background:var(--red-soft);color:var(--red-ink)}
+.nbig{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.nbig b{font-family:var(--display);font-size:32px;font-variant-numeric:tabular-nums}
+#nTxt{width:100%;min-height:210px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px;font:15px var(--body)}
+@media (max-width:820px){.ngrid{grid-template-columns:minmax(0,1fr)}.nsum{position:static}}
+.nchk{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:44px}
+.nchk input{width:24px;height:24px;margin:0;flex:none;accent-color:#000}
+.nchk b{display:block;font-size:17px}
+.nchk small{font-size:14px;color:var(--muted)}
+#abas .tab{font-size:18px;padding:8px 18px}
+.cfgp{display:flex;flex-direction:column;gap:4px;max-width:360px}
+.cfgp small{font-size:13px;color:var(--muted)}
+footer{font-size:13px;color:var(--muted);line-height:1.6}
+.carregando{padding:60px 20px;text-align:center;font:700 22px var(--display)}
+.aviso{background:#FCF8C4;border:2px solid #EFDF00;color:#5E5700;border-radius:12px;padding:10px 14px;font-weight:700}
+@media (max-width:520px){h1{font-size:34px}.dre{grid-template-columns:minmax(0,1fr)}}
+@media print{header nav,.gfil{display:none}body{font-size:12px}td{font-size:12px}}
+</style></head>
+<body class="ab-geral">
+<div class="carregando" id="carregando">Carregando as condições do mês…</div>
+<div id="app" hidden>
+<header>
+  <div class="wrap">
+    <span class="eyebrow" id="eyebrow"></span>
+    <h1>Condições do mês · Renault</h1>
+    <nav class="row" id="abas" aria-label="Abas">
+      <button type="button" class="tab" data-aba="geral">Condições gerais</button>
+      <button type="button" class="tab" data-aba="sim">Simulador</button>
+      <button type="button" class="tab" data-aba="neg">Negociação</button>
+      <button type="button" class="tab ext" data-ext="ipva">🧾 IPVA da troca</button>
+      <button type="button" class="tab ext" data-ext="tabela">🖨 Tabela de preços</button>
+    </nav>
+    <div class="sim" style="display:flex;flex-direction:column;gap:16px">
+    <h2><span class="step">1</span>Canal de venda</h2>
+    <div class="row" id="canal"></div>
+    <h2><span class="step">2</span>Modelo</h2>
+    <nav class="row" id="tabs" aria-label="Modelos"></nav>
+    <h2><span class="step">3</span>Versão</h2>
+    <div class="vgrid" id="versions"></div>
+    <h2><span class="step">4</span>Ano/modelo</h2>
+    <div class="row" id="anos"></div>
+    </div>
+    <span class="status" id="status"></span>
+  </div>
+</header>
+<main class="wrap">
+  <div class="aviso" id="pendente" hidden>⚠ O painel original foi atualizado e ainda não foi copiado para cá. Peça para rodar o robô.</div>
+  <section class="geralOnly">
+    <h2>Condições gerais por versão</h2>
+    <p class="note">Preço ao cliente na versão base, sem opcionais. Varejo sobre o preço promocional (ou o preço de tabela já com equalização ou bônus atacado, se não houver), com o abatimento da melhor opção da carta em cada condição. Renault Direct e Troca Nota pelo valor de nota da carta. Toque numa linha para abrir a versão no simulador.</p>
+    <div class="gfil" id="gFil" role="group" aria-label="Filtrar por modelo"></div>
+    <div class="tbl"><table style="min-width:1000px"><thead><tr><th>Versão</th><th>Preço</th><th>À vista</th><th>À vista com usado</th><th>Financiado</th><th>Financiado com usado</th><th>Renault Direct</th><th>Troca Nota</th></tr></thead><tbody id="geral"></tbody></table></div>
+  </section>
+
+  <section class="negOnly" id="secNeg">
+    <div class="panel" id="nVazio">
+      <h2>Nenhum carro em negociação</h2>
+      <p class="note">Escolha o carro no simulador e, no resultado, toque em "Encaminhar para negociação".</p>
+      <button type="button" class="cta" data-nact="voltar">Ir para o simulador</button>
+    </div>
+    <div id="nCorpo" hidden>
+      <div class="ncol">
+      <div class="panel nhead">
+        <div><b id="nCarro"></b><small id="nCond"></small></div>
+        <div class="row">
+          <button type="button" class="nbt" data-nact="voltar">Trocar carro ou condição</button>
+          <button type="button" class="nbt" data-nact="limpar">Limpar valores</button>
+        </div>
+      </div>
+      <div class="ngrid">
+        <div class="ncol">
+          <section>
+            <h2><span class="step">1</span>Valor do carro</h2>
+            <div class="panel">
+              <div class="ncampos">
+                <div class="nf"><label class="lbl" for="nPreco">Valor negociado</label><div class="money"><span>R$</span><input id="nPreco" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div><small>Quanto o cliente vai pagar pelo carro</small></div>
+                <div class="nf"><label class="lbl" for="nNota">Valor de nota</label><div class="money"><span>R$</span><input id="nNota" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div><small id="nNotaS"></small></div>
+              </div>
+              <p class="note" id="nDif"></p>
+            </div>
+          </section>
+          <section>
+            <h2><span class="step">2</span>Usado na troca</h2>
+            <div class="panel">
+              <div id="nSemUsado"><button type="button" class="nbt" data-nact="comUsado">O cliente tem usado na troca</button></div>
+              <div id="nComUsado" class="ncampos">
+                <div class="nf"><label class="lbl" for="nAval">Valor da avaliação</label><div class="money"><span>R$</span><input id="nAval" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div></div>
+                <div class="nf"><label class="lbl" for="nQuit">Quitação do usado</label><div class="money"><span>R$</span><input id="nQuit" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div><small>Só se o usado estiver financiado</small></div>
+              </div>
+              <p class="note" id="nUsadoS"></p>
+            </div>
+          </section>
+          <section id="nEntSec">
+            <h2><span class="step">3</span>Taxa NET: defina a entrada</h2>
+            <div class="panel">
+              <p class="note">Preencha só um. Os outros dois são calculados sobre o valor de nota.</p>
+              <div class="ncampos">
+                <div class="nf"><label class="lbl" for="nPct">Percentual de entrada</label><div class="money"><span>%</span><input id="nPct" type="text" inputmode="decimal" autocomplete="off"></div></div>
+                <div class="nf"><label class="lbl" for="nEnt">Valor de entrada</label><div class="money"><span>R$</span><input id="nEnt" type="text" inputmode="numeric" autocomplete="off"></div></div>
+                <div class="nf"><label class="lbl" for="nFin">Valor financiado</label><div class="money"><span>R$</span><input id="nFin" type="text" inputmode="numeric" autocomplete="off"></div></div>
+              </div>
+            </div>
+          </section>
+          <section>
+            <h2><span class="step" id="nStOut">3</span>Outros pagamentos</h2>
+            <div class="panel">
+              <div class="row" id="nTaxas"></div>
+              <div class="nf"><label class="lbl" for="nOut">Total de outros pagamentos</label><div class="money"><span>R$</span><input id="nOut" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div><small>Pix, TED ou cartão</small></div>
+              <div class="nst" id="nFalta"><b></b><span></span></div>
+              <div class="nst" id="nFecha"></div>
+              <div class="row">
+                <button type="button" class="nbt" id="nCompleta" data-nact="completar"></button>
+                <button type="button" class="nbt" id="nCompleta2" data-nact="fechar">Preencher até fechar o negociado</button>
+              </div>
+            </div>
+          </section>
+          <section id="nSobraSec">
+            <h2><span class="step" id="nStSob">4</span>Sobra</h2>
+            <div class="panel">
+              <div class="nbig"><span id="nSobraL"></span><b id="nSobra"></b></div>
+              <label class="nchk"><input type="checkbox" id="nChk"><span><b>Usar como troco para serviços adicionais?</b><small id="nChkS"></small></span></label>
+              <div id="nTrocoBox"><div class="nf"><label class="lbl" for="nTroco">Valor do troco</label><div class="money"><span>R$</span><input id="nTroco" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div><small id="nTrocoS"></small></div></div>
+              <div id="nResto"></div>
+              <button type="button" class="nbt" id="nSobeNota" data-nact="sobeNota"></button>
+              <p class="note" id="nNotaOk" role="status"></p>
+            </div>
+          </section>
+        </div>
+        <div class="ncol nsum">
+          <div class="nst" id="nStatus" role="status"></div>
+          <div class="col"><h3>Resumo da negociação</h3><div id="nLinhas"></div></div>
+          <div class="warn" id="nObs"></div>
+          <button type="button" class="cta" data-nact="copiar">Copiar resumo</button>
+          <p class="note" id="nCopS" role="status"></p>
+          <textarea id="nTxt" hidden readonly aria-label="Resumo da negociação"></textarea>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sim simwrap">
+  <section id="secPreco">
+    <h2><span class="step">5</span>Preço promocional</h2>
+    <div class="panel"><div class="facts">
+      <div class="fact"><span class="lbl">Preço público (PVC)</span><b id="fPvc"></b><small id="fPvcS"></small></div>
+      <div class="fact"><span class="lbl">Preço promocional "a partir de"</span><b id="fPromB"></b><small id="fProm"></small></div>
+    </div></div>
+  </section>
+  <section>
+    <h2><span class="step" id="stOpc">6</span>Pintura e opcionais</h2>
+    <div class="panel">
+      <span class="lbl">Pintura</span>
+      <div class="row" id="paints"></div>
+      <div id="opcBox"><span class="lbl">Opcionais</span><div class="row" id="opcs" style="margin-top:10px"></div></div>
+      <div class="sumline" id="optSum"></div>
+      <div class="cfgp" id="cfgBox"><span class="lbl">Preço promocional desta configuração</span><b id="cfgPrecoB" style="font:800 28px var(--display);font-variant-numeric:tabular-nums"></b><small id="cfgPrecoS"></small></div>
+    </div>
+  </section>
+  <section id="secUso">
+    <h2><span class="step">7</span>Com ou sem usado na troca?</h2>
+    <div class="row">
+      <button type="button" class="yn" id="uNao" data-uu="0">Sem usado na troca<small>Sem trade-in</small></button>
+      <button type="button" class="yn" id="uSim" data-uu="1">Com usado na troca<small>Bônus trade-in liberado</small></button>
+    </div>
+    <div id="cqBox" hidden style="margin-top:14px">
+      <span class="lbl">O usado na troca está na lista de elegíveis do Trade-in Conquista?</span>
+      <p class="note" id="uCqS" style="margin:6px 0 10px"></p>
+      <div class="row" id="cqCars"></div>
+    </div>
+  </section>
+  <section id="secCond"><h2><span class="step">8</span>Forma de pagamento</h2><div class="pgrid" id="pays"></div></section>
+  <section id="secRes">
+    <h2><span class="step">9</span>Resultado da condição</h2>
+    <div id="obs"></div>
+    <div class="dre"><div class="col" id="cVenda"></div></div>
+    <button type="button" class="cta" id="bNeg">Encaminhar para negociação</button>
+  </section>
+  <section id="secVD" hidden>
+    <h2><span class="step" id="stVD">6</span><span id="tVD">Renault Direct</span></h2>
+    <div id="vdMsg"></div>
+    <div id="vdBody" style="display:flex;flex-direction:column;gap:14px">
+      <div class="panel">
+        <div class="row" id="vdPol"></div>
+        <div class="facts">
+          <div class="fact"><span class="lbl">Desconto sobre o PVC</span><b id="vDesc"></b><small id="vDescS"></small></div>
+          <div class="fact"><span class="lbl">Valor da nota</span><b id="vNota"></b><small>Preço público menos o desconto da carta</small></div>
+          <div class="fact"><span class="lbl">Cliente paga</span><b id="vCli"></b><small id="vCliS"></small></div>
+        </div>
+        <div class="row" id="vdTi"></div>
+        <p class="note" id="vdTax"></p>
+      </div>
+      <div class="dre"><div class="col" id="vdVenda"></div></div>
+    </div>
+  </section>
+  </div>
+  <footer id="rodape"></footer>
+</main>
+</div>
+<script src="condicoes-painel.js?v=20261222-a"></script>
+</body></html>

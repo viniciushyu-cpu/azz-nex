@@ -284,7 +284,7 @@
   let pos=0;try{const rk=mergedRanking(dm);const eu=rk.find(r=>NOMES.has(sa(r.nome))||NOMES.has(sa(r.nome).split(/\s+/)[0]));if(eu)pos=1+rk.filter(r=>r.vendas>eu.vendas).length;}catch{}   // empate = mesma posição do quadro do ranking (gerente 10/12)
   const ola=`<div class="vhOla"><div><h2>Olá, ${esc(nome)} 👋</h2><p>${esc(labelMonth(month))}: ${pl(dm.vendidos||0,'vendido','vendidos')} · ${pl(dm.faturados||0,'faturado','faturados')}${pos?` · <b>${pos}º</b> no ranking da loja`:''}</p>${premChip()}</div>
    <div class="vhFerr">
-    <button class="vhF ${tabNova()?'nova':''}" data-tabela="1">🖨 Tabela de preços${tabNova()?'<em>NOVA</em>':''}</button>
+    <button class="vhF ${tabNova()?'nova':''}" data-tabela="1" style="background:#EFDF00;color:#000;font-weight:800">📋 Condições do mês${tabNova()?'<em>NOVA</em>':''}</button>
     <button class="vhF" data-cartao="1">💳 Calculadora do cartão</button>
     <button class="vhF" data-ipva="1">🧾 IPVA 2027</button>
     <span class="vhF breve" title="Combinado — em construção">📣 Campanha do mês <i>em breve</i></span>
