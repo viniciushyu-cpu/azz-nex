@@ -292,7 +292,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   (baixa de gravame) · **3 HOMES liberação de saída** (`azz_ent_liberacao_marcar`, colunas `radar_em/detran_em/homes_saida_em`; gerente/Allan/recepção/secretária).
 - **Faturados e pedidos do dia** (`azz_rec_dia`): pedidos pela data da venda, faturados pela data da nota + total do mês → 📋 Copiar texto / 📤 WhatsApp.
 - **Pós-entrega** (`azz_rec_pos_entrega`, `azz_pos_entrega`): entregues 35 dias → **✅ Lancei na fábrica** (↩ desfaz).
-- **🔧 Oficina · oportunidades (22/12, gerente)**: **⭐ Cliente aceitou avaliação** → nome, telefone, placa (com a placa abre modelo, ano, obs) → **📣 Todos os vendedores**
+- **🔧 Oficina · oportunidades (22/12, gerente; refeito 22/12 12h: "ao invés de cliente aceitou avaliação, listagem de carros agendados")**: **➕ Lançar carro agendado**
+  (dia — padrão amanhã —, hora, cliente, telefone, placa, modelo, ano → `azz_rec_revisoes_importar`, "salvar e lançar o próximo"; a planilha do e-mail continua opcional) →
+  📤 Enviar mensagem → **✅ Quer avaliação** (abre o envio já preenchido: vendedor ou **📣 Bolsão**) · **✕ Não deseja avaliar** / **🔕 Não respondeu** (vão para 📣 Promoções).
+  Envio ao vendedor: nome, telefone, placa (com a placa abre modelo, ano, obs) → **📣 Bolsão (todos)**
   ou um vendedor → `azz_oport_criar` (tabela `azz_oportunidades`). Na tela dos vendedores (faixa do `leads.js`, igual ao lead do Syonet) pisca laranja
   "🔧 OPORTUNIDADE DA OFICINA" com **✋ Pegar cliente** (`azz_oport_pegar`: o primeiro leva; direcionada só o escolhido) → vira faixa verde com 💬 WhatsApp,
   **✅ Avaliei** / **✕ Não quis** (`azz_oport_resultado`). A Recepção vê quem pegou e quando (vermelho com 30 min sem ninguém), ↩ Liberar e 🗑.
