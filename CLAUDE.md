@@ -254,6 +254,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **📖 Como usar + Libras (21/12, gerente)**: botão laranja **📖 Como usar** (abre sozinho na 1ª vez; `azz-tailane-manual-visto`) com 6 passos curtos
   (estoque na tela · Allan/Alex marcam recebido · nota do seminovo → 📄 Nota → Imprimir → Alex · malote ✅ Recebi / 📤 Enviei · pastinha: marcar + FOTO → vendedor
   avisado · 📸 foto do estoque no grupo) e o **VLibras** (widget oficial do governo, `vlibras.gov.br/app/vlibras-plugin.js`, só na tela dela) para traduzir em Libras.
+- **Pastinha só começa quando a Tailane recebe (22/12, gerente: "quando o carro chega no estoque não quer dizer que a pastinha chegou")**: 0 km vendido
+  na loja sem pastinha marcada = **"⏳ a pastinha ainda não chegou"** (neutro, sem dias/vermelho, não conta no número) com o botão **📁 A pastinha chegou**;
+  só depois que ela marca (itens + foto) a pastinha conta como pendente do vendedor. Vale na tela dela e na aba Pastinha do 📮 do gerente.
 - **Pastinha 21/12 (gerente: "é só colocar a foto que a informação vai aparecer para o vendedor")**: salvar com a foto **já avisa o vendedor**
   (`azz_pastinha_salvar` grava `entregue_em`); não existe mais o passo "Entreguei". Vendedor vê "📁 pastinha chegou · pegue com a Tailane" → **✅ Peguei a pastinha**.
 - **Quadro Malotes da Tailane (22/12, gerente: "na minha tela aparece o Paulo pra enviar e na da Tailane está tudo certo")**: o quadro/bloco **🗂 Malotes**

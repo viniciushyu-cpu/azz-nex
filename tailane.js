@@ -114,7 +114,7 @@
    if(x.confirmada_em){cls='';st=`<span class="tlOk">✅ ${esc(vend)} confirmou que recebeu · ${esc(hora(x.confirmada_em))}</span>`;bt='';}
    else if(x.entregue_em){cls='azul';st=`<span class="tlAz">📤 ${esc(vend)} já recebeu o aviso com a foto · ${esc(hora(x.entregue_em))}<br>⏳ Aguardando ${esc(vend)} confirmar que pegou</span>`;bt=`<button data-tl="marcar" data-id="${esc(x.id)}">✏️ Corrigir</button>`;}
    else if(x.recebida_em){cls='amar';st=`<span class="tlAm">📁 Está com você · falta entregar a ${esc(vend)}</span>`;bt=`<button class="tlPri" data-tl="entregar-pastinha" data-id="${esc(x.id)}">📤 Entreguei a ${esc(vend)}</button><button data-tl="marcar" data-id="${esc(x.id)}">✏️ Corrigir</button>`;}
-   else{cls='';st=`<span class="tlMut">Pastinha ainda não marcada</span>`;bt=`<button class="tlPri" data-tl="marcar" data-id="${esc(x.id)}">📁 Marcar o que veio</button>`;}
+   else{cls='';st=`<span class="tlMut">⏳ Carro na loja · a pastinha ainda não chegou</span>`;bt=`<button class="tlPri" data-tl="marcar" data-id="${esc(x.id)}">📁 A pastinha chegou · marcar</button>`;}
    return cartao(cls,`📁 ${esc(x.modelo)} <small>${esc(x.cor||'')} · ${esc(x.chassi)}</small>`,
     [`Cliente <b>${esc(x.cliente||'—')}</b> · Vendedor <b>${esc(vend)}</b>`,x.recebida_em?`${ck(x.manual,'Manual')} · ${ck(x.nota,'Nota')} · ${ck(x.chave,'Chave reserva')}`:'',x.obs?`Obs: ${esc(x.obs)}`:'',foto,st],bt);}).join('');
  }
@@ -149,7 +149,7 @@
    if(x.confirmada_em){st=pill('✅ '+esc(vend)+' confirmou','vd');bt='';}
    else if(x.entregue_em){st=pill('📤 '+esc(vend)+' avisado · aguardando confirmar','az');bt=`<button class="tlMini" data-tl="marcar" data-id="${esc(x.id)}">✏️ Corrigir</button>`;}
    else if(mar){st=pill('📁 Com você · entregar','am');bt=`<button class="tlMini pri" data-tl="entregar-pastinha" data-id="${esc(x.id)}">📤 Entreguei a ${esc(vend)}</button> <button class="tlMini" data-tl="marcar" data-id="${esc(x.id)}">✏️</button>`;}
-   else{st=pill('Ainda não marcada','cz');bt=`<button class="tlMini pri" data-tl="marcar" data-id="${esc(x.id)}">📁 Marcar o que veio</button>`;}
+   else{st=pill('⏳ Pastinha ainda não chegou','cz');bt=`<button class="tlMini pri" data-tl="marcar" data-id="${esc(x.id)}">📁 A pastinha chegou</button>`;}
    return tr([`<b>${esc(x.modelo)}</b>`,`<b>${esc(x.chassi)}</b>`,esc(x.cliente||'—'),esc(vend),mar?ck(x.manual):'',mar?ck(x.nota):'',mar?ck(x.chave):'',
     x.foto?`<button class="tlMini" data-tl="ver-foto" data-path="${esc(x.foto)}">📷</button>`:'',st+(x.obs?`<br><small>${esc(x.obs)}</small>`:''),bt]);}));}
  /* 📖 Como usar (21/12, gerente: "manual simples para a Tailane… em Libras") — frases curtas + ícones; o VLibras (tradutor oficial
@@ -159,7 +159,7 @@
   ['🚗','Carro chegou','Allan e Alex marcam o carro como RECEBIDO. O carro aparece aqui sozinho.'],
   ['📄','Nota do seminovo (troca)','A nota fiscal aparece aqui. Toque em 📄 Nota → Imprimir → entregue ao Alex. Não precisa procurar no Dealernet.'],
   ['🗂','Malote','Recebeu o malote do vendedor? Toque em ✅ Recebi. Enviou o malote? Toque em 📤 Enviei o malote.'],
-  ['📁','Pastinha do 0 km','Chegou a pastinha (manual, nota, chave reserva)? Toque em 📁 Marcar o que veio → marque o que veio → tire a FOTO → Salvar. O vendedor recebe o aviso com a foto.'],
+  ['📁','Pastinha do 0 km','O carro chegar NÃO quer dizer que a pastinha chegou. Quando a pastinha (manual, nota, chave reserva) chegar na sua mão, toque em 📁 A pastinha chegou → marque o que veio → tire a FOTO → Salvar. O vendedor recebe o aviso com a foto.'],
   ['📮','Documentos para o escritório','Vai mandar documentos para o escritório da Barra? Toque em 📮 Documentos → 📤 Enviar → marque cada documento → Confirmar. Imprima o comprovante e peça para o escritório assinar.'],
   ['📸','Estoque no grupo','Para mandar o estoque no grupo: toque em 📸 Foto do estoque → Copiar → cole no grupo do WhatsApp.']];
  function htmlManual(){return `<section class="tlManual"><div class="tlManT"><h2>📖 Como usar</h2><button data-tl="manual">✕ Fechar</button></div>
@@ -199,7 +199,7 @@
     ${tile('semi','🚙',D.semi.length,'Seminovos na loja',nfPend?`⏳ ${nfPend} NF pendente${nfPend>1?'s':''}`:'NF em dia ✓',nfPend?'amar':'')}
     ${tile('malote','🗂',mal.length,'Malotes',(()=>{const r=mal.filter(c=>c.malote==='pendente').length,e=mal.length-r;return [r?r+' a receber':'',e?e+' a enviar':''].filter(Boolean).join(' · ');})(),mal.length?'amar':'')}
     <button class="tlTile ${PROT?.atrasadas?'ruim':PROT?.pendentes?'amar':''}" data-tl="protocolo"><span class="tlTileN">📮 ${PROT?PROT.pendentes:'…'}</span><span class="tlTileT">Docs para o escritório</span>${PROT?.atrasadas?`<span class="tlTileS">🚨 ${PROT.atrasadas} com 2+ dias</span>`:''}</button>
-    ${tile('pastinha','📁',pasFaz,'Pastinhas do 0 km',pasAg?`⏳ ${pasAg} aguardando vendedor`:'',pasFaz?'amar':'')}
+    ${tile('pastinha','📁',pasAg,'Pastinhas do 0 km',[pasAg?pasAg+' com o vendedor para pegar':'',pasFaz?pasFaz+' ainda não chegaram':''].filter(Boolean).join(' · '),'')}
    </div>
    <div class="tlBusca"><input id="tlBusca" placeholder="🔎 Procurar: chassi, placa, cliente, modelo…" value="${esc(busca)}" autocomplete="off">${busca?'<button data-tl="limpa">✕ Limpar</button>':''}</div>
    ${bloco('caminho','📦','Pedidos ao galpão · a caminho',cam.length,(largo()?tCaminho(cam):htmlCaminho(cam)),'<button class="tlMini" data-tl="pedir">📄 PDF para o escritório / pedir</button>')}

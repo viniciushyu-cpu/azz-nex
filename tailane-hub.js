@@ -22,8 +22,8 @@
  let R=null,form=null,erro='';
  const repintar=()=>window.AzzProtocolo?.pintar?.();
  async function carregar(){if(!pode())return;try{R=await rpc('azz_tailane_resumo');erro='';}catch(e){erro=e.message;}window.AzzProtocolo?.badge?.();repintar();}
- const n=k=>!R?0:k==='pastinha'?(R.past_aguardando.length+R.past_sem.length):(R.mal_pendente.length+R.mal_recebido.length);
- const atr=k=>!R?0:k==='pastinha'?R.past_aguardando.filter(x=>x.dias>=2).length+R.past_sem.filter(x=>x.dias>=3).length:R.mal_pendente.filter(x=>x.dias>=3).length+R.mal_recebido.filter(x=>x.dias>=2).length;
+ const n=k=>!R?0:k==='pastinha'?R.past_aguardando.length:(R.mal_pendente.length+R.mal_recebido.length);
+ const atr=k=>!R?0:k==='pastinha'?R.past_aguardando.filter(x=>x.dias>=2).length:R.mal_pendente.filter(x=>x.dias>=3).length+R.mal_recebido.filter(x=>x.dias>=2).length;
 
  /* ---- abas e corpo para a janela do 📮 ---- */
  function abas(aba){if(!pode())return '';
@@ -53,8 +53,8 @@
    const ac=x=>casa(busca,x.cliente,x.chassi,x.pedido,x.vendedor,x.modelo);
    const sem=R.past_sem.filter(ac),ag=R.past_aguardando.filter(ac),ok=R.past_ok.filter(ac);
    return CSS+(form?formPastinha():'')+
-    `<h4>📭 Chegou o 0 km vendido · marcar a pastinha (${sem.length})</h4>`+
-    tabela(['Chassi · modelo','Cliente · vendedor · pedido','Na loja há',''],sem.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,quem(x),dias(x.dias,3),`<button class="thB" data-th="pf-abrir" data-id="${esc(x.id)}">📁 Marcar o que veio</button>`]),'Nada para marcar. 👍')+
+    `<h4>🚗 0 km vendido na loja · a pastinha ainda não chegou (${sem.length})</h4><p class="ptDica">O carro chegar não quer dizer que a pastinha chegou. Quando ela chegar na mão, toque em <b>📁 A pastinha chegou</b>.</p>`+
+    tabela(['Chassi · modelo','Cliente · vendedor · pedido',''],sem.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,quem(x),`<button class="thB cz" data-th="pf-abrir" data-id="${esc(x.id)}">📁 A pastinha chegou</button>`]),'Nenhum carro esperando pastinha.')+
     `<h4>⏳ Pastinha pronta · vendedor ainda não pegou (${ag.length})</h4>`+
     tabela(['Chassi · modelo','Cliente · vendedor · pedido','Veio','Há'],ag.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,quem(x),veio(x)+(x.foto?` <button class="thB cz" data-th="foto" data-f="${esc(x.foto)}">📷 Foto</button>`:''),dias(x.dias,2)]),'Nenhuma esperando o vendedor. 👍')+
     `<h4>✅ Vendedor pegou (últimos 7 dias)</h4>`+
