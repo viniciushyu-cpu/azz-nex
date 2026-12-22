@@ -29,7 +29,7 @@ e **nunca quebrar o que a equipe já usa**.
 | allan | aprendiz | pedidos, complemento, Allan D-1, desfazer saída |
 | alex | preparador | recebe carros (celular), preparação para entrega |
 | levy | entregador | entrega técnica (celular) |
-| recepcao | recepcionista | por enquanto só consulta (futuro: Syonet e fluxo de passagens) |
+| recepcao | recepcionista | tela da Recepção (22/12): planilha de passantes/leads, Syonet, faturados do dia, pós-entrega, revisões |
 | aline, eduardo, fabio, neviton, phelype | vendedor | consulta estoque/agenda e Vendas |
 | acessorios | acessorios | login da função (Cíntia / quem substituir): conferência da instalação dos acessórios |
 | tailane | secretaria | pedidos ao galpão, recebimento, estoque/NF, pastinha do 0 km (liberada 21/12) |
@@ -269,6 +269,23 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - Banco: `secretaria` entrou em `azz_teste_v1_criar`, `azz_teste_v1_receber`, `azz_teste_v2_criar_vu`, `azz_vu_pode_receber`, `azz_saida_rapida`,
   `azz_teste_v2_sair`, `azz_teste_v1_pode_enviar`, `azz_on_demand_criar/conferir`, `azz_simples_compra_criar`.
 - **Liberado 21/12**: login `tailane` com senha (criada pelo gerente) — está na lista da tela de entrada como "Tailane (estoque)" (`config.js` `tailane:{role:'secretaria'}`). Prévia do gerente: `painel.html?ver=tailane`.
+
+## Tela da Recepção (Giovana / Maria Eduarda) — 22/12, gerente
+- `recepcao.js` (home do login `recepcao`, `perfis.funcao=recepcionista`; no painel o papel vira "vendedor", então a tela olha `operacional.identidade().funcao`;
+  `painel-compacto.js` → `<section id="recApp">`). Prévia do gerente: `painel.html?ver=recepcao`. Abas:
+  **📋 Passantes e avaliações** · **🔔 Syonet · leads** · **📊 Faturados e pedidos do dia** · **🎉 Pós-entrega** · **🔧 Revisões da oficina**.
+- **Planilha Google "Renault Caxias" automática (22/12, gerente: "ela atualiza… quero que seja automático")**: a recepção continua lançando na planilha
+  (abas "Perseguição, Autoavaliar/<Mês><Ano>" e "Leads <Mmm>/<aa>"). Um **Apps Script na própria planilha** (entregue ao gerente, NÃO fica no repositório
+  porque tem a chave) manda as abas do mês atual e do anterior a cada 10 min e a cada edição → RPC `azz_rec_planilha_receber(p_chave,p_abas,p_url)` (anon,
+  confere o hash da chave em `azz_rec_chave`) → `azz_rec_planilha_abas` (valores crus) + `azz_rec_planilha_sync`. A tela lê `azz_rec_planilha_ver()` e acha as colunas
+  pelo cabeçalho (DATA, EVENTO, AUTO AVALIAR/PLACA, NOME, TELEFONE, VENDEDOR, PASSANTE/LIGAÇÃO ou MIDIA, VEÍCULO, STATUS, OBS, ATUALIZAÇÃO DO VENDEDOR).
+  Não fechou / negociando com **2+ dias** = amarelo "📞 Liguei" (`azz_rec_planilha_marcar`, guarda a observação da ligação; chave = aba|evento|nome|telefone).
+- **Syonet**: bolsão (`azz_leads_bolsao_ver`, prazo 30 min, Montadora urgente) + situação do vigia (favorito 👁 Vigia AZZ NEX no PC da recepção) + Leads do mês da planilha.
+- **Faturados e pedidos do dia** (`azz_rec_dia`): pedidos pela data da venda, faturados pela data da nota + total do mês → 📋 Copiar texto / 📤 WhatsApp.
+- **Pós-entrega** (`azz_rec_pos_entrega`, `azz_pos_entrega`): entregues 35 dias → **✅ Lancei na fábrica** (↩ desfaz).
+- **Revisões da oficina** (`azz_revisoes`): ela envia a planilha do e-mail (.xlsx/.csv, colunas achadas pelo nome) → 📤 Mensagem de avaliação para troca (wa.me) →
+  ⭐ Interessado / Sem interesse.
+- Banco: `azz_rec_pode()` = gerente, recepcionista, aprendiz. Tabela `azz_passantes` + RPCs `azz_rec_passante_*` existem mas a tela usa a planilha (não lançar em dois lugares).
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
 - **A receber separado (05/12, pedido do gerente)** — `a-receber.js` + RPC `azz_a_receber_painel`: dois quadros lado a lado
