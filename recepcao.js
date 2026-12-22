@@ -26,7 +26,7 @@
  const SYONET='https://azzurra.syonet.com/portal/acessaSistema.do#/centralLeads.do';
 
  let aba='passantes',aviso=null,form=null,filtro='abertos',filtroL='abertos',dia=hojeISO();
- let PLAN=null,LEADS=null,DIA=null,POS=[],REV=[],carregado={};
+ let PLAN=null,LEADS=null,TROCA=[],DIA=null,POS=[],REV=[],carregado={};
  async function carregar(qual,force){
   if(!force&&carregado[qual]&&Date.now()-carregado[qual]<60e3)return;carregado[qual]=Date.now();
   try{
@@ -35,18 +35,23 @@
    if(qual==='dia')DIA=await rpc('azz_rec_dia',{p_dia:dia});
    if(qual==='pos')POS=await rpc('azz_rec_pos_entrega',{p_dias:35})||[];
    if(qual==='rev')REV=await rpc('azz_rec_revisoes',{p_dias:7})||[];
+   if(qual==='troca'){const s=sessao(),d=new Date(Date.now()-3*3600e3-7*864e5).toISOString().slice(0,10);
+    const r=await fetch(AZZ_CONFIG.url+'/rest/v1/azz_entregas?select=id,dia,hora,cliente,vendedor,pedido,modelo,chassi,etapa,vu_placa,radar_em,detran_em,homes_saida_em&vu_placa=not.is.null&vu_sem_troca=is.false&etapa=in.(agendada,pendencia,pronto,entregue)&dia=gte.'+d+'&order=dia.asc,hora.asc',{headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token}});
+    if(!r.ok)throw Error('Não carregou as entregas com troca.');TROCA=await r.json()||[];}
   }catch(e){aviso={t:e.message,erro:true};}
   desenhar();
  }
- const carregarTudo=f=>['syonet','pos','rev'].forEach(q=>carregar(q,f));
+ const carregarTudo=f=>['syonet','pos','rev','troca'].forEach(q=>carregar(q,f));
 
  const nAtras=()=>linhasPlan('pers').filter(precisaLigar).length;
  const nPos=()=>POS.filter(e=>!e.lancado_em).length;
  const nRev=()=>REV.filter(r=>r.dia>=hojeISO()&&!r.msg_em).length;
+ const libOk=e=>e.radar_em&&e.detran_em&&e.homes_saida_em;
+ const nTroca=()=>TROCA.filter(e=>!libOk(e)&&e.etapa!=='entregue').length;
  const nLeads=()=>(LEADS?.leads||[]).length;
 
  const ABAS=[['passantes','📋','Passantes e avaliações',()=>nAtras(),'vm'],['syonet','🔔','Syonet · leads',()=>nLeads(),'vm'],['dia','📊','Faturados e pedidos do dia',()=>0,''],
-  ['pos','🎉','Pós-entrega',()=>nPos(),'am'],['rev','🔧','Revisões da oficina',()=>nRev(),'am']];
+  ['troca','🔁','Liberação da troca',()=>nTroca(),'vm'],['pos','🎉','Pós-entrega',()=>nPos(),'am'],['rev','🔧','Revisões da oficina',()=>nRev(),'am']];
 
  // 📋 Planilha Google "Renault Caxias" (Perseguição/Autoavaliar + Leads do mês) — chega sozinha pelo script da planilha (azz_rec_planilha_*)
  const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -118,6 +123,17 @@
    <h3>📝 Pedidos do dia · ${P.length}</h3>${tab(P)}<h3>✅ Faturados do dia · ${F.length}</h3>${tab(F,true)}
    <details class="rcPrev"><summary>Ver o texto que vai</summary><pre>${esc(textoDia())}</pre></details>`:'<p class="rcVazio">Carregando…</p>'}`;
  }
+ // 🔁 Liberação de saída do carro da troca (22/12, gerente): a Recepção pega a placa → RADAR (multas, IPVA, GRT) → Detran (baixa de gravame) → abre o HOMES
+ function tTroca(){
+  const l=[...TROCA].sort((a,b)=>(a.etapa==='entregue')-(b.etapa==='entregue')||String(a.dia+a.hora).localeCompare(String(b.dia+b.hora)));
+  const ck=(e,k,t)=>e[k+'_em']?`<button class="rcMini ok" data-rc="lib" data-k="${k==='homes_saida'?'homes':k}" data-desf="1" data-id="${e.id}" title="Desfazer">✅ ${t}<br><small>${esc(dh(e[k+'_em']))}</small></button>`
+    :`<button class="rcMini am" data-rc="lib" data-k="${k==='homes_saida'?'homes':k}" data-id="${e.id}">⬜ ${t}</button>`;
+  return `<p class="rcDica">Carros com <b>carro na troca</b> que vão ser entregues. Com a placa: <b>1</b> consulte o <b>RADAR</b> (multas, IPVA, GRT) · <b>2</b> veja no <b>Detran</b> a baixa de gravame · <b>3</b> abra o <b>HOMES</b> pedindo a liberação de saída. Marque cada passo.</p>
+  ${l.length?`<div class="rcTabW"><table class="rcTab"><thead><tr><th>Entrega</th><th>Cliente</th><th>Vendedor</th><th>Pedido</th><th>Placa da troca</th><th>1 · Radar</th><th>2 · Detran / gravame</th><th>3 · HOMES liberação</th></tr></thead><tbody>${l.map(e=>`<tr class="${libOk(e)?'ok':e.etapa==='entregue'?'':diasDe(e.dia)>=-1?'lig':''}">
+   <td><b>${esc(dm(e.dia))}</b> ${esc(String(e.hora||'').slice(0,5))}${e.etapa==='entregue'?'<br><small>entregue</small>':''}</td><td><b>${esc(tit(e.cliente))}</b><br><small>${esc(e.modelo||'')}</small></td><td>${esc(prim(e.vendedor))}</td><td>${esc(e.pedido||'')}</td>
+   <td><button class="rcMini placa" data-rc="copiar-placa" data-p="${esc(e.vu_placa)}" title="Copiar a placa">${esc(e.vu_placa)} 📋</button></td>
+   <td>${ck(e,'radar','Radar')}</td><td>${ck(e,'detran','Detran')}</td><td>${ck(e,'homes_saida','HOMES')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="rcVazio">Nenhuma entrega com carro na troca agora.</p>'}`;
+ }
  function tPos(){
   const l=[...POS].sort((a,b)=>(!!a.lancado_em-!!b.lancado_em)||(new Date(b.entregue_em)-new Date(a.entregue_em)));
   return `<p class="rcDica">Carros que o Levy entregou (últimos 35 dias). Depois de lançar a documentação no sistema da fábrica, toque em <b>✅ Lancei na fábrica</b>.</p>
@@ -139,7 +155,7 @@
  }
  function desenhar(){
   const box=document.getElementById('recApp');if(!box)return;box.dataset.ok='1';
-  const corpo=aba==='passantes'?tPassantes():aba==='syonet'?tSyonet():aba==='dia'?tDia():aba==='pos'?tPos():tRev();
+  const corpo=aba==='passantes'?tPassantes():aba==='syonet'?tSyonet():aba==='dia'?tDia():aba==='troca'?tTroca():aba==='pos'?tPos():tRev();
   let nome='';try{nome=prim(operacional.identidade()?.nome)}catch{}
   box.innerHTML=`${previa()?`<div class="rcPrevia">👁 <b>Prévia da tela da Recepção</b> — só você está vendo. <button data-rc="sair-previa">✕ Sair da prévia</button></div>`:''}
    <div class="rcCab"><h1>Recepção${nome&&!previa()?' · '+esc(nome):''}</h1><span class="rcCinza">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}</span></div>
@@ -169,6 +185,8 @@
   if(a==='sair-previa'){sessionStorage.removeItem('azz-ver-recepcao');history.replaceState(null,'',location.pathname+location.search.replace(/[?&]ver=recepcao\b/,'').replace(/^&/,'?'));go('inicio');return;}
   if(a==='aba'){aba=b.dataset.k;form=null;desenhar();carregar(aba==='rev'?'rev':aba==='pos'?'pos':aba,true);return;}
   if(a==='filtro'){filtro=b.dataset.f;desenhar();return;}
+  if(a==='copiar-placa'){try{await navigator.clipboard.writeText(b.dataset.p);aviso={t:'📋 Placa '+b.dataset.p+' copiada.'};}catch{aviso={t:'Placa: '+b.dataset.p};}desenhar();return;}
+  if(a==='lib'){b.disabled=true;try{await rpc('azz_ent_liberacao_marcar',{p_entrega:id,p_item:b.dataset.k,p_desfazer:!!b.dataset.desf});await carregar('troca',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
   if(a==='filtroL'){filtroL=b.dataset.f;desenhar();return;}
   if(a==='lig'){let obs=null;if(!b.dataset.desf){obs=prompt('Como foi a ligação? (o que o cliente achou da negociação, se dá para fechar)');if(obs===null)return;}
    b.disabled=true;try{await rpc('azz_rec_planilha_marcar',{p_chave:b.dataset.k,p_desfazer:!!b.dataset.desf,p_obs:obs});await carregar('passantes',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
@@ -203,7 +221,8 @@
  #recApp .rcTab a{color:#1d4ed8;font-weight:700}
  #recApp .rcPill{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:800;font-size:13px}.rcPill.vd{background:#dcfce7;color:#14532d}.rcPill.am{background:#fef3c7;color:#92400e}.rcPill.az{background:#dbeafe;color:#1e3a8a}.rcPill.vm{background:#fee2e2;color:#991b1b}.rcPill.cz{background:#e2e8f0;color:#334155}
  #recApp .rcMini{display:inline-block;min-height:34px;padding:4px 10px;border:1px solid #94a3b8!important;border-radius:9px;background:#fff!important;color:#0b1b2e!important;font-weight:800;font-size:13px;width:auto!important;cursor:pointer;text-decoration:none!important;margin:2px}
- #recApp .rcMini.pri{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}#recApp .rcMini.am{background:#fef3c7!important;border-color:#d97706!important;color:#92400e!important}
+ #recApp .rcMini.pri{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}#recApp .rcMini.ok{background:#dcfce7!important;border-color:#16a34a!important;color:#14532d!important}#recApp .rcMini.placa{font-size:15px;letter-spacing:.05em;background:#fff7ed!important;border-color:#fdba74!important;color:#9a3412!important}
+ #recApp .rcMini.am{background:#fef3c7!important;border-color:#d97706!important;color:#92400e!important}
  #recApp .rcAcoes{margin-top:4px}
  #recApp .rcForm{border:3px solid #2563eb;border-radius:16px;padding:12px;background:#eff6ff;margin:8px 0}#recApp .rcForm h3{margin-top:0}
  #recApp .rcGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}#recApp label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}

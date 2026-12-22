@@ -107,6 +107,8 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  }
  window.AzzEntregas={abrir,fechar,abrirCarro,agendar,reagendarChassi,agendados:()=>abrirAgendados()};
  function aviso(t,tipo='ok'){let el=document.getElementById('entToast');if(!el){el=document.createElement('div');el.id='entToast';document.body.appendChild(el);}el.textContent=t;el.className=tipo;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,tipo==='erro'?7000:3500);}
+ /* 22/12 gerente: placa do carro da troca no agendamento e nos cartões (a Recepção abre o HOMES de liberação de saída: Radar + Detran/gravame) */
+ const trocaTxt=e=>e.vu_sem_troca?'<span class="entTroca sem">sem carro na troca</span>':e.vu_placa?`<span class="entTroca">🔁 Troca <b>${esc(e.vu_placa)}</b></span>`:'';
  async function agir(fn,okMsg){try{const r=await fn();if(okMsg)aviso(okMsg);return r;}catch(e){aviso(e.message,'erro');throw e;}}
  const achar=id=>lista.find(e=>e.id===id);
  function trocar(e){contagemEm=0;const i=lista.findIndex(x=>x.id===e.id);if(['cancelada','entregue'].includes(e.etapa)){if(i>=0)lista.splice(i,1);}else if(i>=0)lista[i]=e;else lista.push(e);}
@@ -141,7 +143,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   const acc=(e.acessorios||[]).map(a=>esc(a.nome)+(ehTapete(a)&&!a.os?' <b class="entSemOS">(sem OS)</b>':'')).join(', ');
   return `<button class="entQLinha ${prazoCor(e)}" data-a="carro" data-id="${e.id}">
    <span class="h">${hora(e.hora)}</span>
-   <span><b>${esc(e.cliente||'—')}</b><br><small>${esc(e.modelo)} · ${esc(fim7(e.chassi))} · ${esc(e.vendedor||'')}</small><br><span class="entChip ${e.etapa}">${etapaNome(e)}</span></span>
+   <span><b>${esc(e.cliente||'—')}</b><br><small>${esc(e.modelo)} · ${esc(fim7(e.chassi))} · ${esc(e.vendedor||'')}</small>${trocaTxt(e)?'<br>'+trocaTxt(e):''}<br><span class="entChip ${e.etapa}">${etapaNome(e)}</span></span>
    <span class="${e.emplacamento?'sim':'nao'}">${e.emplacamento?'SIM':'NÃO'}</span>
    <span class="acc">${acc||'<small>Sem acessório</small>'}</span>
   </button>`;
@@ -261,6 +263,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    <span class="gQuando"><span>${dataCurta(e.dia)} · ${hora(e.hora)}</span>${quando?`<span>${quando}</span>`:''}</span>
    <span class="gNome">${esc(e.cliente||'Cliente não informado')}</span>
    <span class="gSub">${esc(e.modelo||'')} · ${esc(fim7(e.chassi))} · ${esc(e.vendedor||'')}</span>
+   ${trocaTxt(e)?`<span class="gSub">${trocaTxt(e)}</span>`:''}
    <span class="gSub">Empl. <b class="${e.emplacamento?'sim':''}">${e.emplacamento?'SIM':'NÃO'}</b> · ${acc||'sem acessório'}</span>
    ${e.pendencia?`<span class="gPend">⚠ ${esc(e.pendencia)}</span>`:''}
    <span class="gChips">${chip(!!e.prep_ok_em,'Preparação')}${(e.acessorios||[]).length?chip(!!e.acess_ok_em,'Acessórios'):''}</span>
@@ -317,7 +320,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
     <div class="fPassos">${passo(true,'1 Agendado')}${passo(accOk,temAcc?'2 Acessórios':'2 Sem acessório',!accOk)}${passo(prepOk,'3 Preparação',!prepOk)}${passo(false,'4 Entrega',e.etapa==='pronto')}</div></div>
    <div class="fCorpo">
     ${sec(atras?'alerta':'','📅 1 · Agendamento',atras?'pronto até '+dataCurta(e.pronto_ate)+' · ATRASADO':'pronto até '+dataCurta(e.pronto_ate),
-      `<div class="fDados"><span>Dia e hora: <b>${dataCurta(e.dia)} · ${hora(e.hora)}</b></span><span>Local: <b>${esc(e.local||'Loja')}</b></span><span>Emplacamento: <b>${e.emplacamento?'SIM':'NÃO'}</b></span><span>WhatsApp: <b>${esc(e.telefone||'—')}</b></span></div>
+      `<div class="fDados"><span>Dia e hora: <b>${dataCurta(e.dia)} · ${hora(e.hora)}</b></span><span>Local: <b>${esc(e.local||'Loja')}</b></span><span>Emplacamento: <b>${e.emplacamento?'SIM':'NÃO'}</b></span><span>WhatsApp: <b>${esc(e.telefone||'—')}</b></span><span>Carro da troca: <b>${e.vu_sem_troca?'sem troca':esc(e.vu_placa||'—')}</b>${podeAgendar()?' <button type="button" class="entMini" data-a="trocaPlaca">✏️</button>':''}</span></div>
        ${e.pendencia?`<div class="entPend">⚠ Pendência: ${esc(e.pendencia)}</div>`:''}${p.acoes}`)}
     ${sec(accOk?'feito':'abre','🧩 2 · Acessórios',accOk?(temAcc?'conferidos ✓':'sem acessório'):'a conferir',accGer(e))}
     ${sec(prepOk?'feito':'abre','🧽 3 · Preparação',prepOk?'pronta ✓':'Alex',p.prep+p.prepFim)}
@@ -443,6 +446,10 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
     <h3 class="entSub">Local</h3>
     <div class="entDuplo"><button data-a="local" data-v="Loja" class="${ag.local==='Loja'?'on':''}">Na loja</button><button data-a="local" data-v="Outro" class="${ag.local!=='Loja'?'on':''}">Outro local</button></div>
     ${ag.local!=='Loja'?`<input class="entBusca" placeholder="Endereço da entrega" value="${esc(ag.local==='Outro'?'':ag.local)}" data-campo="local">`:''}
+    <h3 class="entSub">🔁 Carro da troca (placa)</h3>
+    ${(()=>{if(ag.vuAuto===undefined&&ag.carro.pedido){ag.vuAuto=null;rpc('azz_ent_troca_auto',{p_pedido:String(ag.carro.pedido)}).then(pl=>{if(!ag)return;ag.vuAuto=pl||'';if(!ag.vuPlaca)ag.vuPlaca=pl||'';desenhar();}).catch(()=>{if(ag)ag.vuAuto='';});}return '';})()}
+    ${ag.semTroca?'':`<input class="entBusca" placeholder="${ag.vuAuto===null?'procurando pelo pedido…':'Ex.: ABC1D23 (deixe vazio se não souber)'}" value="${esc(ag.vuPlaca||'')}" data-campo="vuPlaca" style="text-transform:uppercase">${ag.vuAuto?`<p class="entMuted">Achada pelo pedido ${esc(ag.carro.pedido)}: <b>${esc(ag.vuAuto)}</b></p>`:''}`}
+    <button class="entCheck ${ag.semTroca?'on':''}" data-a="semTroca"><span class="box">${ag.semTroca?'✓':''}</span>Sem carro na troca</button>
     <button class="entGrande azul" data-a="confirmar" ${ag.emplac!==null&&(ag.sem||ag.acc.length)?'':'disabled'}>${pedeAutorizacao()?'📨 Enviar autorização para o gerente':'Confirmar agendamento'}</button>`;
   }
   return h;
@@ -525,6 +532,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(a==='emplac'){ag.emplac=b.dataset.v==='1';return desenhar();}
   if(a==='accRap'){const n=b.dataset.n;ag.acc=ag.acc.includes(n)?ag.acc.filter(x=>x!==n):[...ag.acc,n];if(ag.acc.length)ag.sem=false;return desenhar();}
   if(a==='accOutro'){const n=(prompt('Qual acessório?')||'').trim();if(n){ag.acc.push(n);ag.sem=false;}return desenhar();}
+  if(a==='semTroca'){ag.semTroca=!ag.semTroca;return desenhar();}
   if(a==='sem'){ag.sem=!ag.sem;if(ag.sem)ag.acc=[];return desenhar();}
   if(a==='local'){ag.local=b.dataset.v;return desenhar();}
   if(a==='confirmar'&&pedeAutorizacao()){
@@ -536,7 +544,9 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(a==='confirmar'){
    b.disabled=true;
    let mfds='';if(ag.encaixe){mfds=motivoFds(ag.dia);if(mfds===null)return;}
-   try{const r=await agir(()=>rpc('azz_ent_agendar',{p_veiculo:ag.carro.id,p_dia:ag.dia,p_hora:ag.hora,p_local:ag.local==='Outro'?'':ag.local,p_emplacamento:ag.emplac,p_acessorios:ag.acc,p_sem_acessorio:ag.sem,p_telefone:ag.tel,...(ag.encaixe?{p_encaixe:true}:{})}),ag.encaixe?'Encaixe agendado ✓':'Entrega agendada ✓');trocar(r);if(mfds)rpc('azz_ent_motivo_fds',{p_id:r.id,p_motivo:mfds}).catch(()=>{});ag=null;tela={nome:'carro',id:r.id};desenhar();}catch{b.disabled=false;}
+   try{const r=await agir(()=>rpc('azz_ent_agendar',{p_veiculo:ag.carro.id,p_dia:ag.dia,p_hora:ag.hora,p_local:ag.local==='Outro'?'':ag.local,p_emplacamento:ag.emplac,p_acessorios:ag.acc,p_sem_acessorio:ag.sem,p_telefone:ag.tel,...(ag.encaixe?{p_encaixe:true}:{})}),ag.encaixe?'Encaixe agendado ✓':'Entrega agendada ✓');trocar(r);if(mfds)rpc('azz_ent_motivo_fds',{p_id:r.id,p_motivo:mfds}).catch(()=>{});
+    {const pl=String(ag.vuPlaca||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(ag.semTroca||(pl&&pl!==(ag.vuAuto||''))){try{await rpc('azz_ent_troca_placa',{p_entrega:r.id,p_placa:pl,p_sem_troca:!!ag.semTroca});const x=achar(r.id);if(x){x.vu_sem_troca=!!ag.semTroca;x.vu_placa=ag.semTroca?null:pl;}}catch(err){aviso('Entrega agendada, mas a placa da troca não foi salva: '+err.message,'erro');}}}
+    ag=null;tela={nome:'carro',id:r.id};desenhar();}catch{b.disabled=false;}
    return;
   }
   if(a==='confirmarReag'){
@@ -612,6 +622,9 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(a==='liberarGer'){if(!ehGerente())return;if(!confirm('Liberar a ENTREGA sem fotos e sem WhatsApp? O carro sai do estoque agora.'))return;return atualizar(()=>rpc('azz_ent_liberar_gerente',{p_id:e.id,p_versao:e.versao}),'Entrega liberada pelo gerente ✓ Carro baixado do estoque');}
   if(a==='entregue'){if(!confirm('Confirmar ENTREGA? O carro sai do estoque agora.'))return;return atualizar(()=>rpc('azz_ent_entregar',{p_id:e.id,p_versao:e.versao}),'Carro entregue e baixado do estoque ✓');}
   if(a==='configZap'){const l=prompt('Link da avaliação do Google da loja:',cfg.google_link||'');if(l===null)return;const m=prompt('Mensagem (use {cliente}, {modelo} e {link}):',cfg.msg||'');if(m===null)return;try{cfg=await agir(()=>rpc('azz_ent_config_salvar',{p_google_link:l,p_msg:m}),'Mensagem salva');}catch{}return desenhar();}
+  if(a==='trocaPlaca'){const v=prompt('Placa do carro da troca (ex.: ABC1D23).\nEscreva SEM se não tem carro na troca. Deixe vazio para voltar ao automático (pelo pedido).',e.vu_sem_troca?'SEM':(e.vu_placa||''));if(v===null)return;
+   const sem=/^\s*sem\b/i.test(v),pl=sem?'':v.toUpperCase().replace(/[^A-Z0-9]/g,'');
+   try{await agir(()=>rpc('azz_ent_troca_placa',{p_entrega:e.id,p_placa:pl,p_sem_troca:sem}),'Placa da troca salva ✓');const r=await chamar('/rest/v1/azz_entregas?select=vu_placa,vu_sem_troca&id=eq.'+e.id);if(r&&r[0]){e.vu_placa=r[0].vu_placa;e.vu_sem_troca=r[0].vu_sem_troca;}desenhar();}catch{}return;}
   if(a==='reagendar'){novoAg(e.id);ag.carro={modelo:e.modelo,chassi:e.chassi};tela={nome:'agendar',reagendar:true};return desenhar();}
   if(a==='cancelar'){const m=(prompt('Motivo do cancelamento:')||'').trim();if(!m)return;return atualizar(()=>rpc('azz_ent_cancelar',{p_id:e.id,p_versao:e.versao,p_motivo:m}),'Entrega cancelada');}
   if(a==='editar'){
@@ -644,6 +657,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   const c=ev.target.dataset.campo;if(!c||!ag||c==='telEnt'||c==='recebedor')return;
   if(c==='busca'){ag.busca=ev.target.value;const pos=ev.target.selectionStart;desenhar();const n=box.querySelector('[data-campo="busca"]');if(n){n.focus();n.setSelectionRange(pos,pos);}}
   else if(c==='tel')ag.tel=ev.target.value;
+  else if(c==='vuPlaca')ag.vuPlaca=ev.target.value.toUpperCase();
   else if(c==='local')ag.local=ev.target.value||'Outro';
  }
 
@@ -711,13 +725,13 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  const agDM=d=>d.slice(8,10)+'/'+d.slice(5,7);
  async function agCarregar(){
   const _h=hojeISO(),_d=new Date(+_h.slice(0,4),+_h.slice(5,7)-3,1),desde=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-01'; // 18/12: 3 meses (abas por mês)
-  try{agDados=await chamar('/rest/v1/azz_entregas?select=id,dia,hora,cliente,modelo,chassi,vendedor,pedido,etapa,emplacamento,acessorios,pendencia,prep_ok_em,acess_ok_em,entregue_em,foto_momento,foto_enviada_em,agradecimento_em&etapa=neq.cancelada&dia=gte.'+desde+'&order=dia.asc,hora.asc')||[];}catch(e){if(!agDados)agDados=[];}
+  try{agDados=await chamar('/rest/v1/azz_entregas?select=id,dia,hora,cliente,modelo,chassi,vendedor,pedido,etapa,emplacamento,acessorios,pendencia,prep_ok_em,acess_ok_em,entregue_em,foto_momento,foto_enviada_em,agradecimento_em,vu_placa,vu_sem_troca,radar_em,detran_em,homes_saida_em&etapa=neq.cancelada&dia=gte.'+desde+'&order=dia.asc,hora.asc')||[];}catch(e){if(!agDados)agDados=[];}
   agDesenhar();
  }
  function agCartao(e){
   const ok=(v,t)=>`<div class="agLin ${v?'sim':'nao'}">${v?'✓':'⏳'} ${t}</div>`;
   const topo=`<div class="agTopo"><b class="agHora">${esc(String(e.hora||'').slice(0,5))}</b>${e.pedido?`<span>Pedido ${esc(e.pedido)}</span>`:''}</div>
-   <div class="agNome">${esc(e.cliente||'')}</div><div class="agInfo">Vend. <b>${esc(e.vendedor||'—')}</b></div><div class="agInfo">${esc(e.modelo||'')} · ${esc(e.chassi||'')}</div>`;
+   <div class="agNome">${esc(e.cliente||'')}</div><div class="agInfo">Vend. <b>${esc(e.vendedor||'—')}</b></div><div class="agInfo">${esc(e.modelo||'')} · ${esc(e.chassi||'')}</div>${e.vu_placa&&!e.vu_sem_troca?`<div class="agInfo agTroca">🔁 Troca <b>${esc(e.vu_placa)}</b>${e.homes_saida_em?' · ✓ HOMES saída':' · HOMES saída pendente'}</div>`:''}`;
   if(e.etapa==='entregue'){
    const hEnt=e.entregue_em?new Date(e.entregue_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
    return `<div class="agCard ent" data-ag-ent="${esc(e.id)}"><div class="agSelo">✅ ENTREGUE${hEnt?' · '+hEnt:''}</div>${topo}
@@ -973,6 +987,9 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  .entLinha3{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px;flex-wrap:wrap}
  .entPrazo.vermelho{color:#c12a2a}.entPrazo.amarelo{color:#a86a00}
  .entChip{font-size:12px;font-weight:700;border-radius:20px;padding:3px 9px;background:#eef2f9;color:#2b3c58;white-space:nowrap}
+ .entTroca{display:inline-block;font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;background:#fff7ed;color:#9a3412;border:1px solid #fdba74}.entTroca b{font-size:13px;letter-spacing:.04em}.entTroca.sem{background:#f1f5f9;color:#64748b;border-color:#cbd5e1}
+ .entMini{min-height:28px;padding:0 8px;border-radius:8px;border:1px solid #94a3b8!important;background:#fff!important;color:#0b1b2e!important;font-weight:800;width:auto!important;cursor:pointer}
+ .agTroca{color:#9a3412!important;font-weight:700}.agTroca b{letter-spacing:.04em}
  .entChip.pronto{background:#dff5ea;color:#0d6b45}.entChip.pendencia{background:#fde4e4;color:#a42020}.entChip.agendada{background:#fff1d6;color:#8a5a00}
  .entPend{margin-top:8px;background:#fde4e4;color:#8e1d1d;border-radius:10px;padding:8px 10px;font-size:14px}
  .entAlerta{border-radius:12px;padding:11px 14px;margin:0 0 8px;font-weight:700;font-size:14px}

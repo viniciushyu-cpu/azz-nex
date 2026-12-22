@@ -285,6 +285,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **📅 Agendar / 📋 Agendados / 🚗 Entregas e preparação (22/12, gerente)**: botões no topo da tela dela. `entregas.js` `ehRec()` (papel "vendedor" + funcao recepcionista):
   agenda e reagenda **qualquer** carro vendido (como a secretária), carro que ainda não chegou → 📨 autorização do gerente; **não** edita/cancela nem marca preparação
   (só vê). Banco: `azz_ent_agendar/reagendar/carros_agendaveis/pedir_autorizacao` aceitam `recepcionista`.
+- **🔁 Placa do carro da troca + Liberação de saída (22/12, gerente)**: `azz_entregas.vu_placa` preenchida sozinha pelo pedido (`azz_ent_troca_auto`: seminovo da troca →
+  `dealernet_pedidos.vu_placa` → `vendas.vu_troca` se for placa; triggers em entregas, dealernet_pedidos e azz_teste_v2_vus). No **Agendar** (passo 3) aparece o campo
+  "🔁 Carro da troca (placa)" já preenchido + "Sem carro na troca"; na ficha ✏️ corrige (`azz_ent_troca_placa`, manual vence o automático; vazio volta ao automático).
+  A placa aparece nos cartões (quadro, lista, 📋 Agendados). Aba **🔁 Liberação da troca** da Recepção: placa (📋 copia) → **1 Radar** (multas/IPVA/GRT) · **2 Detran**
+  (baixa de gravame) · **3 HOMES liberação de saída** (`azz_ent_liberacao_marcar`, colunas `radar_em/detran_em/homes_saida_em`; gerente/Allan/recepção/secretária).
 - **Faturados e pedidos do dia** (`azz_rec_dia`): pedidos pela data da venda, faturados pela data da nota + total do mês → 📋 Copiar texto / 📤 WhatsApp.
 - **Pós-entrega** (`azz_rec_pos_entrega`, `azz_pos_entrega`): entregues 35 dias → **✅ Lancei na fábrica** (↩ desfaz).
 - **Revisões da oficina** (`azz_revisoes`): ela envia a planilha do e-mail (.xlsx/.csv, colunas achadas pelo nome) → 📤 Mensagem de avaliação para troca (wa.me) →
