@@ -143,6 +143,7 @@
   let nome='';try{nome=prim(operacional.identidade()?.nome)}catch{}
   box.innerHTML=`${previa()?`<div class="rcPrevia">👁 <b>Prévia da tela da Recepção</b> — só você está vendo. <button data-rc="sair-previa">✕ Sair da prévia</button></div>`:''}
    <div class="rcCab"><h1>Recepção${nome&&!previa()?' · '+esc(nome):''}</h1><span class="rcCinza">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}</span></div>
+   <div class="rcTopo rcEnt"><button class="rcPri" data-rc="ent" data-e="agendar">📅 Agendar entrega</button><button class="rcPri az" data-rc="ent" data-e="agendados">📋 Agendados</button><button class="rcPri vd" data-rc="ent" data-e="abrir">🚗 Entregas e preparação</button></div>
    ${aviso?`<div class="rcAviso ${aviso.erro?'erro':''}">${esc(aviso.t)} <button data-rc="ok">OK</button></div>`:''}
    <nav class="rcAbas">${ABAS.map(([k,ic,t,n,c])=>{const q=n();return `<button data-rc="aba" data-k="${k}" class="${aba===k?'on':''}"><span>${ic}</span>${t}${q?`<b class="${c}">${q}</b>`:''}</button>`;}).join('')}</nav>
    <section class="rcCorpo">${corpo}</section>`;
@@ -164,6 +165,7 @@
  document.addEventListener('click',async ev=>{
   const b=ev.target.closest('#recApp [data-rc]');if(!b)return;const a=b.dataset.rc,id=b.dataset.id;
   if(a==='ok'){aviso=null;desenhar();return;}
+  if(a==='ent'){const E=window.AzzEntregas;if(!E){aviso={t:'A agenda ainda está carregando. Tente de novo.',erro:true};desenhar();return;}const k=b.dataset.e;if(k==='agendar')E.agendar();else if(k==='agendados')E.agendados();else E.abrir();return;}
   if(a==='sair-previa'){sessionStorage.removeItem('azz-ver-recepcao');history.replaceState(null,'',location.pathname+location.search.replace(/[?&]ver=recepcao\b/,'').replace(/^&/,'?'));go('inicio');return;}
   if(a==='aba'){aba=b.dataset.k;form=null;desenhar();carregar(aba==='rev'?'rev':aba==='pos'?'pos':aba,true);return;}
   if(a==='filtro'){filtro=b.dataset.f;desenhar();return;}
@@ -190,6 +192,7 @@
  #recApp .rcAbas b{margin-left:auto;min-width:26px;text-align:center;border-radius:999px;padding:2px 8px;color:#fff;background:#2563eb}#recApp .rcAbas b.vm{background:#dc2626}#recApp .rcAbas b.am{background:#d97706}
  #recApp .rcTopo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
  #recApp .rcPri,#recApp .rcBts button{min-height:48px;padding:0 16px;border-radius:12px;border:0!important;font-weight:800;font-size:15px;background:#2563eb!important;color:#fff!important;width:auto!important;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+ #recApp .rcEnt .rcPri{background:#7c3aed!important}#recApp .rcEnt .rcPri.az{background:#334155!important}#recApp .rcEnt .rcPri.vd{background:#0f766e!important}
  #recApp .rcPri.az{background:#0e7490!important}#recApp .rcPri.vd{background:#16a34a!important}#recApp .rcBts button+button{background:#e2e8f0!important;color:#0b1b2e!important}
  #recApp .rcFil{margin-left:auto;display:flex;gap:4px}#recApp .rcFil button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #cbd5e1!important;background:#fff!important;color:#0b1b2e!important;font-weight:700;width:auto!important}#recApp .rcFil button.on{background:#0b1b2e!important;color:#fff!important}
  #recApp .rcDica{background:#f1f5f9;border-radius:10px;padding:8px 12px;margin:6px 0;color:#334155}

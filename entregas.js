@@ -24,10 +24,11 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
  const ehQuadro=()=>ehGerente()||papelTela()==='allan';   // 16/12 gerente: Allan usa o mesmo quadro + ficha (confere acessórios, preparação e entrega)
  const ehAlex=()=>papelTela()==='alex';
  const podeAgendar=()=>['gerente','allan','secretaria','entregador','vendedor'].includes(papelTela());
- const ehVend=()=>papelTela()==='vendedor';
+ const ehRec=()=>{try{return papelTela()==='vendedor'&&operacional.identidade()?.funcao==='recepcionista';}catch{return false;}};   // 22/12 gerente: Recepção agenda/reagenda e vê a preparação (não edita/cancela, não marca preparação)
+ const ehVend=()=>papelTela()==='vendedor'&&!ehRec();
  /* 18/12 (gerente): vendedor com carro que ainda não chegou não agenda direto — envia autorização para o gerente. */
- const pedeAutorizacao=()=>ehVend()&&ag&&ag.carro&&ag.carro.status&&ag.carro.status!=='Recebido';                                 // vendedor: só agenda/reagenda os carros das vendas dele
- const podeEditarEnt=()=>podeAgendar()&&!ehVend();
+ const pedeAutorizacao=()=>(ehVend()||ehRec())&&ag&&ag.carro&&ag.carro.status&&ag.carro.status!=='Recebido';                                 // vendedor: só agenda/reagenda os carros das vendas dele
+ const podeEditarEnt=()=>podeAgendar()&&!ehVend()&&!ehRec();
  const podeBloquear=()=>['gerente','allan','entregador'].includes(papelTela());
  const podeEncaixe=()=>['gerente','entregador'].includes(papelTela());
  const podeEntregar=()=>['gerente','levy'].includes(papelTela());
@@ -104,7 +105,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(!e){aviso('Não achei a entrega desse carro para reagendar.','erro');return;}
   novoAg(e.id);ag.carro={modelo:e.modelo,chassi:e.chassi};tela={nome:'agendar',reagendar:true};desenhar();
  }
- window.AzzEntregas={abrir,fechar,abrirCarro,agendar,reagendarChassi};
+ window.AzzEntregas={abrir,fechar,abrirCarro,agendar,reagendarChassi,agendados:()=>abrirAgendados()};
  function aviso(t,tipo='ok'){let el=document.getElementById('entToast');if(!el){el=document.createElement('div');el.id='entToast';document.body.appendChild(el);}el.textContent=t;el.className=tipo;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,tipo==='erro'?7000:3500);}
  async function agir(fn,okMsg){try{const r=await fn();if(okMsg)aviso(okMsg);return r;}catch(e){aviso(e.message,'erro');throw e;}}
  const achar=id=>lista.find(e=>e.id===id);
@@ -230,7 +231,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
      ${!okItens&&e.etapa!=='pronto'?`<p class="entMuted centro entFalta">Falta: ${faltas(e).join(', ')}</p>`:''}
      <button class="entGrande vermelho contorno" data-a="pendencia">${e.etapa==='pendencia'?'Pendência resolvida':'Tem pendência'}</button>`:''}`,
    entrega:e.etapa==='pronto'&&podeEntregar()?telaEntrega(e):'',
-   acoes:podeAgendar()?`<div class="entAcoes"><button data-a="reagendar">Reagendar</button>${ehVend()?'':'<button data-a="editar">Editar</button><button data-a="cancelar" class="perigo">Cancelar</button>'}</div>`:''
+   acoes:podeAgendar()?`<div class="entAcoes"><button data-a="reagendar">Reagendar</button>${ehVend()||ehRec()?'':'<button data-a="editar">Editar</button><button data-a="cancelar" class="perigo">Cancelar</button>'}</div>`:''
   };
  }
  function telaCarro(){
@@ -694,7 +695,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
    (topo.querySelector('[data-ent-topo="agenda"]')||b).after(mk('prep','🧽 Preparação','#0e7490',()=>abrir()));
    if(['gerente','allan','secretaria'].includes(papelTela()))topo.querySelector('[data-ent-topo="prep"]').after(mk('acess','🧩 Acessórios','#b45309',abrirAcessorios));
    // 16/12 (gerente): botão Agendados = lista de todos os carros agendados em ordem de dia e hora
-   if(['gerente','allan','secretaria'].includes(papelTela()))b.after(mk('agendados','📋 Agendados','#334155',abrirAgendados));
+   if(['gerente','allan','secretaria'].includes(papelTela())||ehRec())b.after(mk('agendados','📋 Agendados','#334155',abrirAgendados));
   }
   alertasTopo();arrumarTopo();setTimeout(arrumarTopo,0);
  }
