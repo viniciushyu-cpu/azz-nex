@@ -26,7 +26,7 @@
  const SYONET='https://azzurra.syonet.com/portal/acessaSistema.do#/centralLeads.do';
 
  let aba='passantes',aviso=null,form=null,filtro='abertos',filtroL='abertos',dia=hojeISO();
- let PLAN=null,LEADS=null,TROCA=[],OPS=[],VEND=[],formOp=null,filtroRev='todos',DIA=null,POS=[],REV=[],carregado={};
+ let PLAN=null,LEADS=null,TROCA=[],PROMO=null,camp=null,promoFil='falta',promoBusca='',promoNovo=null,promoImportado=0,OPS=[],VEND=[],formOp=null,filtroRev='todos',DIA=null,POS=[],REV=[],carregado={};
  async function carregar(qual,force){
   if(!force&&carregado[qual]&&Date.now()-carregado[qual]<60e3)return;carregado[qual]=Date.now();
   try{
@@ -34,6 +34,13 @@
    if(qual==='syonet')LEADS=await rpc('azz_leads_bolsao_ver');
    if(qual==='dia')DIA=await rpc('azz_rec_dia',{p_dia:dia});
    if(qual==='pos')POS=await rpc('azz_rec_pos_entrega',{p_dias:35})||[];
+   if(qual==='promo'){
+    if(Date.now()-promoImportado>10*60e3){if(!PLAN)PLAN=await rpc('azz_rec_planilha_ver');
+     const lista=[...linhasPlan('pers').filter(x=>!fechou(x.status)).map(x=>({nome:x.nome,telefone:x.tel,origem:x.placa?'avaliação':/lead/i.test(x.orig)?'lead':'passante',carro:[x.veic,x.placa].filter(Boolean).join(' '),vendedor:x.vend,obs:x.obs})),
+      ...linhasPlan('leads').filter(x=>!fechou(x.status)).map(x=>({nome:x.nome,telefone:x.tel,origem:'lead',carro:x.veic,vendedor:x.vend,obs:x.obs}))];
+     await rpc('azz_promo_importar',{p_lista:lista});promoImportado=Date.now();}
+    PROMO=await rpc('azz_promo_dados',{p_campanha:camp?.id||null});
+    if(!camp||!PROMO.campanhas.some(c=>c.id===camp.id))camp=PROMO.campanhas.find(c=>c.id===PROMO.campanha_id)||null;}
    if(qual==='rev'){REV=await rpc('azz_rec_revisoes',{p_dias:7})||[];OPS=(await rpc('azz_oport_lista'))?.itens||[];if(!VEND.length)VEND=await rpc('azz_rec_vendedores')||[];}
    if(qual==='troca'){const s=sessao(),d=new Date(Date.now()-3*3600e3-7*864e5).toISOString().slice(0,10);
     const r=await fetch(AZZ_CONFIG.url+'/rest/v1/azz_entregas?select=id,dia,hora,cliente,vendedor,pedido,modelo,chassi,etapa,vu_placa,radar_em,detran_em,homes_saida_em&vu_placa=not.is.null&vu_sem_troca=is.false&etapa=in.(agendada,pendencia,pronto,entregue)&dia=gte.'+d+'&order=dia.asc,hora.asc',{headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token}});
@@ -51,7 +58,7 @@
  const nLeads=()=>(LEADS?.leads||[]).length;
 
  const ABAS=[['passantes','📋','Passantes e avaliações',()=>nAtras(),'vm'],['syonet','🔔','Syonet · leads',()=>nLeads(),'vm'],['dia','📊','Faturados e pedidos do dia',()=>0,''],
-  ['troca','🔁','Liberação da troca',()=>nTroca(),'vm'],['pos','🎉','Pós-entrega',()=>nPos(),'am'],['rev','🔧','Oficina · oportunidades',()=>nRev(),'am']];
+  ['troca','🔁','Liberação da troca',()=>nTroca(),'vm'],['pos','🎉','Pós-entrega',()=>nPos(),'am'],['promo','📣','Promoções',()=>0,''],['rev','🔧','Oficina · oportunidades',()=>nRev(),'am']];
 
  // 📋 Planilha Google "Renault Caxias" (Perseguição/Autoavaliar + Leads do mês) — chega sozinha pelo script da planilha (azz_rec_planilha_*)
  const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -142,6 +149,50 @@
    <td>${e.lancado_em?`<span class="rcPill vd">✅ Lançado ${esc(dh(e.lancado_em))}</span> <button class="rcMini" data-rc="pos" data-desf="1" data-id="${e.id}">↩</button>`:`<button class="rcMini pri" data-rc="pos" data-id="${e.id}">✅ Lancei na fábrica</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="rcVazio">Nenhuma entrega nos últimos 35 dias.</p>'}`;
  }
  const msgRev=r=>`Olá, ${prim(r.cliente)}! Aqui é da Renault Azzurra Caxias 😊 Vimos que ${r.veiculo?'o seu '+tit(r.veiculo):'o seu carro'} tem revisão agendada conosco ${r.dia===hojeISO()?'hoje':'no dia '+dm(r.dia)}. Aproveitando a visita, que tal fazer uma avaliação gratuita do seu carro para troca por um 0 km? Este mês temos condições especiais. Posso pedir para um consultor te esperar?`;
+ // 📣 Promoções (22/12, gerente): base única (passante, avaliação, revisão, lead, oportunidade) + promoção da semana (mensagem + até 10 fotos).
+ // O WhatsApp pelo link (wa.me) só leva TEXTO: as fotos vão por um link (promo.html?c=<id>) que abre a página com as 10 fotos. No celular dá também para compartilhar as fotos.
+ const PROMO_MSG='Olá, {nome}! Aqui é da Renault Azzurra Caxias 😊\nSeparamos as ofertas desta semana em 0 km Renault, com condições especiais e avaliação do seu usado na troca.\nVeja as fotos e me chame aqui se quiser uma proposta!';
+ const linkPromo=c=>location.origin+location.pathname.replace(/[^/]*$/,'')+'promo.html?c='+c.id;
+ const textoPromo=(c,p)=>String(c.mensagem||'').replace(/\{nome\}/gi,prim(p?.nome)||'')+'\n\n👉 Ofertas da semana: '+linkPromo(c)+'\n\n(Se não quiser mais receber, responda SAIR.)';
+ const urlFoto=p=>AZZ_CONFIG.url+'/storage/v1/object/public/azz-nex-promocoes/'+String(p).split('/').map(encodeURIComponent).join('/');
+ function reduzir(file){return new Promise(ok=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok(b),'image/jpeg',.85);};img.onerror=()=>{URL.revokeObjectURL(u);ok(null);};img.src=u;});}
+ async function subirFoto(file,pasta){const b=await reduzir(file);if(!b)throw Error('Um arquivo não abre como foto.');const s=sessao(),path=pasta+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.jpg';
+  const r=await fetch(AZZ_CONFIG.url+'/storage/v1/object/azz-nex-promocoes/'+path,{method:'POST',headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token,'Content-Type':'image/jpeg'},body:b});
+  if(!r.ok)throw Error('A foto não subiu. Tente de novo.');return path;}
+ function htmlCampanha(){
+  const f=promoNovo;
+  if(f)return `<div class="rcForm"><h3>${f.id?'✏️ Editar promoção':'➕ Nova promoção da semana'}</h3>
+   <label>Título<input data-pm="titulo" value="${esc(f.titulo)}" placeholder="Ex.: Ofertas de Natal"></label>
+   <label style="margin-top:8px">Mensagem (use {nome} para o primeiro nome do cliente)<textarea data-pm="mensagem" rows="5" style="font-size:15px;border-radius:10px;border:1px solid #94a3b8;padding:8px">${esc(f.mensagem)}</textarea></label>
+   <p class="rcLbl">Fotos (até 10 — as postagens da semana) · ${f.fotos.length}/10</p>
+   <div class="pmFotos">${f.fotos.map((p,i)=>`<div><img src="${esc(urlFoto(p))}" alt=""><button data-rc="pmTirarFoto" data-i="${i}">✕</button></div>`).join('')}
+    ${f.fotos.length<10?`<label class="pmAdd">${f.subindo?'⏳ Enviando…':'➕ Fotos'}<input type="file" accept="image/*" multiple data-campo="pmFotos" hidden></label>`:''}</div>
+   <div class="rcBts"><button class="rcPri" data-rc="pmSalvar">💾 Salvar promoção</button><button data-rc="pmCancelar">Cancelar</button></div></div>`;
+  if(!camp)return `<div class="rcVazio">Nenhuma promoção ainda. <button class="rcPri" data-rc="pmNova">➕ Criar a promoção da semana</button></div>`;
+  return `<div class="pmCamp"><div class="pmFotosMini">${(camp.fotos||[]).slice(0,10).map(p=>`<img src="${esc(urlFoto(p))}" alt="">`).join('')||'<span class="rcCinza">sem fotos</span>'}</div>
+   <div class="pmTxt"><b>${esc(camp.titulo)}</b> · <small>${esc(dh(camp.criada_em))} · ${camp.enviados} enviados</small><pre>${esc(textoPromo(camp,{nome:'Fulano'}))}</pre></div>
+   <div class="pmAc"><select data-campo="pmCamp">${PROMO.campanhas.map(c=>`<option value="${c.id}" ${c.id===camp.id?'selected':''}>${esc(c.titulo)} (${esc(dm(String(c.criada_em).slice(0,10)))})</option>`).join('')}</select>
+    <button class="rcMini" data-rc="pmEditar">✏️ Editar</button><button class="rcMini pri" data-rc="pmNova">➕ Nova promoção</button>
+    <a class="rcMini" href="${esc(linkPromo(camp))}" target="_blank" rel="noopener">👁 Ver página</a>${navigator.canShare?'<button class="rcMini" data-rc="pmShare">📲 Compartilhar fotos</button>':''}</div></div>`;
+ }
+ function tPromo(){
+  if(!PROMO)return '<p class="rcVazio">Carregando a base de clientes…</p>';
+  const C=PROMO.contatos||[],q=nrm(promoBusca);
+  const ok=p=>!p.optout_em;
+  const fil={falta:p=>ok(p)&&!p.enviado_em,enviado:p=>!!p.enviado_em,interesse:p=>!!p.interesse_em,optout:p=>!!p.optout_em,todos:()=>true};
+  const ORIG=['passante','avaliação','revisão','lead','manual'];
+  const l=C.filter(fil[promoFil]||fil.todos).filter(p=>ORIG.includes(promoFil)?p.origem===promoFil:true).filter(p=>!q||nrm(p.nome+' '+p.telefone+' '+(p.carro||'')+' '+(p.vendedor||'')).includes(q));
+  const chip=(k,t,n)=>`<button class="${promoFil===k?'on':''}" data-rc="pmFil" data-f="${k}">${t} <b>${n}</b></button>`;
+  return `${htmlCampanha()}
+  <p class="rcDica">Todos os clientes ficam numa base só: <b>passantes e avaliações que não fecharam</b> e <b>leads</b> (da planilha), <b>revisões</b> que não quiseram ou não responderam e <b>avaliações</b> da oficina. Para cada um, toque em <b>📤 Enviar</b>: abre o WhatsApp com a mensagem e o link das fotos, e fica marcado como enviado nesta promoção. Se o cliente se interessar, toque em <b>⭐ Interessado</b> e ele vai para os vendedores.</p>
+  <div class="rcTopo"><input class="pmBusca" data-campo="pmBusca" placeholder="🔎 Buscar nome, telefone, carro" value="${esc(promoBusca)}"><button class="rcMini" data-rc="pmAddCli">➕ Adicionar cliente</button></div>
+  <div class="rcFil rcFilRev">${chip('falta','⬜ Falta enviar',C.filter(fil.falta).length)}${chip('enviado','📤 Enviados',C.filter(fil.enviado).length)}${chip('interesse','⭐ Interessados',C.filter(fil.interesse).length)}
+   ${ORIG.map(o=>chip(o,tit(o),C.filter(p=>p.origem===o).length)).join('')}${chip('optout','🚫 Não querem',C.filter(fil.optout).length)}${chip('todos','Todos',C.length)}</div>
+  ${l.length?`<div class="rcTabW"><table class="rcTab"><thead><tr><th>Cliente</th><th>Telefone</th><th>De onde veio</th><th>Carro</th><th>Vendedor</th><th>Envios</th><th>Esta promoção</th><th></th></tr></thead><tbody>${l.slice(0,300).map(p=>`<tr class="${p.interesse_em?'ok':p.optout_em?'':''}"><td><b>${esc(tit(p.nome))}</b>${p.obs?`<br><small>${esc(p.obs)}</small>`:''}</td><td>${esc(fone(p.telefone))}</td><td>${esc(tit(p.origem))}</td><td>${esc(p.carro||'')}</td><td>${esc(prim(p.vendedor))}</td>
+   <td>${p.envios||0}${p.ultimo_envio?`<br><small>último ${esc(dh(p.ultimo_envio))}</small>`:''}</td>
+   <td>${p.optout_em?'<span class="rcPill cz">🚫 não quer receber</span>':!camp?'—':p.enviado_em?`<span class="rcPill vd">✔ ${esc(dh(p.enviado_em))}</span> <button class="rcMini" data-rc="pm" data-a="desfazer" data-id="${p.id}">↩</button>`:`<a class="rcMini pri" data-rc="pm" data-a="enviado" data-id="${p.id}" href="${esc(zap(p.telefone,textoPromo(camp,p)))}" target="_blank" rel="noopener">📤 Enviar</a>`}</td>
+   <td>${p.interesse_em?'<span class="rcPill vd">⭐</span>':`<button class="rcMini" data-rc="pmInteresse" data-id="${p.id}">⭐ Interessado</button>`}${p.optout_em?`<button class="rcMini" data-rc="pm" data-a="optin" data-id="${p.id}">↩ Voltar a receber</button>`:`<button class="rcMini" data-rc="pm" data-a="optout" data-id="${p.id}" title="Pediu para não receber (respondeu SAIR)">🚫</button>`}</td></tr>`).join('')}</tbody></table></div>${l.length>300?'<p class="rcCinza">Mostrando 300. Use a busca.</p>':''}`:'<p class="rcVazio">Ninguém neste filtro.</p>'}`;
+ }
  // 🔧 Oficina (22/12, gerente): 1) cliente aceitou avaliação → oportunidade pisca para os vendedores (todos ou um) · 2) agenda de revisões com rastreio
  const stRev=r=>r.resultado==='interessado'?'aceitou':r.resultado==='sem_interesse'?'naoquis':r.resultado==='sem_resposta'?'semresp':r.msg_em?'enviada':'falta';
  const ST_REV={falta:['⬜ Falta enviar','cz'],enviada:['📤 Enviada · aguardando resposta','az'],aceitou:['⭐ Aceitou avaliar','vd'],naoquis:['✕ Não quis','cz'],semresp:['🔕 Não respondeu','am']};
@@ -184,7 +235,7 @@
  }
  function desenhar(){
   const box=document.getElementById('recApp');if(!box)return;box.dataset.ok='1';
-  const corpo=aba==='passantes'?tPassantes():aba==='syonet'?tSyonet():aba==='dia'?tDia():aba==='troca'?tTroca():aba==='pos'?tPos():tRev();
+  const corpo=aba==='promo'?tPromo():aba==='passantes'?tPassantes():aba==='syonet'?tSyonet():aba==='dia'?tDia():aba==='troca'?tTroca():aba==='pos'?tPos():tRev();
   let nome='';try{nome=prim(operacional.identidade()?.nome)}catch{}
   box.innerHTML=`${previa()?`<div class="rcPrevia">👁 <b>Prévia da tela da Recepção</b> — só você está vendo. <button data-rc="sair-previa">✕ Sair da prévia</button></div>`:''}
    <div class="rcCab"><h1>Recepção${nome&&!previa()?' · '+esc(nome):''}</h1><span class="rcCinza">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}</span></div>
@@ -216,6 +267,19 @@
   if(a==='filtro'){filtro=b.dataset.f;desenhar();return;}
   if(a==='copiar-placa'){try{await navigator.clipboard.writeText(b.dataset.p);aviso={t:'📋 Placa '+b.dataset.p+' copiada.'};}catch{aviso={t:'Placa: '+b.dataset.p};}desenhar();return;}
   if(a==='lib'){b.disabled=true;try{await rpc('azz_ent_liberacao_marcar',{p_entrega:id,p_item:b.dataset.k,p_desfazer:!!b.dataset.desf});await carregar('troca',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
+  if(a==='pmFil'){promoFil=b.dataset.f;desenhar();return;}
+  if(a==='pmNova'){promoNovo={id:null,titulo:'Ofertas da semana',mensagem:PROMO_MSG,fotos:[]};desenhar();return;}
+  if(a==='pmEditar'){promoNovo={id:camp.id,titulo:camp.titulo,mensagem:camp.mensagem,fotos:[...(camp.fotos||[])]};desenhar();return;}
+  if(a==='pmCancelar'){promoNovo=null;desenhar();return;}
+  if(a==='pmTirarFoto'){promoNovo.fotos.splice(+b.dataset.i,1);desenhar();return;}
+  if(a==='pmSalvar'){b.disabled=true;try{const nid=await rpc('azz_promo_campanha_salvar',{p_id:promoNovo.id,p_titulo:promoNovo.titulo,p_mensagem:promoNovo.mensagem,p_fotos:promoNovo.fotos,p_ativa:true});camp={id:nid};promoNovo=null;aviso={t:'✅ Promoção salva. Agora é só tocar em 📤 Enviar em cada cliente.'};await carregar('promo',true);}catch(e){b.disabled=false;aviso={t:e.message,erro:true};desenhar();}return;}
+  if(a==='pmShare'){try{const fs=await Promise.all((camp.fotos||[]).map(async(p,i)=>new File([await (await fetch(urlFoto(p))).blob()],'oferta-'+(i+1)+'.jpg',{type:'image/jpeg'})));await navigator.share({files:fs,text:textoPromo(camp,{nome:''})});}catch(e){}return;}
+  if(a==='pm'){const ac=b.dataset.a;if(ac!=='enviado')ev.preventDefault();if(ac==='optout'&&!confirm('Este cliente pediu para não receber mais promoções?'))return;
+   try{await rpc('azz_promo_marcar',{p_contato:+id,p_acao:ac,p_campanha:camp?.id||null});await carregar('promo',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
+  if(a==='pmInteresse'){const p=PROMO.contatos.find(x=>x.id==id);try{await rpc('azz_promo_marcar',{p_contato:+id,p_acao:'interesse'});}catch{}
+   const pl=(String(p?.carro||'').match(/\b[A-Z]{3}\d[A-Z0-9]\d{2}\b/)||[])[0]||'';aba='rev';formOp={cliente:tit(p?.nome),telefone:p?.telefone||'',placa:pl,modelo:String(p?.carro||'').replace(pl,'').trim(),ano:'',obs:'Interesse pela promoção',vend:''};await carregar('rev',true);document.querySelector('#recApp .rcForm')?.scrollIntoView({block:'center'});return;}
+  if(a==='pmAddCli'){const n=prompt('Nome do cliente:');if(!n)return;const t=prompt('Telefone com DDD:');if(!t)return;const c=prompt('Carro (opcional):')||'';
+   try{await rpc('azz_promo_importar',{p_lista:[{nome:n,telefone:t,carro:c,origem:'manual'}]});await carregar('promo',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
   if(a==='filtroRev'){filtroRev=b.dataset.f;desenhar();return;}
   if(a==='opnovo'){formOp={cliente:'',telefone:'',placa:'',modelo:'',ano:'',obs:'',vend:''};desenhar();return;}
   if(a==='opcancelar'){formOp=null;desenhar();return;}
@@ -232,8 +296,10 @@
   if(a==='pos'){b.disabled=true;try{await rpc('azz_rec_pos_entrega_marcar',{p_entrega:id,p_desfazer:!!b.dataset.desf});await carregar('pos',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
   if(a==='rev'){const ac=b.dataset.a;if(ac!=='msg')ev.preventDefault();try{await rpc('azz_rec_revisao_marcar',{p_id:+id,p_acao:ac});await carregar('rev',true);}catch(e){aviso={t:e.message,erro:true};desenhar();}return;}
  });
- document.addEventListener('input',ev=>{const o=ev.target.dataset?.op;if(o&&formOp&&ev.target.closest?.('#recApp')){const antes=String(formOp.placa||'').replace(/[^A-Za-z0-9]/g,'').length>=7;formOp[o]=o==='placa'?ev.target.value.toUpperCase():ev.target.value;if(o==='placa'&&(String(formOp.placa).replace(/[^A-Za-z0-9]/g,'').length>=7)!==antes){const pos=ev.target.selectionStart;desenhar();const n=document.querySelector('#recApp [data-op="placa"]');if(n){n.focus();n.setSelectionRange(pos,pos);}}return;}const k=ev.target.dataset?.campo;if(!ev.target.closest?.('#recApp')||!k)return;});
+ document.addEventListener('input',ev=>{const pm=ev.target.dataset?.pm;if(pm&&promoNovo){promoNovo[pm]=ev.target.value;return;}if(ev.target.dataset?.campo==='pmBusca'&&ev.target.closest?.('#recApp')){promoBusca=ev.target.value;const pos=ev.target.selectionStart;desenhar();const n=document.querySelector('#recApp [data-campo="pmBusca"]');if(n){n.focus();n.setSelectionRange(pos,pos);}return;}const o=ev.target.dataset?.op;if(o&&formOp&&ev.target.closest?.('#recApp')){const antes=String(formOp.placa||'').replace(/[^A-Za-z0-9]/g,'').length>=7;formOp[o]=o==='placa'?ev.target.value.toUpperCase():ev.target.value;if(o==='placa'&&(String(formOp.placa).replace(/[^A-Za-z0-9]/g,'').length>=7)!==antes){const pos=ev.target.selectionStart;desenhar();const n=document.querySelector('#recApp [data-op="placa"]');if(n){n.focus();n.setSelectionRange(pos,pos);}}return;}const k=ev.target.dataset?.campo;if(!ev.target.closest?.('#recApp')||!k)return;});
  document.addEventListener('change',async ev=>{const k=ev.target.dataset?.campo;if(!ev.target.closest?.('#recApp')||!k)return;
+  if(k==='pmCamp'){camp={id:+ev.target.value};await carregar('promo',true);return;}
+  if(k==='pmFotos'){const fs=[...(ev.target.files||[])].slice(0,10-promoNovo.fotos.length);if(!fs.length)return;promoNovo.subindo=true;desenhar();try{for(const f of fs)promoNovo.fotos.push(await subirFoto(f,'c'+Date.now()));}catch(e){aviso={t:e.message,erro:true};}promoNovo.subindo=false;desenhar();return;}
   if(k==='dia'){dia=ev.target.value||hojeISO();DIA=null;desenhar();carregar('dia',true);}
   if(k==='planilha'){const f=ev.target.files?.[0];if(!f)return;try{const l=await lerPlanilha(f);if(!l.length)throw Error('Não achei nenhum cliente na planilha.');
    if(!confirm(`Encontrei ${l.length} revisões (${[...new Set(l.map(x=>dm(x.dia)))].join(', ')}). Enviar?`))return;
@@ -274,6 +340,12 @@
  #recApp .rcData{flex-direction:row;align-items:center}#recApp .rcPrev pre{white-space:pre-wrap;background:#f8fafc;border-radius:10px;padding:10px;font-size:14px}
  #recApp .rcAviso{display:flex;align-items:center;gap:10px;background:#dcfce7;color:#14532d;border-radius:12px;padding:10px 12px;font-weight:800;margin:8px 0}#recApp .rcAviso.erro{background:#fee2e2;color:#991b1b}
  #recApp .rcAviso button,#recApp .rcPrevia button{margin-left:auto;background:#0b1b2e!important;color:#fff!important;border:0;border-radius:9px;padding:6px 12px;font-weight:800;width:auto!important}
+ #recApp .pmCamp{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;background:#fff;border:2px solid #f59e0b;border-radius:14px;padding:10px;margin:6px 0}
+ #recApp .pmFotosMini{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}#recApp .pmFotosMini img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
+ #recApp .pmTxt pre{white-space:pre-wrap;font:13px Arial;background:#f8fafc;border-radius:8px;padding:6px;margin:4px 0;max-height:160px;overflow:auto}#recApp .pmAc{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;align-items:center}#recApp .pmAc select{min-height:36px;border-radius:9px}
+ #recApp .pmFotos{display:flex;flex-wrap:wrap;gap:8px}#recApp .pmFotos div{position:relative}#recApp .pmFotos img{width:96px;height:96px;object-fit:cover;border-radius:8px}#recApp .pmFotos div button{position:absolute;top:2px;right:2px;background:#0b1b2e!important;color:#fff!important;border:0;border-radius:50%;width:24px!important;height:24px}
+ #recApp .pmAdd{width:96px;height:96px;border:2px dashed #94a3b8;border-radius:8px;display:flex!important;align-items:center;justify-content:center;cursor:pointer;flex-direction:row!important}
+ #recApp .pmBusca{flex:1 1 260px}
  #recApp .rcPrevia{display:flex;align-items:center;gap:8px;background:#fef3c7;border-radius:12px;padding:8px 12px;margin-bottom:8px}
  #recApp label.up{cursor:pointer;flex-direction:row}`;
  function vigiar(){const box=document.getElementById('recApp');if(box&&!box.dataset.ok){desenhar();carregarTudo(true);}}
@@ -281,7 +353,7 @@
   if(/[?&]ver=recepcao\b/.test(location.search))sessionStorage.setItem('azz-ver-recepcao','1');
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
   new MutationObserver(vigiar).observe(document.body,{childList:true,subtree:true});vigiar();
-  setInterval(()=>{if(document.hidden||!document.getElementById('recApp')||form||formOp||document.activeElement?.closest?.('#recApp input'))return;carregarTudo(false);if(aba==='dia')carregar('dia');},60e3);
+  setInterval(()=>{if(document.hidden||!document.getElementById('recApp')||form||formOp||promoNovo||document.activeElement?.closest?.('#recApp input'))return;carregarTudo(false);if(aba==='dia')carregar('dia');},60e3);
  }
  window.AzzRecepcao={ativo,previa,desenhar};
  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',iniciar):iniciar();

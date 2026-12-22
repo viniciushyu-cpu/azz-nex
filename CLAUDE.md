@@ -299,6 +299,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **Agenda de revisões** (`azz_revisoes`, planilha do e-mail): 📤 Enviar mensagem (wa.me, registra `msg_em`; ↻ manda de novo) → resposta **⭐ Aceitou** (abre o
   cadastro da oportunidade já preenchido) / **✕ Não quis** / **🔕 Não respondeu**; filtros com números (Falta enviar · Aguardando · Aceitaram · Não quiseram ·
   Não responderam). "Abriu/leu a mensagem" só com a API paga do WhatsApp (pelo wa.me não dá para saber).
+- **📣 Promoções (22/12, gerente: "uma pasta… mensagem pré-definida e 10 fotos… todos os clientes na mesma base")**: base única `azz_promo_contatos`
+  (telefone único; origem passante/avaliação/lead vindos da planilha que **não fecharam**, revisão sem interesse/sem resposta e avaliação da oficina — `azz_promo_importar`
+  roda ao abrir a aba, no máx. a cada 10 min; nunca tira quem pediu para sair). Promoção da semana = `azz_promo_campanhas` (título, mensagem com `{nome}`, até **10 fotos**
+  no bucket público `azz-nex-promocoes`). **📤 Enviar** por cliente abre o WhatsApp (wa.me) com a mensagem + link **`promo.html?c=<id>`** (página pública com as fotos —
+  o wa.me não leva foto) e marca em `azz_promo_envios`; no celular **📲 Compartilhar fotos**. Filtros: Falta enviar · Enviados · Interessados · por origem · 🚫 Não querem
+  (opt-out, "responda SAIR"). **⭐ Interessado** abre a oportunidade (vai piscar para os vendedores).
 - Banco: `azz_rec_pode()` = gerente, recepcionista, aprendiz. Tabela `azz_passantes` + RPCs `azz_rec_passante_*` existem mas a tela usa a planilha (não lançar em dois lugares).
 
 ## Tela inicial do gerente (`painel-compacto.js` + `entregas.js`)
