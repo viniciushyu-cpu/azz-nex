@@ -57,8 +57,8 @@
     tabela(['Chassi · modelo','Cliente · vendedor · pedido',''],sem.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,quem(x),`<button class="thB cz" data-th="pf-abrir" data-id="${esc(x.id)}">📁 A pastinha chegou</button>`]),'Nenhum carro esperando pastinha.')+
     `<h4>⏳ Pastinha pronta · vendedor ainda não pegou (${ag.length})</h4>`+
     tabela(['Chassi · modelo','Cliente · vendedor · pedido','Veio','Há'],ag.map(x=>[`<b>${esc(x.chassi)}</b><br><small>${esc(x.modelo||'')}</small>`,quem(x),veio(x)+(x.foto?` <button class="thB cz" data-th="foto" data-f="${esc(x.foto)}">📷 Foto</button>`:''),dias(x.dias,2)]),'Nenhuma esperando o vendedor. 👍')+
-    `<h4>✅ Vendedor pegou (últimos 7 dias)</h4>`+
-    tabela(['Chassi','Cliente · vendedor · pedido','Pegou em',''],ok.map(x=>[`<b>${esc(x.chassi)}</b>`,quem(x),esc(quando(x.quando)),x.foto?`<button class="thB cz" data-th="foto" data-f="${esc(x.foto)}">📷 Foto</button>`:'']),'Nenhuma nos últimos 7 dias.');
+    `<h4>✅ Vendedor pegou (últimos 60 dias)</h4>`+
+    tabela(['Chassi','Cliente · vendedor · pedido','Pegou em',''],ok.map(x=>[`<b>${esc(x.chassi)}</b>`,quem(x),esc(quando(x.quando)),x.foto?`<button class="thB cz" data-th="foto" data-f="${esc(x.foto)}">📷 Foto</button>`:'']),'Nenhuma nos últimos 60 dias.');
   }
   const ac=x=>casa(busca,x.cliente,x.placa,x.pedido,x.vendedor,x.modelo);
   const mp=R.mal_pendente.filter(ac),mr=R.mal_recebido.filter(ac),me=R.mal_enviado.filter(ac);
@@ -68,8 +68,8 @@
    tabela(['Placa · modelo','Cliente · vendedor · pedido','Troca recebida há',''],mp.map(x=>[pl(x),quem(x),dias(x.dias,3),`<button class="thB" data-th="mal-receber" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">✅ Recebi o malote</button>`]),'Nenhum. 👍')+
    `<h4>🗂 Malote recebido · falta enviar (${mr.length})</h4>`+
    tabela(['Placa · modelo','Cliente · vendedor · pedido','Recebido há',''],mr.map(x=>[pl(x),quem(x),dias(x.dias,2),`<button class="thB az" data-th="mal-enviar" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">📤 Enviei o malote</button>`]),'Nenhum parado. 👍')+
-   `<h4>📤 Enviados (últimos 15 dias)</h4>`+
-   tabela(['Placa','Cliente · vendedor · pedido','Enviado em',''],me.map(x=>[`<b>${esc(x.placa)}</b>`,quem(x),esc(quando(x.quando)),`<button class="thB cz" data-th="mal-desfazer" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">↩ Desfazer</button>`]),'Nenhum enviado nos últimos 15 dias.');
+   `<h4>📤 Enviados (últimos 60 dias)</h4>`+
+   tabela(['Placa','Cliente · vendedor · pedido','Enviado em',''],me.map(x=>[`<b>${esc(x.placa)}</b>`,quem(x),esc(quando(x.quando)),`<button class="thB cz" data-th="mal-desfazer" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">↩ Desfazer</button>`]),'Nenhum enviado nos últimos 60 dias.');
  }
 
  /* ---- ações (as mesmas da Tailane) ---- */
