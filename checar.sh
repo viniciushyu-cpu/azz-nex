@@ -17,6 +17,7 @@ tem tailane.js "c.malote==='entregue'" 'Tailane: malote recebido e não enviado 
 tem painel.html 'tailane-hub.js' 'Botões Malotes e Pastinha 0 km do gerente'
 tem tailane-hub.js 'azz_pastinha_salvar' 'Pastinha e malote dentro do 📮 Documentos ao escritório (gerente com as ações da Tailane)'
 tem protocolo.js 'AzzTailaneHub?.abas' '📮 Documentos ao escritório com abas Pastinha e Malote'
+tem protocolo.js 'azz_docs_historico' '📮 busca mostra tudo da venda (processo, pastinha, malote)'
 tem receber-rapido.js 'semUsado' 'Tailane não recebe usado (vai direto ao 0 km)'
 tem levy.js 'registra já no toque' 'Entrega: foto/mensagem registradas no toque (no celular o WhatsApp pausava a tela e não registrava)'
 tem entregas.js 'data-v="ja"' 'Entregues: botão ✅ Já enviei (só marcar)'

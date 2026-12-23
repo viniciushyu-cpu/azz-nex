@@ -286,6 +286,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   obrigatória → `azz_pastinha_salvar`, avisa o vendedor) · ✅ Recebi o malote (`azz_vu_malote_marcar`) · 📤 Enviei (`azz_vu_malote_enviar`) · ↩ Desfazer.
   RPC `azz_tailane_resumo()` (gerente/Allan; devolve id e pedido). Os botões separados 📦 Malotes / 📁 Pastinha e o botão único "👩 Tailane" **não voltam**
   (gerente não gostou dos dois).
+  **🔎 Busca mostra TUDO da venda (23/12, gerente: "joguei o PAULO CESAR e só apareceu o envio do processo")**: com 3+ letras na busca do 📮, em qualquer aba,
+  aparece um cartão por venda com tudo em ordem e **sem limite de data**: venda · processo/protocolos (inclusive cancelados, 🖨 Comprovante) · faturado ·
+  pastinha (quem marcou, o que veio, 📷 Foto, quando o vendedor pegou) · carro da troca e malote (entregue à Tailane, enviado). RPC `azz_docs_historico(p_busca)`
+  (gerente, Allan, secretaria; nome, chassi, pedido ou placa da troca, até 15 vendas). Sem busca, as abas continuam iguais.
   **Começa em 22/12 (gerente: "pode retirar os atrasados e começar de hoje")**: `azz_tailane_resumo` só conta carro recebido a partir de 22/12/2026
   (variável `inicio`) — malotes e pastinhas antigos não aparecem para o gerente (na tela da Tailane e dos vendedores continuam).
   **Minhas pendências** ganhou: pastinha que o vendedor não pegou (2+ dias), malote que o vendedor não entregou (3+ dias), malote recebido e não enviado (2+ dias)
