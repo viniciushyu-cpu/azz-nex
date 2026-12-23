@@ -14,8 +14,8 @@
  function enviar(it){const t=tokenJa();if(!t||typeof AZZ_CONFIG==='undefined')return Promise.reject(Error('sem login'));
   return fetch(AZZ_CONFIG.url+'/rest/v1/rpc/azz_ent_agradecimento',{method:'POST',keepalive:true,
    headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({p_id:it.id,p_tipo:it.t})})
-   .then(async r=>{const x=await r.text();let j=null;try{j=x?JSON.parse(x):null;}catch{}if(!r.ok)throw Error(j?.message||'não registrou');
-    gravar(ler().filter(y=>!(y.id===it.id&&y.t===it.t)));return j;});}
+   .then(async r=>{const x=await r.text();let j=null;try{j=x?JSON.parse(x):null;}catch{}if(r.ok||r.status!==401)gravar(ler().filter(y=>!(y.id===it.id&&y.t===it.t)));   // servidor respondeu: não repete (só repete sem internet ou login vencido)
+    if(!r.ok)throw Error(j?.message||'não registrou');return j;});}
  let andando=false;
  async function esvaziar(){if(andando||!ler().length)return;andando=true;try{try{const s=JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null');if(s?.expires_at&&Date.now()>s.expires_at-60000&&typeof operacional!=='undefined')await operacional.capacidades({force:true});}catch{}const L=ler().filter(x=>Date.now()-(x.em||0)<3*864e5);gravar(L);for(const it of L){try{await enviar(it);}catch{}}}finally{andando=false;}}
  window.azzRegZap=function(id,tipos){const L=ler();const novos=tipos.map(t=>({id,t,em:Date.now()}));
