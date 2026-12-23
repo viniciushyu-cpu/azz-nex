@@ -192,7 +192,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
    <div class="ptAbas"><button data-pt="aba" data-a="venda" class="${aba==='venda'?'on':''}">🗂 Por venda</button><button data-pt="aba" data-a="enviar" class="${aba==='enviar'?'on':''}">⏳ A enviar <b>${pend.length}</b>${atr?` <span class="ptAtr">🚨 ${atr}</span>`:''}</button>
     ${window.AzzTailaneHub?.abas?.(aba)||''}
     <button data-pt="aba" data-a="caderno" class="${aba==='caderno'?'on':''}">📒 Caderno de protocolo</button>
-    <button class="ptMal" data-pt="malote-abrir">📦 O malote passou</button>
+    <button class="ptMal" data-pt="malote-abrir" style="background:#7c3aed;color:#fff;border-color:#7c3aed">📦 O malote passou</button>
     <input class="ptBusca" data-campo="busca" placeholder="🔎 procurar: nome, chassi, placa ou pedido" value="${esc(busca)}"></div>
    ${aba==='enviar'&&!buscando()&&aba!=='venda'?`<p class="ptDica">① Vendedor entregou o processo → <b>📥 Recebi o processo</b> + foto. ② Rapaz do malote chegou → <b>📦 O malote passou</b> e confirme o que vai. Quando tudo é enviado, a venda sai daqui e fica guardada — para ver de novo, procure pelo <b>nome, chassi ou pedido</b>. (${comp.length} já enviada${comp.length===1?'':'s'})</p>`:''}
    ${MAL?htmlMalote():''}${form?htmlForm():''}
@@ -289,7 +289,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
  #azzPt .ptMl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #e2e8f0}#azzPt .ptMl small{display:block;color:#64748b}#azzPt .ptMl>div{flex:1}
  #azzPt .ptCk{min-width:48px;min-height:44px;border:2px solid #cbd5e1;border-radius:10px;background:#fff;font-size:20px}#azzPt .ptCk.on{border-color:#16a34a;background:#f0fdf4}
  #azzPt .pvWrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}#azzPt .pvEsq{flex:1 1 280px;max-width:360px;display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}
- #azzPt .pvTit{font-size:13px;font-weight:800;color:#475569;text-transform:uppercase}#azzPt .pvItem{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:2px solid #e2e8f0;background:#fff;border-radius:12px;padding:10px 12px;min-height:58px}
+ #azzPt .pvTit{font-size:13px;font-weight:800;color:#475569;text-transform:uppercase}#azzPt .pvItem{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:2px solid #e2e8f0;background:#fff;border-radius:12px;padding:10px 12px;min-height:58px}
  #azzPt .pvItem.on{border-color:#1d4ed8;background:#eff6ff}#azzPt .pvItem small{display:block;color:#64748b;font-size:12px}#azzPt .pvI{font-size:18px}
  #azzPt .pvDir{flex:999 1 520px;min-width:0;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px}#azzPt .pvTop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}#azzPt .pvTop h3{margin:0;font-size:22px}#azzPt .pvTop small{color:#64748b}
  #azzPt .pvSelo{border:1px solid;border-radius:999px;padding:6px 12px;font-weight:800;white-space:nowrap}#azzPt .pvGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
