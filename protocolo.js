@@ -27,14 +27,14 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   const r=await fetch(AZZ_CONFIG.url+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify(a||{})});
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch{}if(!r.ok)throw Error(j?.message||'Não deu certo. Confira a internet e tente de novo.');return j;
  }
- let L=[],CAD=[],aba='enviar',busca='',form=null,ov=null,carregando=false,aviso=null,HIST=null,histQ='',histT=null,histCarr=false,MAL=null,PAINEL=null,selV=null,canc=null;
+ let L=[],CAD=[],aba='enviar',busca='',form=null,ov=null,carregando=false,aviso=null,HIST=null,histQ='',histT=null,histCarr=false,MAL=null,PAINEL=null,selV=null,canc=null,PASTL=[];
  const enviado=(v,p)=>(v.envios||[]).find(e=>e.processo===p);
  const envioCompleto=v=>(v.envios||[]).find(e=>e.processo==='completo');
  const completo=v=>!!envioCompleto(v);
  const pendentes=()=>L.filter(v=>!completo(v));
  const atrasada=v=>!completo(v)&&uteis(v.data_venda)>=2;
  const casa=(...xs)=>!busca||xs.some(x=>String(x||'').toUpperCase().includes(busca.toUpperCase()));
- async function carregar(){carregando=true;pintar();try{L=await rpc('azz_protocolo_lista',{p_desde:'2026-12'})||[];if(aba==='venda')PAINEL=await rpc('azz_docs_historico',{p_busca:'*'})||[];if(aba==='caderno')CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(e){aviso={t:e.message,erro:true};}carregando=false;pintar();window.dispatchEvent(new CustomEvent('azz-protocolo',{detail:resumo()}));}
+ async function carregar(){carregando=true;pintar();try{L=await rpc('azz_protocolo_lista',{p_desde:'2026-12'})||[];if(aba==='venda'||aba==='fazer')PAINEL=await rpc('azz_docs_historico',{p_busca:'*'})||[];if(aba==='fazer')PASTL=await rpc('azz_pastinha_lista')||[];if(aba==='caderno')CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(e){aviso={t:e.message,erro:true};}carregando=false;pintar();window.dispatchEvent(new CustomEvent('azz-protocolo',{detail:resumo()}));}
  function resumo(){const p=pendentes();return {pendentes:p.length,atrasadas:p.filter(atrasada).length};}
  // 21/12 gerente: "essas 3 informações podem ser juntas… 1 botão de enviar… vai tudo em 1 processo só grampeado"
  /* 23/12 gerente: Tailane RECEBE com foto e ENVIA tudo quando o malote passa — fotos no bucket azz-nex-pastinhas (processo/, seminovo/, malote/) */
@@ -164,6 +164,36 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
    <p class="ptDica">Cada passo se atualiza sozinho quando alguém marca no sistema. Vermelho = o que falta, é o que você cobra. 📤 vai no malote para o escritório · 📥 chega na mão da Tailane.</p>`;
   return `<div class="pvWrap"><div class="pvEsq"><div class="pvTit">Vendas com 0 km na loja · toque no nome (${it.length})</div>${esq}</div><div class="pvDir">${dir}</div></div>`;
  }
+ /* 23/12 gerente: "coloca minha tela como a dela, para aparecer o que precisa fazer" — mesma visão da Tailane: 3 colunas, 1 botão da vez */
+ function htmlFazer(){
+  if(carregando&&!PAINEL)return '<p class="ptVazio">Carregando…</p>';
+  const q=busca.trim().toUpperCase(),ac=(...xs)=>!q||xs.some(x=>String(x||'').toUpperCase().includes(q));
+  const proc=[],semi=[];
+  for(const v of PAINEL||[]){const antes=v.zero_saiu&&v.zero_saiu<'2026-12-22',m=v.malote;
+   if(!ac(v.cliente,v.chassi,v.pedido,v.placa,v.vendedor,v.modelo,m?.placa))continue;
+   if(!v.zero_saiu&&!(v.protocolos||[]).some(p=>!p.cancelado_em))proc.push({v,rec:v.recebido});
+   if(!antes&&m&&m.recebido_carro&&m.estado!=='enviado')semi.push({v,m,falta:m.estado!=='entregue'||!m.foto});}
+  const past=(PASTL||[]).filter(x=>!x.confirmada_em&&ac(x.cliente,x.chassi,x.vendedor,x.modelo)),chegou=x=>!!(x.entregue_em||x.recebida_em);
+  const ln=(cls,nome,sub,dir)=>`<div class="fzLn ${cls}"><div class="fzT"><b>${esc(tit(nome||'—'))}</b><small>${sub}</small></div><div class="fzB">${dir}</div></div>`;
+  const fb=f=>f?` <button class="ptMini" data-pt="foto" data-f="${esc(f)}">📷</button>`:'';
+  const P=proc.sort((a,b)=>(!!a.rec-!!b.rec)||String(a.v.data_venda).localeCompare(String(b.v.data_venda))).map(({v,rec})=>{
+   const sub=`${esc(tit(v.modelo||''))} · ${esc(tit(v.vendedor||''))} · venda ${esc(dm(v.data_venda?v.data_venda+'T12:00':''))}`;
+   if(rec)return ln('ok',v.cliente,sub,`<span class="fzOk">📥 Recebido ${esc(dm(rec.em))}</span><small>espera o 📦 malote</small>${fb(rec.foto)}`);
+   const u=uteis(v.data_venda);return ln(u>=2?'ruim':'',v.cliente,sub+(u>=2?` · <b class="fzR">${u} dias úteis</b>`:''),`<button class="ptEnv ${u>=2?'atr':''}" data-pt="abrir-envio" data-v="${esc(v.venda_id)}">📥 Recebi o processo</button>`);}).join('');
+  const PA=past.sort((a,b)=>chegou(a)-chegou(b)).map(x=>{const sub=`${esc(tit(x.modelo||''))} · ${esc(x.chassi||'')} · ${esc(tit(x.vendedor||''))}`;
+   if(chegou(x))return ln('ok',x.cliente,sub+`<br>${x.manual?'✅':'❌'} Manual · ${x.nota?'✅':'❌'} Nota · ${x.chave?'✅':'❌'} Chave reserva`,`<span class="fzAz">⏳ ${esc(tit(x.vendedor||'Vendedor'))} ainda não pegou</span>${fb(x.foto)}`);
+   return ln('',x.cliente,sub,`<button class="ptEnv" data-pt="fz-past" data-id="${esc(x.id)}">📁 A pastinha chegou</button>`);}).join('');
+  const S=semi.sort((a,b)=>b.falta-a.falta).map(({v,m,falta})=>{const sub=`Placa <b>${esc(m.placa||'')}</b> ${esc(tit(m.modelo||''))} · ${esc(tit(v.vendedor||''))} · carro chegou ${esc(dm(m.recebido_carro))}`;
+   if(!falta)return ln('ok',v.cliente,sub+(m.itens?'<br>'+[['manual','Manual'],['chave','Chave reserva'],['laudo','Laudo']].map(([k,t])=>(m.itens[k]?'✅ ':'❌ ')+t).join(' · '):''),`<span class="fzOk">📥 Recebido ${esc(dm(m.entregue_em))}</span><small>espera o 📦 malote</small>${fb(m.foto)}`);
+   const d=diasDe(m.recebido_carro);return ln(d>=3?'ruim':'',v.cliente,sub,`<button class="ptEnv ${d>=3?'atr':''}" data-pt="rec-semi" data-id="${esc(m.id)}" data-p="${esc(m.placa||'')}">📥 Recebi · marcar + foto</button>`);}).join('');
+  const malN=proc.filter(x=>x.rec).length+semi.filter(x=>x.m.estado==='entregue').length;
+  const col=(n,ic,t,dica,h)=>`<div class="fzCol"><h3><span class="fzN">${n}</span> ${ic} ${t}</h3><p class="fzD">${dica}</p>${h||'<p class="ptVazio">Nada para fazer ✓</p>'}</div>`;
+  return `<div class="fzTar">${col(1,'📄','Processo da venda','Vendedor entrega o processo → 📥 Recebi → marque os papéis + 📷 foto',P)}
+   ${col(2,'📁','Pastinha do 0 km','Chega do escritório depois de faturar → 📁 A pastinha chegou → marque + 📷 foto',PA)}
+   ${col(3,'🔁','Doc do seminovo','Manual + chave reserva + laudo do carro da troca → 📥 Recebi → marque + 📷 foto',S)}</div>
+   <div class="fzBar"><button class="ptMal" data-pt="malote-abrir" style="background:#7c3aed;color:#fff;border-color:#7c3aed">📦 O malote passou${malN?' · '+malN+' para enviar':''}</button></div>`;
+ }
+
  function htmlHist(){
   if(!HIST||histQ!==busca.trim())return '<p class="ptVazio">Procurando…</p>';
   if(!HIST.length)return '<p class="ptVazio">Nada encontrado com essa busca.</p>';
@@ -197,14 +227,14 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   const lista=[...pend.filter(achar),...(busca.trim()?comp.filter(achar):[])];   // 21/12 gerente: enviado sai da tela; só volta procurando nome, chassi ou pedido
   ov.querySelector('.ptCorpo').innerHTML=`
    ${aviso?`<div class="ptAviso ${aviso.erro?'erro':''}"><span>${esc(aviso.t)}</span><button data-pt="fecha-aviso">OK, entendi</button></div>`:''}
-   <div class="ptAbas"><button data-pt="aba" data-a="venda" class="${aba==='venda'?'on':''}">🗂 Por venda</button><button data-pt="aba" data-a="enviar" class="${aba==='enviar'?'on':''}">⏳ A enviar <b>${pend.length}</b>${atr?` <span class="ptAtr">🚨 ${atr}</span>`:''}</button>
+   <div class="ptAbas"><button data-pt="aba" data-a="fazer" class="${aba==='fazer'?'on':''}">📋 O que fazer</button><button data-pt="aba" data-a="venda" class="${aba==='venda'?'on':''}">🗂 Por venda</button><button data-pt="aba" data-a="enviar" class="${aba==='enviar'?'on':''}">⏳ A enviar <b>${pend.length}</b>${atr?` <span class="ptAtr">🚨 ${atr}</span>`:''}</button>
     ${window.AzzTailaneHub?.abas?.(aba)||''}
     <button data-pt="aba" data-a="caderno" class="${aba==='caderno'?'on':''}">📒 Caderno de protocolo</button>
     <button class="ptMal" data-pt="malote-abrir" style="background:#7c3aed;color:#fff;border-color:#7c3aed">📦 O malote passou</button>
     <input class="ptBusca" data-campo="busca" placeholder="🔎 procurar: nome, chassi, placa ou pedido" value="${esc(busca)}"></div>
    ${aba==='enviar'&&!buscando()&&aba!=='venda'?`<p class="ptDica">① Vendedor entregou o processo → <b>📥 Recebi o processo</b> + foto. ② Rapaz do malote chegou → <b>📦 O malote passou</b> e confirme o que vai. Quando tudo é enviado, a venda sai daqui e fica guardada — para ver de novo, procure pelo <b>nome, chassi ou pedido</b>. (${comp.length} já enviada${comp.length===1?'':'s'})</p>`:''}
    ${canc?`<div class="ptForm ptCanc"><h3>✕ Cancelar o protocolo ${nProt(canc.id)}</h3><p>Escreva o motivo (ex.: enviado errado, vai reenviar):</p><input class="ptObs" placeholder="Motivo"><div class="ptBts"><button class="ptPri" data-pt="canc-ok" style="background:#dc2626!important;border-color:#dc2626!important">✕ Cancelar protocolo</button><button data-pt="canc-fechar">Voltar</button></div></div>`:''}${MAL?htmlMalote():''}${form?htmlForm():''}
-   ${aba==='venda'?htmlPorVenda():buscando()?htmlHist():(aba==='pastinha'||aba==='malote')?(window.AzzTailaneHub?.corpo?.(aba,busca)||''):carregando?'<p class="ptVazio">Carregando…</p>':aba==='caderno'?tabelaCaderno():tabelaEnviar(lista)}`;
+   ${aba==='fazer'?htmlFazer():aba==='venda'?htmlPorVenda():buscando()?htmlHist():(aba==='pastinha'||aba==='malote')?(window.AzzTailaneHub?.corpo?.(aba,busca)||''):carregando?'<p class="ptVazio">Carregando…</p>':aba==='caderno'?tabelaCaderno():tabelaEnviar(lista)}`;
  }
  function comprovante(id){
   if(antigo(id)){aviso={t:'Registro antigo: enviado ao escritório antes do protocolo existir — não tem comprovante.'};pintar();return;}
@@ -236,6 +266,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   if(a==='fecha-aviso'){aviso=null;pintar();return;}
   if(a==='foto'){verFoto(b.dataset.f);return;}
   if(a==='malote-abrir'){abrirMalote();return;}
+  if(a==='fz-past'){const x=(PASTL||[]).find(y=>y.id===b.dataset.id);try{await receberPastinha(b.dataset.id,{cliente:x?.cliente,vendedor:x?.vendedor,chassi:x?.chassi});await carregar();}catch{}return;}
   if(a==='pv-sel'){selV=b.dataset.v;pintar();return;}
   if(a==='rec-semi'){const x=[...(PAINEL||[]),...(HIST||[])].find(y=>y.malote?.id===b.dataset.id);try{await receberSeminovo(b.dataset.id,b.dataset.p,{cliente:x?.cliente,vendedor:x?.vendedor,itens:x?.malote?.itens});await carregar();aviso={t:'✅ Doc do seminovo '+(b.dataset.p||'')+' recebido com foto. Vai no 📦 malote quando o rapaz passar.'};pintar();}catch{}return;}
   if(a==='mal-fechar'){MAL=null;pintar();return;}
@@ -247,7 +278,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
    catch(err){b.disabled=false;aviso={t:'Não registrou: '+err.message,erro:true};pintar();}return;}
   if(a==='desfazer-rec'){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='↩ Toque de novo para desfazer';b.style.cssText='background:#fee2e2!important;border-color:#dc2626';return;}try{await rpc('azz_processo_receber',{p_venda:b.dataset.v,p_itens:[],p_foto:null,p_desfazer:true});await carregar();}catch(err){aviso={t:err.message,erro:true};pintar();}return;}
   if(a==='aba'&&(b.dataset.a==='pastinha'||b.dataset.a==='malote')){aba=b.dataset.a;form=null;pintar();window.AzzTailaneHub?.carregar?.();return;}   // 22/12 gerente: pastinha e malote dentro do 📮
-  if(a==='aba'&&b.dataset.a==='venda'){aba='venda';form=null;await carregar();return;}
+  if(a==='aba'&&(b.dataset.a==='venda'||b.dataset.a==='fazer')){aba=b.dataset.a;form=null;await carregar();return;}
   if(a==='aba'){aba=b.dataset.a;form=null;if(aba==='caderno'){carregando=true;pintar();try{CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(err){aviso={t:err.message,erro:true};}carregando=false;}pintar();return;}
   if(a==='abrir-envio'){form={v:b.dataset.v,p:'completo',itens:new Set(),obs:'',file:null};MAL=null;pintar();ov.querySelector('.ptForm')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
   if(a==='item'&&form){const k=b.dataset.k;form.itens.has(k)?form.itens.delete(k):form.itens.add(k);pintar();return;}
@@ -303,6 +334,11 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
  #azzPt .pvDir{flex:999 1 520px;min-width:0;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px}#azzPt .pvTop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}#azzPt .pvTop h3{margin:0;font-size:22px}#azzPt .pvTop small{color:#64748b}
  #azzPt .pvSelo{border:1px solid;border-radius:999px;padding:6px 12px;font-weight:800;white-space:nowrap}#azzPt .pvGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
  #azzPt .pvBox{border:2px solid;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}#azzPt .pvH{display:flex;justify-content:space-between;gap:6px;font-size:15px}#azzPt .pvH span{font-weight:800;font-size:13px;white-space:nowrap}#azzPt .pvBox small{color:#64748b}#azzPt .pvBt{display:flex;gap:6px;flex-wrap:wrap}
+ #azzPt .fzTar{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}#azzPt .fzCol{border:1px solid #e2e8f0;border-radius:14px;padding:12px;background:#f8fafc}
+ #azzPt .fzCol h3{margin:0 0 2px;font-size:17px}#azzPt .fzN{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#0b1b2e;color:#fff;font-size:14px}#azzPt .fzD{margin:0 0 8px;color:#64748b;font-size:13px}
+ #azzPt .fzLn{background:#fff;border:2px solid #e2e8f0;border-radius:12px;padding:10px;margin:0 0 8px;display:flex;flex-direction:column;gap:6px}#azzPt .fzLn.ruim{border-color:#fca5a5;background:#fef2f2}#azzPt .fzLn.ok{border-color:#bbf7d0}
+ #azzPt .fzT small{display:block;color:#64748b}#azzPt .fzB{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#azzPt .fzB small{color:#64748b}#azzPt .fzOk{color:#15803d;font-weight:800}#azzPt .fzAz{color:#1d4ed8;font-weight:800}#azzPt .fzR{color:#b91c1c}
+ #azzPt .fzBar{display:flex;gap:10px;margin-top:12px}
  #azzPt .ptHc{border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 12px;background:#fff}
  #azzPt .ptHh{display:flex;flex-direction:column;margin-bottom:6px} #azzPt .ptHh b{font-size:17px} #azzPt .ptHh small{color:#64748b}
  #azzPt .ptHl{display:grid;grid-template-columns:26px 130px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1f5f9;font-size:14px}
@@ -315,7 +351,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   document.body.appendChild(ov);ov.addEventListener('click',clique);
   ov.addEventListener('change',e=>{const c=e.target.dataset?.campo,f=e.target.files?.[0];if(!f)return;if(c==='foto'&&form){form.file=f;pintar();}if(c==='mal-foto'&&MAL){MAL.file=f;pintar();}});
   ov.addEventListener('input',e=>{const c=e.target.dataset?.campo;if(c==='obs'&&form)form.obs=e.target.value;if(c==='busca'){busca=e.target.value;buscarHist();const pos=e.target.selectionStart;pintar();const i=ov.querySelector('.ptBusca');i.focus();try{i.setSelectionRange(pos,pos);}catch{}}});
-  aba=['pastinha','malote','caderno','enviar'].includes(qual)?qual:'venda';form=null;busca='';HIST=null;MAL=null;carregar();if(aba==='pastinha'||aba==='malote')window.AzzTailaneHub?.carregar?.();
+  aba=['pastinha','malote','caderno','enviar','venda'].includes(qual)?qual:'fazer';form=null;busca='';HIST=null;MAL=null;carregar();if(aba==='pastinha'||aba==='malote')window.AzzTailaneHub?.carregar?.();
  }
  async function contar(){try{L=await rpc('azz_protocolo_lista',{p_desde:'2026-12'})||[];}catch{return null;}const r=resumo();window.dispatchEvent(new CustomEvent('azz-protocolo',{detail:r}));return r;}
  /* 23/12 gerente (logado como Tailane): "quando clica em recebi não aparece pra marcar o que recebeu e nem a opção de colocar a foto".
@@ -327,14 +363,16 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   d.innerHTML=`<span>${esc(t)}</span><button type="button" style="margin-left:auto;border:0;background:#0b1b2e!important;color:#fff!important;border-radius:10px;padding:10px 16px;font-weight:800;width:auto!important">OK, entendi</button>`;
   d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);}
  const SEMI_ITENS=[['manual','📘 Manual'],['chave','🔑 Chave reserva'],['laudo','📋 Laudo de avaliação']];
+ const PAST_ITENS=[['manual','📘 Manual'],['nota','📄 Nota'],['chave','🔑 Chave reserva']];
  let SEMI=null,semiBox=null;
  function semiPintar(){
   if(!semiBox)return;const f=SEMI,falta=!f.file&&!f.fotoAntiga;
-  semiBox.innerHTML=`<div class="smBox"><h2>📥 Recebi o doc do seminovo${f.placa?' · '+esc(f.placa):''}</h2>
+  const IT=f.tipo==='past'?PAST_ITENS:SEMI_ITENS;
+  semiBox.innerHTML=`<div class="smBox"><h2>${f.tipo==='past'?'📁 A pastinha do 0 km chegou':'📥 Recebi o doc do seminovo'}${f.placa?' · '+esc(f.placa):''}</h2>
    ${f.cliente?`<p class="smSub">Cliente <b>${esc(tit(f.cliente))}</b>${f.vendedor?' · vendedor <b>'+esc(tit(f.vendedor))+'</b>':''}</p>`:''}
    ${f.erro?`<div class="smErro"><span>${esc(f.erro)}</span><button type="button" data-sm="erro-ok">OK, entendi</button></div>`:''}
-   <p class="smPasso"><b>1.</b> Toque no que o vendedor te entregou:</p>
-   <div class="smItens">${SEMI_ITENS.map(([k,t])=>`<button type="button" data-sm="item" data-k="${k}" class="${f.itens[k]?'on':''}">${f.itens[k]?'✅':'⬜'} ${t}</button>`).join('')}</div>
+   <p class="smPasso"><b>1.</b> ${f.tipo==='past'?'Toque no que veio na pastinha:':'Toque no que o vendedor te entregou:'}</p>
+   <div class="smItens">${IT.map(([k,t])=>`<button type="button" data-sm="item" data-k="${k}" class="${f.itens[k]?'on':''}">${f.itens[k]?'✅':'⬜'} ${t}</button>`).join('')}</div>
    <input class="smObs" data-sm-campo="obs" placeholder="Observação (opcional) — ex.: veio sem a chave reserva" value="${esc(f.obs||'')}">
    <p class="smPasso"><b>2.</b> Tire a foto do que recebeu (obrigatória):</p>
    <label class="smFoto ${f.file?'ok':''}">📷 ${f.file?'Foto pronta ✓ (tocar para trocar)':'Tirar a foto'}<input type="file" accept="image/*" capture="environment" data-sm-campo="foto" hidden></label>
@@ -358,10 +396,11 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   #azzSemi .smErro{display:flex;gap:10px;align-items:center;background:#fee2e2;border:3px solid #dc2626;border-radius:12px;padding:10px 12px;font-weight:800;margin:8px 0}
   #azzSemi .smErro button{margin-left:auto;border:0;background:#0b1b2e!important;color:#fff!important;border-radius:10px;padding:8px 14px;font-weight:800}
   #azzSemi .smDica{color:#475569;font-size:14px;margin:10px 0 0}`;
+ function receberPastinha(id,info={}){return receberSeminovo(id,info.chassi||'',{...info,tipo:'past'});}   // 23/12: mesma janela, itens da pastinha
  function receberSeminovo(id,placa,info={}){return new Promise((ok,ruim)=>{
   if(!document.getElementById('azzSemiCss')){const st=document.createElement('style');st.id='azzSemiCss';st.textContent=SEMI_CSS;document.head.appendChild(st);}
   semiBox?.remove();const it=info.itens||{};
-  SEMI={id,placa,cliente:info.cliente||'',vendedor:info.vendedor||'',itens:{manual:!!it.manual,chave:!!it.chave,laudo:!!it.laudo},obs:info.obs||'',file:null,previa:null,fotoAntiga:null,erro:'',enviando:false,ok,ruim};
+  SEMI={id,placa,tipo:info.tipo||'semi',cliente:info.cliente||'',vendedor:info.vendedor||'',itens:{manual:!!it.manual,nota:!!it.nota,chave:!!it.chave,laudo:!!it.laudo},obs:info.obs||'',file:null,previa:null,fotoAntiga:null,erro:'',enviando:false,ok,ruim};
   semiBox=document.createElement('div');semiBox.id='azzSemi';document.body.appendChild(semiBox);
   const fechar=()=>{try{if(SEMI?.previa)URL.revokeObjectURL(SEMI.previa);}catch{}semiBox?.remove();semiBox=null;SEMI=null;};
   semiBox.addEventListener('click',async e=>{const b=e.target.closest('[data-sm]');if(!b||!SEMI)return;const a=b.dataset.sm;
@@ -370,6 +409,10 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
    if(a==='cancelar'){const r=SEMI.ruim;fechar();r(Error('cancelado'));return;}
    if(a==='salvar'){if(!SEMI.file){SEMI.erro='Falta a 📷 foto. Toque em "Tirar a foto".';semiPintar();return;}
     SEMI.enviando=true;SEMI.erro='';semiPintar();
+    if(SEMI.tipo==='past'){try{const path=await subirFoto(SEMI.id,SEMI.file),it=SEMI.itens;
+      await rpc('azz_pastinha_salvar',{p_veiculo:SEMI.id,p_manual:!!it.manual,p_nota:!!it.nota,p_chave:!!it.chave,p_obs:SEMI.obs||null,p_foto:path});
+      const r=SEMI.ok,falta=PAST_ITENS.filter(([k])=>!it[k]).map(([,t])=>t.replace(/^\S+\s/,''));fechar();r({falta});}
+     catch(err){if(SEMI){SEMI.enviando=false;SEMI.erro='Não salvou: '+err.message;semiPintar();}}return;}
     try{const path=await subirFoto('seminovo/'+SEMI.id,SEMI.file);
      const itens={manual:!!SEMI.itens.manual,chave:!!SEMI.itens.chave,laudo:!!SEMI.itens.laudo};
      try{await rpc('azz_vu_malote_marcar',{p_id:SEMI.id,p_foto:path,p_itens:itens,p_obs:SEMI.obs||null});}
@@ -392,7 +435,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   if(!L.some(x=>x.id===vid)){aviso={t:'Essa venda não está na lista de processos a receber (já foi enviada?).',erro:true};pintar();return;}
   form={v:vid,p:'completo',itens:new Set(),obs:'',file:null};MAL=null;pintar();ov?.querySelector('.ptForm')?.scrollIntoView({behavior:'smooth',block:'start'});
  }
- window.AzzProtocolo={abrir,contar,receberSeminovo,receberProcesso,msg,malote:()=>{abrir('venda');abrirMalote();},verFoto,pintar:()=>pintar(),badge:()=>{const b=document.querySelector('[data-prot-topo]');if(b&&ultimo)marcar(b,ultimo);}};
+ window.AzzProtocolo={abrir,contar,receberSeminovo,receberPastinha,receberProcesso,msg,malote:()=>{abrir('venda');abrirMalote();},verFoto,pintar:()=>pintar(),badge:()=>{const b=document.querySelector('[data-prot-topo]');if(b&&ultimo)marcar(b,ultimo);}};
  /* botão no Vendas do gerente (ao lado do IPVA), com o número de pendentes */
  function botao(){if(typeof SB==='undefined')return;const ref=document.getElementById('btnIpva')||document.getElementById('btnCartao')||document.getElementById('btnTabelaPrecos');
   if(!ref||document.getElementById('btnProtocolo'))return;let papel='';try{papel=typeof ROLE!=='undefined'?ROLE:'';}catch{}

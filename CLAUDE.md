@@ -326,6 +326,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **Sem alert/confirm/prompt** em tailane.js e protocolo.js (ela é surda e o aviso do navegador quebra a câmera): malote confirma no próprio quadro, ↩ desfazer = 2 toques,
   cancelar protocolo pede o motivo na tela, mensagens com "OK, entendi" (`AzzProtocolo.msg`). Fotos do processo e do malote também com câmera + 🖼 Galeria.
   📖 Como usar com os passos novos (chave `azz-tailane-manual-v2`: abre de novo 1 vez).
+  **📋 O que fazer no 📮 do gerente (23/12, gerente: "coloca minha tela como a dela… na parte de docs escritório")**: 1ª aba (abre nela) da janela
+  📮 Documentos ao escritório = **a mesma visão da Tailane**: 3 colunas 📄 Processo da venda · 📁 Pastinha do 0 km · 🔁 Doc do seminovo, cada cliente com UM botão
+  da vez (vermelho = atrasado; recebido = "espera o 📦 malote" + 📷) e embaixo **📦 O malote passou · N para enviar** (`htmlFazer` em protocolo.js; dados
+  `azz_docs_historico('*')` + `azz_pastinha_lista`). "📁 A pastinha chegou" usa a mesma janela do doc do seminovo (`AzzProtocolo.receberPastinha`: Manual/Nota/Chave
+  + obs + 📷 foto obrigatória → `azz_pastinha_salvar`). A busca do topo filtra as 3 colunas.
   **Editar cadastro não apaga mais o malote (23/12)**: `azz_teste_v6_cadastro` gravava o checklist inteiro vindo da tela (o seminovo RJD2A89 perdeu `malote='enviado'`
   numa edição do gerente às 14:29). Agora junta `checklist do banco || tela || chaves malote*/rastreador_aviso_impresso_em do banco` (linha no `azz_conferir_sistema`).
   **Começa em 22/12 (gerente: "pode retirar os atrasados e começar de hoje")**: `azz_tailane_resumo` só conta carro recebido a partir de 22/12/2026
