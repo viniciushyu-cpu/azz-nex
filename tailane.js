@@ -89,14 +89,14 @@
    `${esc(c.plate)} <small>${esc(c.model||'')} ${esc(c.color&&!/a informar/i.test(c.color)?c.color:'')}</small>`,
    [c.client?`Troca de <b>${esc(c.client)}</b>${c.seller?' · '+esc(primeiro(c.seller)):''}`:`<span class="tlMut">${esc(c.origin||'')}</span>`,
     `NF de transferência: ${nf?`<span class="tlOk">✅ Feita</span>`:`<span class="tlAm">⏳ Pendente · pedir emissão</span>`} <button class="tlMini" data-tl="nf" data-id="${esc(c.plate)}">📄 ${temNF(c)?'Abrir':'Anexar / ver'} nota</button>`,
-    mal==='enviado'?`Malote: <span class="tlAz">📤 enviado ${esc(hora(c.malote_enviado_em))}</span>`:mal==='entregue'?`Malote: <span class="tlOk">✅ recebido</span> <button class="tlMini pri" data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📤 Enviei o malote</button>`:`Malote: ${mal==='pendente'?'<span class="tlAm">📦 vendedor ainda não entregou</span> ':''}<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`,
+    mal==='enviado'?`Malote: <span class="tlAz">📤 enviado ${esc(hora(c.malote_enviado_em))}</span>`:mal==='entregue'?`Malote: <span class="tlOk">✅ recebido</span> <button class="tlMini pri" data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📦 Vai no malote</button>`:`Malote: ${mal==='pendente'?'<span class="tlAm">📦 vendedor ainda não entregou</span> ':''}<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">📥 Recebi + foto</button>`,
     c.rastreador==='Sim'||c.rastreador===true?`<span class="tlRuim">⚠ Tem rastreador · não enviar o carro antes de retirar</span>`:''],
    `<button data-tl="ficha" data-id="${esc(c.plate)}">🔎 Ver carro</button><button data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="seminovo">🚚 Saída / transferir</button>`);}).join('');
  }
  function htmlMalotes(l){
   return l.map(c=>cartao('amar',`📦 ${esc(c.plate)} <small>${esc(c.model||'')}</small>`,
    [`Vendedor <b>${esc(primeiro(c.seller)||'—')}</b>${c.client?' · cliente '+esc(c.client):''}`,c.malote==='entregue'?'✅ Recebido · falta enviar':'Manual + chave reserva + laudo'],
-   c.malote==='entregue'?`<button data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📤 Enviei o malote</button>`:`<button data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`)).join('');
+   c.malote==='entregue'?`<button data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📦 Vai no malote</button>`:`<button data-tl="malote" data-id="${esc(c.remoteId)}">📥 Recebi + foto</button>`)).join('');
  }
 
  const hora=iso=>{if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
@@ -137,10 +137,10 @@
  function tSemi(l){return tabela(['Placa','Modelo','Cor','Origem / cliente','Vendedor','NF de transferência','Malote',''],
   l.map(c=>{const nf=nfSemiFeita(c),m=c.malote;return tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(/a informar/i.test(c.color||'')?'':c.color||''),esc(c.client||c.origin||''),esc(primeiro(c.seller)||'—'),
    (nf?pill('✅ Feita','vd'):pill('⏳ Pendente','am'))+` <button class="tlMini" data-tl="nf" data-id="${esc(c.plate)}">📄 Nota</button>`,
-   m==='enviado'?pill('📤 Enviado '+esc(hora(c.malote_enviado_em).split(' às')[0]),'az')+` <button class="tlMini" data-tl="malote-desfazer" data-id="${esc(c.remoteId)}">↩</button>`:m==='entregue'?pill('✅ Recebido','vd')+` <button class="tlMini pri" data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📤 Enviei o malote</button>`:(m==='pendente'?pill('📦 Vendedor não entregou','am')+' ':'')+`<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi</button>`,
+   m==='enviado'?pill('📤 Enviado '+esc(hora(c.malote_enviado_em).split(' às')[0]),'az')+` <button class="tlMini" data-tl="malote-desfazer" data-id="${esc(c.remoteId)}">↩</button>`:m==='entregue'?pill('✅ Recebido','vd')+` <button class="tlMini pri" data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📦 Vai no malote</button>`:(m==='pendente'?pill('📦 Vendedor não entregou','am')+' ':'')+`<button class="tlMini" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi</button>`,
    `<button class="tlMini" data-tl="ficha" data-id="${esc(c.plate)}">🔎 Ver</button> <button class="tlMini" data-tl="saida" data-id="${esc(c.remoteId)}" data-tipo="seminovo">🚚 Saída</button>`],(c.rastreador==='Sim'||c.rastreador===true)?'rast':'');}));}
  function tMalotes(l){return tabela(['Placa','Modelo','Cliente','Vendedor','O que vem',''],
-  l.map(c=>tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(c.client||'—'),`<b>${esc(primeiro(c.seller)||'—')}</b>`,c.malote==='entregue'?'<span class="tlOk">✅ recebido · falta enviar</span>':'Manual + chave reserva + laudo',c.malote==='entregue'?`<button class="tlMini pri" data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📤 Enviei o malote</button>`:`<button class="tlMini pri" data-tl="malote" data-id="${esc(c.remoteId)}">✅ Recebi o malote</button>`])));}
+  l.map(c=>tr([`<b>${esc(c.plate)}</b>`,esc(c.model||''),esc(c.client||'—'),`<b>${esc(primeiro(c.seller)||'—')}</b>`,c.malote==='entregue'?'<span class="tlOk">✅ recebido · falta enviar</span>':'Manual + chave reserva + laudo',c.malote==='entregue'?`<button class="tlMini pri" data-tl="malote-enviar" data-id="${esc(c.remoteId)}">📦 Vai no malote</button>`:`<button class="tlMini pri" data-tl="malote" data-id="${esc(c.remoteId)}">📥 Recebi + foto</button>`])));}
  function tPastinhas(l){const ck=ok=>ok?'<span class="tlOk">✅</span>':'<span class="tlRuim">❌</span>';
   return tabela(['Modelo','Chassi','Cliente','Vendedor','Manual','Nota','Chave res.','Foto','Situação',''],
   l.map(x=>{const vend=primeiro(x.vendedor)||'—',mar=!!x.recebida_em;
@@ -158,7 +158,7 @@
   ['👀','Todo o estoque aqui','Agora você vê todo o estoque nesta tela: 0 km e seminovos. Não precisa planilha.'],
   ['🚗','Carro chegou','Allan e Alex marcam o carro como RECEBIDO. O carro aparece aqui sozinho.'],
   ['📄','Nota do seminovo (troca)','A nota fiscal aparece aqui. Toque em 📄 Nota → Imprimir → entregue ao Alex. Não precisa procurar no Dealernet.'],
-  ['🗂','Malote','Recebeu o malote do vendedor? Toque em ✅ Recebi. Enviou o malote? Toque em 📤 Enviei o malote.'],
+  ['📦','Malote','Vendedor entregou o processo ou o doc do seminovo (manual, chave, laudo)? Toque em 📥 Recebi e tire a FOTO. Quando o rapaz do malote chegar, toque em 📦 O malote passou: tudo que você recebeu já vem marcado. Confirme e imprima o comprovante.'],
   ['📁','Pastinha do 0 km','O carro chegar NÃO quer dizer que a pastinha chegou. Quando a pastinha (manual, nota, chave reserva) chegar na sua mão, toque em 📁 A pastinha chegou → marque o que veio → tire a FOTO → Salvar. O vendedor recebe o aviso com a foto.'],
   ['📮','Documentos para o escritório','Vai mandar documentos para o escritório da Barra? Toque em 📮 Documentos → 📤 Enviar → marque cada documento → Confirmar. Imprima o comprovante e peça para o escritório assinar.'],
   ['📸','Estoque no grupo','Para mandar o estoque no grupo: toque em 📸 Foto do estoque → Copiar → cole no grupo do WhatsApp.']];
@@ -190,7 +190,7 @@
   box.innerHTML=`${previa()?`<div class="tlPrevia">👁 <b>Prévia da tela da Tailane</b> — só você está vendo. Ela ainda não tem login. <button data-tl="sair-previa">✕ Sair da prévia</button></div>`:''}
    ${aviso?`<div class="tlAviso ${aviso.tipo}"><span>${esc(aviso.txt)}</span><button data-tl="fecha-aviso">OK, entendi</button></div>`:''}
    <div class="tlTopo"><div><h1>Olá, Tailane 👋</h1><p>${DS[dt.getUTCDay()]}, ${String(dt.getUTCDate()).padStart(2,'0')}/${String(dt.getUTCMonth()+1).padStart(2,'0')} · Estoque, pedidos ao galpão e recebimento</p></div>
-    <div class="tlAcoes"><button class="tlBig az" data-tl="pedir">📦 Pedir carro ao galpão</button><button class="tlBig vd" data-tl="receber">📥 Receber carro</button><button class="tlBig cz" data-tl="saida-geral">🚚 Saída / transferência</button><button class="tlBig rx" data-tl="foto-estoque">📸 Foto do estoque para o grupo</button><button class="tlBig ve" data-tl="protocolo">📮 Documentos enviados ao escritório</button><button class="tlBig lj" data-tl="manual">📖 Como usar</button></div></div>
+    <div class="tlAcoes"><button class="tlBig" style="background:#7c3aed" data-tl="malote-passou">📦 O malote passou</button><button class="tlBig az" data-tl="pedir">📦 Pedir carro ao galpão</button><button class="tlBig vd" data-tl="receber">📥 Receber carro</button><button class="tlBig cz" data-tl="saida-geral">🚚 Saída / transferência</button><button class="tlBig rx" data-tl="foto-estoque">📸 Foto do estoque para o grupo</button><button class="tlBig ve" data-tl="protocolo">📮 Documentos enviados ao escritório</button><button class="tlBig lj" data-tl="manual">📖 Como usar</button></div></div>
    ${manual?htmlManual():''}
    <div class="tlTiles">
     ${tile('tudo','📋','','Ver tudo','')}
@@ -242,11 +242,13 @@
   if(a==='entregar-pastinha'||a==='desfazer-pastinha'){const x=PAST.find(p=>p.id===id),v=primeiro(x?.vendedor)||'o vendedor',des=a==='desfazer-pastinha';
    if(!confirm(des?'Desfazer a entrega da pastinha para '+v+'?':'Confirmar que você ENTREGOU a pastinha (manual, nota e chave reserva) do carro de '+(x?.cliente||'')+' para '+v+'?'))return;
    b.disabled=true;try{await rpc('azz_pastinha_entregar',{p_veiculo:id,p_desfazer:des});await carregarPastinhas(true);avisar(des?'Entrega desfeita.':'📤 Entrega registrada. Agora '+v+' confirma na tela dele que recebeu.');}catch(e){b.disabled=false;avisar('Não deu certo: '+e.message,'erro');}return;}
-  if(a==='malote-enviar'||a==='malote-desfazer'){const c=(db.cars||[]).find(x=>x.remoteId===id),des=a==='malote-desfazer';
+  if(a==='malote-enviar'){window.AzzProtocolo?.malote?.();return;}
+  if(a==='malote-passou'){window.AzzProtocolo?.malote?.();return;}
+  if(a==='malote-desfazer'){const c=(db.cars||[]).find(x=>x.remoteId===id),des=a==='malote-desfazer';
    if(!confirm(des?'Desfazer o envio do malote do '+(c?.plate||'carro')+'?':'Confirmar que você ENVIOU o malote do '+(c?.plate||'carro')+'?'))return;
    b.disabled=true;try{const r=await rpc('azz_vu_malote_enviar',{p_id:id,p_desfazer:des});if(c){c.malote=r?.malote;if(!des)c.malote_enviado_em=new Date().toISOString();}avisar(des?'Envio desfeito.':'📤 Envio do malote do '+(c?.plate||'carro')+' registrado.');}catch(e){b.disabled=false;avisar('Não deu certo: '+e.message,'erro');}return;}
-  if(a==='malote'){const c=(db.cars||[]).find(x=>x.remoteId===id);if(!confirm('Confirmar que você RECEBEU o malote do '+(c?.plate||'carro')+' (manual, chave reserva e laudo)?'))return;
-   b.disabled=true;try{await rpc('azz_vu_malote_marcar',{p_id:id});if(c)c.malote='entregue';avisar('✅ Malote do '+(c?.plate||'carro')+' marcado como recebido.');}catch(e){b.disabled=false;avisar('Não deu certo: '+e.message,'erro');}return;}
+  if(a==='malote'){const c=(db.cars||[]).find(x=>x.remoteId===id);   // 23/12: recebe COM FOTO (manual, chave reserva e laudo)
+   try{await window.AzzProtocolo.receberSeminovo(id,c?.plate);if(c)c.malote='entregue';avisar('✅ Doc do seminovo do '+(c?.plate||'carro')+' recebido com foto. Vai no 📦 malote quando o rapaz passar.');desenhar();}catch{}return;}
  });
  document.addEventListener('input',ev=>{if(form&&ev.target.closest?.('#tailApp')&&ev.target.dataset.campo==='obs')form.obs=ev.target.value;});
  document.addEventListener('change',ev=>{if(!form||!ev.target.closest?.('#tailApp')||ev.target.dataset.campo!=='foto')return;const f=ev.target.files?.[0];if(!f)return;form.arquivo=f;try{if(form.previa)URL.revokeObjectURL(form.previa);form.previa=URL.createObjectURL(f);}catch{}desenhar();});

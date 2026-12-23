@@ -63,6 +63,8 @@
   const o=atual;
   return `<div class="trHead"><div><b style="font-size:20px">${esc(o.plate)}</b> · ${nomeCarro(o)}<br><small>${o.client?esc(o.client)+' · ':''}pedido ${esc(o.pedido||'')}${o.seller?' · '+esc(o.seller):''}</small></div><button type="button" data-trx="fechar" class="trX">✕</button></div>
   <div class="trLinha"><span>🚗 Foto do carro</span>${FOTO('carro',role()==='gerente'?'Foto do carro (opcional)':'Foto do carro (obrigatória)')}</div>
+  <div class="trLinha"><span>🎨 Cor <small>(obrigatória)</small></span><div class="trBts">${['BRANCO','PRETO','CINZA','PRATA','VERMELHO','AZUL'].map(c=>`<button type="button" data-tr="cor" data-val="${c}" class="${resp.cor===c?'on':''}">${c}</button>`).join('')}<button type="button" data-tr="cor" data-val="__outra" class="${resp.cor&&!['BRANCO','PRETO','CINZA','PRATA','VERMELHO','AZUL'].includes(resp.cor)?'on':''}">Outra</button></div></div>
+  ${resp.cor&&!['BRANCO','PRETO','CINZA','PRATA','VERMELHO','AZUL'].includes(resp.cor)?`<input class="trTxt" data-trt="cor" placeholder="Escreva a cor" value="${esc(resp.cor==='__outra'?'':resp.cor)}">`:''}
   <div class="trLinha"><span>🔑 Chave reserva</span>${BT('chave',['Testada','Não tem'])}</div>${resp.chave==='Testada'?FOTO('chave','Foto da chave (opcional)'):''}
   <div class="trLinha"><span>📘 Manual</span>${BT('manual',['Tem','Não tem'])}</div>${resp.manual==='Tem'?FOTO('manual','Foto do manual (opcional)'):''}
   <div class="trLinha"><span>🧰 Kit (macaco, triângulo, chave de roda)</span>${BT('kit',['Tudo ok','Falta algo'])}</div>
@@ -83,7 +85,8 @@
  function desenhar(){const d=document.getElementById('trDlg');if(d)d.innerHTML=corpo();}
  function receber(placa){
   const o=(db.vuOrders||[]).find(v=>v.plate===placa&&v.status==='pedido');if(!o)return msg('Este carro já foi recebido ou não foi encontrado. Toque em Atualizar.');
-  atual=o;resp={eletrico:'Não',blindado:'Não'};fotos={carro:[],chave:[],manual:[],avaria:[]};enviando=false;
+  atual=o;resp={eletrico:'Não',blindado:'Não'};{const c0=String(o.color||'').trim().toUpperCase();if(c0&&!/A INFORMAR/.test(c0))resp.cor=c0;}   // 23/12 gerente: cor obrigatória no recebimento
+ fotos={carro:[],chave:[],manual:[],avaria:[]};enviando=false;
   let d=document.getElementById('trDlg');
   if(!d){d=document.createElement('dialog');d.id='trDlg';document.body.appendChild(d);
    d.addEventListener('click',clique);d.addEventListener('change',mudou);d.addEventListener('input',ev=>{const c=ev.target.dataset.trt;if(c)resp[c]=ev.target.value;});}
@@ -115,7 +118,8 @@
  function erro(m){const p=document.getElementById('trMsg');if(p){p.textContent=m;p.scrollIntoView({block:'center',behavior:'smooth'});}}
  async function salvar(){
   if(enviando)return;
-  const falta=!fotos.carro.length&&role()!=='gerente'?'Tire a foto do carro (ou escolha na galeria).':!resp.chave?'Marque a chave reserva.':!resp.manual?'Marque o manual.':!resp.kit?'Marque o kit.':!resp.avaria?'Marque se tem avaria.':resp.avaria==='Sim'&&String(resp.descricao||'').trim().length<2?'Escreva qual é a avaria.':resp.eletrico==='Sim'&&!resp.carregador?'Marque se tem carregador.':resp.blindado==='Sim'&&!resp.delaminacao?'Marque se tem delaminação.':!resp.rastreador?'Marque se tem rastreador.':resp.rastreador==='Sim'&&!resp.rastreador_aviso?'Imprima o aviso do rastreador antes de finalizar.':'';
+  const corOk=String(resp.cor||'').replace('__outra','').trim().length>=3;
+  const falta=!corOk?'Marque a COR do carro (obrigatória).':!fotos.carro.length&&role()!=='gerente'?'Tire a foto do carro (ou escolha na galeria).':!resp.chave?'Marque a chave reserva.':!resp.manual?'Marque o manual.':!resp.kit?'Marque o kit.':!resp.avaria?'Marque se tem avaria.':resp.avaria==='Sim'&&String(resp.descricao||'').trim().length<2?'Escreva qual é a avaria.':resp.eletrico==='Sim'&&!resp.carregador?'Marque se tem carregador.':resp.blindado==='Sim'&&!resp.delaminacao?'Marque se tem delaminação.':!resp.rastreador?'Marque se tem rastreador.':resp.rastreador==='Sim'&&!resp.rastreador_aviso?'Imprima o aviso do rastreador antes de finalizar.':'';
   if(falta)return erro(falta);
   enviando=true;desenhar();
   try{

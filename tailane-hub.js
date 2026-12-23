@@ -28,7 +28,7 @@
  /* ---- abas e corpo para a janela do 📮 ---- */
  function abas(aba){if(!pode())return '';
   const b=(k,t)=>`<button data-pt="aba" data-a="${k}" class="${aba===k?'on':''}">${t} <b>${n(k)}</b>${atr(k)?` <span class="ptAtr">🚨 ${atr(k)}</span>`:''}</button>`;
-  return b('pastinha','📁 Pastinha 0 km')+b('malote','📦 Malote da troca');}
+  return b('pastinha','📁 Pastinha 0 km')+b('malote','🔁 Doc do seminovo');}
  const casa=(busca,...xs)=>{const q=norm(busca).replace(/[^A-Z0-9]/g,'');return !q||xs.some(x=>norm(x).replace(/[^A-Z0-9]/g,'').includes(q));};
  const tabela=(cab,linhas,vazio)=>linhas.length?`<div class="thTb"><table class="ptTab"><thead><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map(l=>`<tr>${l.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<p class="ptVazio">${vazio}</p>`;
  const quem=x=>`<b>${esc(x.cliente||'—')}</b><br><small>${esc(primeiro(x.vendedor))}${x.pedido?' · pedido '+esc(x.pedido):''}</small>`;
@@ -63,11 +63,11 @@
   const ac=x=>casa(busca,x.cliente,x.placa,x.pedido,x.vendedor,x.modelo);
   const mp=R.mal_pendente.filter(ac),mr=R.mal_recebido.filter(ac),me=R.mal_enviado.filter(ac);
   const pl=x=>`<b>${esc(x.placa)}</b><br><small>${esc(x.modelo||'')}</small>`;
-  return CSS+`<p class="ptDica">Malote do carro da troca = manual + chave reserva + laudo. O vendedor entrega → <b>✅ Recebi</b> → envia → <b>📤 Enviei</b>.</p>`+
-   `<h4>⏳ Vendedor ainda não entregou o malote (${mp.length})</h4>`+
-   tabela(['Placa · modelo','Cliente · vendedor · pedido','Troca recebida há',''],mp.map(x=>[pl(x),quem(x),dias(x.dias,3),`<button class="thB" data-th="mal-receber" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">✅ Recebi o malote</button>`]),'Nenhum. 👍')+
-   `<h4>🗂 Malote recebido · falta enviar (${mr.length})</h4>`+
-   tabela(['Placa · modelo','Cliente · vendedor · pedido','Recebido há',''],mr.map(x=>[pl(x),quem(x),dias(x.dias,2),`<button class="thB az" data-th="mal-enviar" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">📤 Enviei o malote</button>`]),'Nenhum parado. 👍')+
+  return CSS+`<p class="ptDica">Doc do seminovo = manual + chave reserva + laudo. O vendedor entrega → <b>📥 Recebi + foto</b> → vai no <b>📦 malote</b> quando o rapaz passar.</p>`+
+   `<h4>⏳ Vendedor ainda não entregou o doc do seminovo (${mp.length})</h4>`+
+   tabela(['Placa · modelo','Cliente · vendedor · pedido','Troca recebida há',''],mp.map(x=>[pl(x),quem(x),dias(x.dias,3),`<button class="thB" data-th="mal-receber" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">📥 Recebi + foto</button>`]),'Nenhum. 👍')+
+   `<h4>📥 Recebido · falta ir no 📦 malote (${mr.length})</h4>`+
+   tabela(['Placa · modelo','Cliente · vendedor · pedido','Recebido há',''],mr.map(x=>[pl(x),quem(x),dias(x.dias,2),`${x.foto?`<button class="thB cz" data-th="foto" data-f="${esc(x.foto)}">📷 Foto</button> `:''}<button class="thB az" data-th="mal-malote">📦 O malote passou</button>`]),'Nenhum parado. 👍')+
    `<h4>📤 Enviados (últimos 60 dias)</h4>`+
    tabela(['Placa','Cliente · vendedor · pedido','Enviado em',''],me.map(x=>[`<b>${esc(x.placa)}</b>`,quem(x),esc(quando(x.quando)),`<button class="thB cz" data-th="mal-desfazer" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">↩ Desfazer</button>`]),'Nenhum enviado nos últimos 60 dias.');
  }
@@ -91,7 +91,9 @@
     form=null;await carregar();
    }catch(e){form.enviando=false;repintar();alert('Não deu certo: '+e.message);}
    return;}
-  if(a==='mal-receber'||a==='mal-enviar'||a==='mal-desfazer'){
+  if(a==='mal-malote'){window.AzzProtocolo?.malote?.();return;}
+  if(a==='mal-receber'){try{await window.AzzProtocolo.receberSeminovo(id,b.dataset.p);await carregar();}catch{}return;}
+  if(a==='mal-enviar'||a==='mal-desfazer'){
    const p=b.dataset.p||'carro',msg=a==='mal-receber'?`Confirmar que o malote do ${p} foi RECEBIDO (manual, chave reserva e laudo)?`:a==='mal-enviar'?`Confirmar que o malote do ${p} foi ENVIADO?`:`Desfazer o envio do malote do ${p}?`;
    if(!confirm(msg))return;b.disabled=true;
    try{if(a==='mal-receber')await rpc('azz_vu_malote_marcar',{p_id:id});else await rpc('azz_vu_malote_enviar',{p_id:id,p_desfazer:a==='mal-desfazer'});await carregar();}

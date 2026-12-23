@@ -123,6 +123,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   elétrico (Sim → carregador?), blindado (Sim → delaminação?), **rastreador (Sim/Não, obrigatório; Sim → 🖨 imprimir aviso "VEND: <vendedor> · NÃO ENVIAR O CARRO · AGUARDANDO RETIRAR RASTREADOR" — só finaliza depois de imprimir; `checklist.rastreador` / `rastreador_aviso_impresso_em`)**, Revenda/Salão **opcional** (classe pode ficar nula = a definir).
   **Foto do carro obrigatória (17/12, gerente; só o gerente recebe sem), com câmera ou 🖼 Galeria**; as demais fotos são opcionais. A vistoria cautelar já olha o resto. Vendedor/Levy veem
   só essa lista; gerente/Allan/Alex mantêm a tela completa. Depois: vendedor junta manual + chave reserva + laudo → Tailane (malote).
+  **🎨 Cor obrigatória (23/12, gerente: "vendedores ou o Allan não está colocando a cor… caso não coloque a cor não deixa salvar")**: o recebimento rápido do carro da troca
+  tem a linha **Cor** (Branco/Preto/Cinza/Prata/Vermelho/Azul/Outra) e não salva sem ela; `azz_vu_troca_receber` recusa sem cor e grava `cor`.
   Receber seminovo: `azz_vu_pode_receber()` = gerente, preparador, aprendiz, vendedor, entregador (Tailane não, 22/12).
 - **Onde está o carro?** (campo ao lado do botão Entregas e no topo da Saída): chassi, final, placa ou cliente →
   onde está, se saiu, e quem mexeu por último (`azz_localizar`).
@@ -290,6 +292,14 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   aparece um cartão por venda com tudo em ordem e **sem limite de data**: venda · processo/protocolos (inclusive cancelados, 🖨 Comprovante) · faturado ·
   pastinha (quem marcou, o que veio, 📷 Foto, quando o vendedor pegou) · carro da troca e malote (entregue à Tailane, enviado). RPC `azz_docs_historico(p_busca)`
   (gerente, Allan, secretaria; nome, chassi, pedido ou placa da troca, até 15 vendas). Sem busca, as abas continuam iguais.
+  **📥 Recebe com foto · 📦 envia quando o malote passa (23/12, gerente: "ela pode se enrolar… assim que recebesse já tirasse a foto e salvasse, mesmo que enviasse depois")**:
+  malote = a empresa que leva os documentos ao escritório. As 3 tarefas da Tailane: **1 processo** (vendedor entrega → **📥 Recebi o processo** + itens + 📷 foto
+  obrigatória → `azz_processo_receber`, tabela `azz_processo_recebido`) · **2 pastinha 0 km** (chega do escritório depois de faturar → 📁 A pastinha chegou + foto, igual) ·
+  **3 doc do seminovo** (manual + chave reserva + laudo; o cliente traz quando busca o 0 km → vendedor entrega → **📥 Recebi + foto** → `azz_vu_malote_marcar(p_id,p_foto)`,
+  `checklist.malote_foto`; função comum `AzzProtocolo.receberSeminovo`). Quando o rapaz do malote chega: **📦 O malote passou** (tela da Tailane e janela 📮) →
+  lista tudo recebido e não enviado, já marcado (`azz_malote_pendentes`) → Confirmar (`azz_malote_confirmar`: tabela `azz_malotes`, cria o protocolo de cada processo
+  com `malote_id`, marca o doc do seminovo como enviado) → comprovante do malote com 2 vias (`azz_malote_ver`), foto do comprovante assinado opcional.
+  O "📤 Enviar processo" e o "📤 Enviei o malote" por venda saíram. Na busca do 📮 aparecem "recebido" (com 📷) e "foi no malote Nº".
   **Começa em 22/12 (gerente: "pode retirar os atrasados e começar de hoje")**: `azz_tailane_resumo` só conta carro recebido a partir de 22/12/2026
   (variável `inicio`) — malotes e pastinhas antigos não aparecem para o gerente (na tela da Tailane e dos vendedores continuam).
   **Minhas pendências** ganhou: pastinha que o vendedor não pegou (2+ dias), malote que o vendedor não entregou (3+ dias), malote recebido e não enviado (2+ dias)
