@@ -312,7 +312,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   do carro da troca chegar sem o vendedor entregar, ou 1 dia recebido sem ir). Cada passo com data, quem, 📷 Ver foto, 🖨 Comprovante e o botão da vez
   (📥 Recebi o processo / 📥 Recebi + foto). Dados: `azz_docs_historico('*')` (com busca de 3+ letras procura em todas as vendas).
   **Começo limpo (23/12, gerente: "esses carros são antigos… pode marcar todos esses como recebido")**: marcado como feito, sem foto, obs "Registro antigo":
-  pastinhas abertas (Michael, Bianca, Delane, Carlos → chegou e vendedor pegou), processos das vendas antes de 22/12 sem protocolo (nº 23, 24, 25 → protocolo 900000+nº)
+  pastinhas abertas (Michael, Bianca, Delane, Carlos → chegou e vendedor pegou), processos das vendas antes de 22/12 sem protocolo (nº 23, 24, 25 foram marcados e **desfeitos** no mesmo dia — gerente: "cliente não assinou nada ainda"; continuam pendentes)
   e o doc do seminovo do Luciano QPO0H72 (já recebido → enviado). Os 7 seminovos cujo vendedor ainda não entregou manual + chave continuam **pendentes** (gerente 23/12).
   **Base = 0 km ainda na loja (23/12, gerente: "todos esses carros o zero km foi entregue, logo já foi enviado tudo por malote… os antigos esquece")**:
   os 7 docs de seminovo antigos também foram para enviado. No 🗂 Por venda: 0 km entregue antes de 22/12 = tudo ✅ ("antes do sistema"); 0 km entregue depois = processo e
