@@ -312,6 +312,22 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   os 7 docs de seminovo antigos também foram para enviado. No 🗂 Por venda: 0 km entregue antes de 22/12 = tudo ✅ ("antes do sistema"); 0 km entregue depois = processo e
   pastinha ✅ (o doc do seminovo segue o registro, porque chega na entrega); venda com 0 km entregue e tudo ✅ **sai da lista** (volta pela busca). `azz_docs_historico` devolve `zero_saiu`.
   Daqui para frente, tudo pelo jeito novo.
+  **📋 Tela da Tailane reorganizada (23/12, gerente: "está tudo errado… tá embolado de entender… quando clica em recebi não aparece pra marcar o que recebeu
+  e nem a opção de colocar a foto")**: o "📥 Recebi" do doc do seminovo usava aviso do navegador + campo criado na hora → a câmera não abria e não tinha lista.
+  Agora (`tailane.js` `htmlDocs`/`tarefas`): logo abaixo da busca, bloco **📋 Documentos · recebo com foto, envio quando o malote passa** com 3 colunas em ordem —
+  **1 📄 Processo da venda** (📥 Recebi o processo → abre o 📮 já com o formulário de itens + 📷 foto: `AzzProtocolo.receberProcesso(venda)`) ·
+  **2 📁 Pastinha do 0 km** (📁 A pastinha chegou → marcar + foto, como antes) · **3 🔁 Doc do seminovo** (📥 Recebi · marcar + foto). Cada linha = cliente + UM botão
+  da vez (vermelho = atrasado); recebido mostra "espera o 📦 malote" + 📷. Embaixo **📦 O malote passou · N para enviar** e **🗂 Ver tudo por venda**.
+  Base = `azz_docs_historico('*')` (0 km já entregue = resolvido, igual ao 🗂 Por venda) + `azz_pastinha_lista`. Saíram da tela dela: quadro/bloco "Malotes da troca",
+  bloco Pastinha separado, tile 📮 e botões "Vai no malote"/"Enviei"/"↩" por carro (o estoque seminovo só mostra a situação do doc). Tile novo **📋 Documentos**.
+  **Formulário do doc do seminovo** (`protocolo.js` `receberSeminovo(id,placa,{cliente,vendedor,itens})`, janela `#azzSemi`, usado pela Tailane, aba 🔁 Doc do seminovo do
+  gerente e 🗂 Por venda): 📘 Manual · 🔑 Chave reserva · 📋 Laudo + obs + **📷 foto obrigatória** (`capture` → galeria.js põe 🖼 Galeria); Salvar só com foto; erro na própria janela.
+  Grava `azz_vu_malote_marcar(p_id,p_foto,p_itens,p_obs)`; **se o banco ainda não tiver `p_itens`** (migração pendente) cai para `(p_id,p_foto)` e só a foto fica.
+  **Sem alert/confirm/prompt** em tailane.js e protocolo.js (ela é surda e o aviso do navegador quebra a câmera): malote confirma no próprio quadro, ↩ desfazer = 2 toques,
+  cancelar protocolo pede o motivo na tela, mensagens com "OK, entendi" (`AzzProtocolo.msg`). Fotos do processo e do malote também com câmera + 🖼 Galeria.
+  📖 Como usar com os passos novos (chave `azz-tailane-manual-v2`: abre de novo 1 vez).
+  **Editar cadastro não apaga mais o malote (23/12)**: `azz_teste_v6_cadastro` gravava o checklist inteiro vindo da tela (o seminovo RJD2A89 perdeu `malote='enviado'`
+  numa edição do gerente às 14:29). Agora junta `checklist do banco || tela || chaves malote*/rastreador_aviso_impresso_em do banco` (linha no `azz_conferir_sistema`).
   **Começa em 22/12 (gerente: "pode retirar os atrasados e começar de hoje")**: `azz_tailane_resumo` só conta carro recebido a partir de 22/12/2026
   (variável `inicio`) — malotes e pastinhas antigos não aparecem para o gerente (na tela da Tailane e dos vendedores continuam).
   **Minhas pendências** ganhou: pastinha que o vendedor não pegou (2+ dias), malote que o vendedor não entregou (3+ dias), malote recebido e não enviado (2+ dias)

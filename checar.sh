@@ -13,7 +13,7 @@ tem entregas.js 'Agenda · hoje e próximos' 'Agendados: abre na Agenda (hoje + 
 tem entregas.js 'azz_ent_pedir_autorizacao' 'Vendedor com carro que não chegou: Enviar autorização para o gerente (faixa azul no gerente)'
 tem entregas.js 'const operaQuadro' 'Recepção e secretária: mesmo quadro + ficha do gerente (só olhando acessórios/preparação/entrega)'
 tem tailane.js 'A pastinha chegou' 'Pastinha: carro chegar não é pastinha chegar — só conta depois que a Tailane marca'
-tem tailane.js "c.malote==='entregue'" 'Tailane: malote recebido e não enviado aparece no quadro Malotes (Enviei)'
+tem tailane.js "c.malote==='entregue'" 'Tailane: doc do seminovo recebido mostra "espera o malote" no estoque seminovo'
 tem painel.html 'tailane-hub.js' 'Botões Malotes e Pastinha 0 km do gerente'
 tem tailane-hub.js 'azz_pastinha_salvar' 'Pastinha e malote dentro do 📮 Documentos ao escritório (gerente com as ações da Tailane)'
 tem protocolo.js 'AzzTailaneHub?.abas' '📮 Documentos ao escritório com abas Pastinha e Malote'
@@ -117,7 +117,7 @@ tem entregas.js 'azz_ent_troca_placa' 'vu_placa'
 tem painel-compacto.js 'AzzRecepcao'
 tem painel.html 'recepcao.js'
 tem painel.html 'AzzEstoqueFoto.pdf()'
-tem tailane.js 'azz_vu_malote_enviar' 'Tailane: Enviei o malote'
+tem tailane.js 'malote-passou' 'Tailane: envio pelo 📦 O malote passou (não por carro)'
 tem tailane.js 'vlibras-plugin.js' 'Tailane: Libras (VLibras) e Como usar'
 tem tailane.js 'azz_pastinha_entregar' 'Pastinha do 0 km: Tailane entrega ao vendedor'
 tem meu-vendas.js 'azz_pastinha_confirmar' 'Pastinha do 0 km: vendedor confirma que recebeu'
@@ -138,5 +138,10 @@ tem premiacao-net.js 'modelo-premiacao.xlsx' 'Planilha do escritório no modelo 
 tem premiacao-net.js 'Planilha do escritório' 'Gerente baixa a planilha do escritório (6 abas) com o que os vendedores enviaram'
 tem entregas.js 'pode fechar a semana' 'Agendados: sexta depois das 18h a semana fecha e vai para o mês'
 tem entregas.js 'não ficar várias abas' 'Agendados: só a semana aberta separada, o resto em abas por mês'
+tem protocolo.js 'function receberSeminovo' 'Doc do seminovo: 📥 Recebi abre formulário na tela (manual, chave, laudo + foto) — 23/12'
+tem protocolo.js 'p_itens:itens' 'Doc do seminovo grava os itens marcados'
+tem protocolo.js 'capture="environment" data-sm-campo="foto"' 'Doc do seminovo: foto com câmera (+ 🖼 Galeria)'
+tem tailane.js 'function htmlDocs' 'Tailane: bloco 📋 Documentos com as 3 tarefas e o 📦 O malote passou'
+for f in tailane.js protocolo.js; do if grep -q 'alert(\|confirm(\|prompt(' "$f"; then echo "FALHA $f usa alert/confirm/prompt (Tailane é surda; quebra a câmera)"; falha=1; else echo "ok    $f sem alert/confirm/prompt"; fi; done
 for f in *.js; do node --check "$f" >/dev/null 2>&1 || { echo "FALHA sintaxe $f"; falha=1; }; done
 [ $falha = 0 ] && echo "TUDO OK" || { echo "ATENÇÃO: corrigir antes de publicar"; exit 1; }

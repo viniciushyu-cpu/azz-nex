@@ -38,7 +38,7 @@
    <p class="ptDica">Marque o que veio na pastinha e tire a <b>foto</b> (obrigatória). Ao salvar, o vendedor já é avisado para pegar.</p>
    <div class="ptItens">${t('manual','Manual')}${t('nota','Nota')}${t('chave','Chave reserva')}</div>
    <input class="ptBusca" style="width:100%;margin:8px 0" data-th-campo="obs" placeholder="Observação (opcional)" value="${esc(f.obs||'')}">
-   <label class="thFoto">📷 ${f.file?'Foto escolhida ✓ (trocar)':'Tirar / escolher a foto'}<input type="file" accept="image/*" data-th-campo="foto" hidden></label>
+   <label class="thFoto">📷 ${f.file?'Foto escolhida ✓ (trocar)':'Tirar / escolher a foto'}<input type="file" accept="image/*" capture="environment" data-th-campo="foto" hidden></label>
    <div class="ptBts"><button class="ptPri" data-th="pf-salvar" ${f.enviando?'disabled':''}>${f.enviando?'Salvando…':'✅ Salvar e avisar o vendedor'}</button><button data-th="pf-cancelar">Cancelar</button></div></div>`;}
  const CSS=`<style>#azzPt .thD{display:inline-block;border-radius:999px;padding:1px 8px;font-weight:800;font-size:12.5px}#azzPt .thD.g{background:#dcfce7;color:#166534}#azzPt .thD.a{background:#fef3c7;color:#92400e}#azzPt .thD.v{background:#fee2e2;color:#b91c1c}
    #azzPt .thIt{font-size:12.5px;font-weight:700}#azzPt .thIt.ok{color:#166534}#azzPt .thIt.no{color:#b91c1c}#azzPt h4{margin:16px 0 6px;font-size:15px;color:#334155}
@@ -65,7 +65,7 @@
   const pl=x=>`<b>${esc(x.placa)}</b><br><small>${esc(x.modelo||'')}</small>`;
   return CSS+`<p class="ptDica">Doc do seminovo = manual + chave reserva + laudo. O vendedor entrega → <b>📥 Recebi + foto</b> → vai no <b>📦 malote</b> quando o rapaz passar.</p>`+
    `<h4>⏳ Vendedor ainda não entregou o doc do seminovo (${mp.length})</h4>`+
-   tabela(['Placa · modelo','Cliente · vendedor · pedido','Troca recebida há',''],mp.map(x=>[pl(x),quem(x),dias(x.dias,3),`<button class="thB" data-th="mal-receber" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">📥 Recebi + foto</button>`]),'Nenhum. 👍')+
+   tabela(['Placa · modelo','Cliente · vendedor · pedido','Troca recebida há',''],mp.map(x=>[pl(x),quem(x),dias(x.dias,3),`<button class="thB" data-th="mal-receber" data-id="${esc(x.id)}" data-p="${esc(x.placa)}">📥 Recebi · marcar + foto</button>`]),'Nenhum. 👍')+
    `<h4>📥 Recebido · falta ir no 📦 malote (${mr.length})</h4>`+
    tabela(['Placa · modelo','Cliente · vendedor · pedido','Recebido há',''],mr.map(x=>[pl(x),quem(x),dias(x.dias,2),`${x.foto?`<button class="thB cz" data-th="foto" data-f="${esc(x.foto)}">📷 Foto</button> `:''}<button class="thB az" data-th="mal-malote">📦 O malote passou</button>`]),'Nenhum parado. 👍')+
    `<h4>📤 Enviados (últimos 60 dias)</h4>`+
@@ -74,7 +74,7 @@
 
  /* ---- ações (as mesmas da Tailane) ---- */
  function reduzir(file){return new Promise(ok=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);ok(b||null);},'image/jpeg',.82);};img.onerror=()=>{URL.revokeObjectURL(u);ok(null);};img.src=u;});}
- async function verFoto(path){try{const j=await req('/storage/v1/object/sign/azz-nex-pastinhas/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:600}});window.open(AZZ_CONFIG.url+'/storage/v1'+(j.signedURL||j.signedUrl),'_blank');}catch(e){alert('Não consegui abrir a foto: '+e.message);}}
+ async function verFoto(path){try{const j=await req('/storage/v1/object/sign/azz-nex-pastinhas/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',body:{expiresIn:600}});window.open(AZZ_CONFIG.url+'/storage/v1'+(j.signedURL||j.signedUrl),'_blank');}catch(e){window.AzzProtocolo?.msg?.('Não consegui abrir a foto: '+e.message,true);}}
  document.addEventListener('click',async ev=>{
   const b=ev.target.closest('#azzPt [data-th]');if(!b)return;const a=b.dataset.th,id=b.dataset.id;
   if(a==='foto')return verFoto(b.dataset.f);
@@ -82,22 +82,22 @@
   if(a==='pf-item'&&form){form[b.dataset.k]=!form[b.dataset.k];repintar();return;}
   if(a==='pf-cancelar'){form=null;repintar();return;}
   if(a==='pf-salvar'&&form){
-   if(!form.file)return alert('Tire ou escolha a foto da pastinha (obrigatória).');
+   if(!form.file)return window.AzzProtocolo?.msg?.('Falta a 📷 foto da pastinha.',true);
    form.enviando=true;repintar();
    try{const blob=await reduzir(form.file);if(!blob)throw Error('Esse arquivo não abre como foto. Tire a foto de novo.');
     const path=form.id+'/'+Date.now()+'.jpg';
     await req('/storage/v1/object/azz-nex-pastinhas/'+path,{method:'POST',raw:blob,tipo:'image/jpeg'});
     await rpc('azz_pastinha_salvar',{p_veiculo:form.id,p_manual:!!form.manual,p_nota:!!form.nota,p_chave:!!form.chave,p_obs:form.obs||null,p_foto:path});
     form=null;await carregar();
-   }catch(e){form.enviando=false;repintar();alert('Não deu certo: '+e.message);}
+   }catch(e){form.enviando=false;repintar();window.AzzProtocolo?.msg?.('Não deu certo: '+e.message,true);}
    return;}
   if(a==='mal-malote'){window.AzzProtocolo?.malote?.();return;}
-  if(a==='mal-receber'){try{await window.AzzProtocolo.receberSeminovo(id,b.dataset.p);await carregar();}catch{}return;}
+  if(a==='mal-receber'){const x=R?.mal_pendente?.find(y=>y.id===id);try{await window.AzzProtocolo.receberSeminovo(id,b.dataset.p,{cliente:x?.cliente,vendedor:x?.vendedor});await carregar();}catch{}return;}   // 23/12: formulário com itens + foto
   if(a==='mal-enviar'||a==='mal-desfazer'){
    const p=b.dataset.p||'carro',msg=a==='mal-receber'?`Confirmar que o malote do ${p} foi RECEBIDO (manual, chave reserva e laudo)?`:a==='mal-enviar'?`Confirmar que o malote do ${p} foi ENVIADO?`:`Desfazer o envio do malote do ${p}?`;
-   if(!confirm(msg))return;b.disabled=true;
+   if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Toque de novo para confirmar';b.title=msg;return;}b.disabled=true;
    try{if(a==='mal-receber')await rpc('azz_vu_malote_marcar',{p_id:id});else await rpc('azz_vu_malote_enviar',{p_id:id,p_desfazer:a==='mal-desfazer'});await carregar();}
-   catch(e){b.disabled=false;alert('Não deu certo: '+e.message);}
+   catch(e){b.disabled=false;window.AzzProtocolo?.msg?.('Não deu certo: '+e.message,true);}
    return;}
  });
  document.addEventListener('input',ev=>{const c=ev.target.closest?.('#azzPt [data-th-campo="obs"]');if(c&&form)form.obs=c.value;});
