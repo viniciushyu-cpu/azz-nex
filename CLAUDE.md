@@ -569,6 +569,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **Período de busca (16/12, gerente)**: só as notas dos **últimos 2 dias** (fim de semana volta até a sexta — `inicio2dias`), venda e remessa;
   alarga só se uma nota já ligada ainda falta na nuvem/pasta (até a data dela). Antes lia do dia 1º do mês anterior / 30 dias. Nunca usar `vUPDATEOS` (alterar). Pedidos (Parte 1) ainda do jeito antigo.
 
+- **"Roda o robô" na conversa (23/12, gerente: "sempre vinha aqui, pode fazer voltar vir pra cá")**: disparar a conferência completa e, quando ela terminar
+  (~5 min; conferir com list_triggers → last_run), **trazer as pendências na própria conversa** (consultando o banco: vendas faturadas sem nota, seminovo com NF
+  pendente, agendados sem OS, carro da troca sem avaliação, pedidos que mudaram) — não só a notificação no celular. Só pendências, nada do que já está certo.
 - **Notas na pasta do PC (18/12, gerente)**: o Chrome só baixa em Downloads; nesta conversa o gerente liberou as pastas Downloads e
   Área de Trabalho\AZZ NEX → a cada "Rode o robô" a nota é copiada para `Notas\<AAAA-MM>` (seminovo: `Notas\Seminovos\<AAAA-MM>`) e grava
   `vendas.nf_caminho`; o trigger `azz_nota_caminho` copia para `dealernet_notas.caminho_pdf` (senão o aviso amarelo "sem PDF" no Vendas não some).
