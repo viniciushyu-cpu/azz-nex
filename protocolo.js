@@ -283,7 +283,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
  #azzPt .ptMini{background:#fff!important}#azzPt .ptItens button{background:#fff!important;color:#0b1b2e!important}#azzPt .ptItens button.on{background:#dcfce7!important}
  #azzPt .ptBts button{background:#fff!important;color:#0b1b2e!important}#azzPt .ptBts .ptPri{background:#16a34a!important;color:#fff!important}
  #azzPt .ptAviso button{background:#0b1b2e!important;color:#fff!important}
- #azzPt .ptMal{border:0!important;background:#7c3aed!important;color:#fff!important;border-radius:12px;padding:10px 16px;font-weight:900;font-size:16px}
+ #azzPt .ptAbas button.ptMal,#azzPt .ptMal{border:0!important;background:#7c3aed!important;color:#fff!important;border-radius:12px;padding:10px 16px;font-weight:900;font-size:16px}
  #azzPt .ptFoto{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border:2px dashed #2563eb;border-radius:12px;background:#eff6ff;color:#1e3a8a;font-weight:800;cursor:pointer;margin:6px 0}#azzPt .ptFoto.ok{border-color:#16a34a;background:#f0fdf4;color:#166534}
  #azzPt .ptRec{display:inline-flex;flex-direction:column;font-weight:800;color:#92400e}#azzPt .ptRec small{font-weight:700}
  #azzPt .ptMl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #e2e8f0}#azzPt .ptMl small{display:block;color:#64748b}#azzPt .ptMl>div{flex:1}
