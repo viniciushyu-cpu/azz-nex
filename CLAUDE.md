@@ -305,6 +305,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   recebido sem ir) · **2 📥 Pastinha 0 km recebida** (só depois de faturar; vermelho com 5+ dias da nota) · **3 📤 Doc do seminovo** (só com troca; vermelho 3 dias depois
   do carro da troca chegar sem o vendedor entregar, ou 1 dia recebido sem ir). Cada passo com data, quem, 📷 Ver foto, 🖨 Comprovante e o botão da vez
   (📥 Recebi o processo / 📥 Recebi + foto). Dados: `azz_docs_historico('*')` (com busca de 3+ letras procura em todas as vendas).
+  **Começo limpo (23/12, gerente: "esses carros são antigos… pode marcar todos esses como recebido")**: marcado como feito, sem foto, obs "Registro antigo":
+  pastinhas abertas (Michael, Bianca, Delane, Carlos → chegou e vendedor pegou), processos das vendas antes de 22/12 sem protocolo (nº 23, 24, 25 → protocolo 900000+nº)
+  e todos os docs de seminovo recebidos antes de 22/12 (8 placas → enviado). Daqui para frente, tudo pelo jeito novo.
   **Começa em 22/12 (gerente: "pode retirar os atrasados e começar de hoje")**: `azz_tailane_resumo` só conta carro recebido a partir de 22/12/2026
   (variável `inicio`) — malotes e pastinhas antigos não aparecem para o gerente (na tela da Tailane e dos vendedores continuam).
   **Minhas pendências** ganhou: pastinha que o vendedor não pegou (2+ dias), malote que o vendedor não entregou (3+ dias), malote recebido e não enviado (2+ dias)
