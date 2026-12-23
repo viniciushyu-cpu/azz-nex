@@ -125,6 +125,12 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   só essa lista; gerente/Allan/Alex mantêm a tela completa. Depois: vendedor junta manual + chave reserva + laudo → Tailane (malote).
   **🎨 Cor obrigatória (23/12, gerente: "vendedores ou o Allan não está colocando a cor… caso não coloque a cor não deixa salvar")**: o recebimento rápido do carro da troca
   tem a linha **Cor** (Branco/Preto/Cinza/Prata/Vermelho/Azul/Outra) e não salva sem ela; `azz_vu_troca_receber` recusa sem cor e grava `cor`.
+  **🔎 Modelo / ano / cor pela placa (23/12, gerente: "deve puxar de acordo com a placa… pra não ficar o retrabalho")**: fonte = Dealernet **Veículo › Atendimento ›
+  Avaliação Usado** (`/wp_avaliacaousadoconsulta.aspx`, campo `vAVALIACAOUSADO_PLACA` + `IMGATUALIZAR`; colunas 13 Placa · 15 Ano "2021/2022" · 16 Modelo · 18 Cor Externa ·
+  19 Data — vale a avaliação mais recente). Programa `AzzRoboNotas.rodarVU()` (robo-notas.js, só leitura) → ponte `vuPendentes`/`vuGravar` → RPCs `azz_robo_vu_pendentes()`
+  (a receber com modelo/cor "A informar" ou sem ano; 1×/dia por `aval_conferido_em`) e `azz_robo_vu_gravar(p_dados)` (só gerente): modelo (se "A informar" ou veio do robô),
+  cor só se "A informar", ano (o 2º do "aaaa/aaaa"), marca pelo nome do modelo; copia para `dealernet_pedidos.vu_*` vazios. Nunca sobrescreve o que alguém digitou.
+  No recebimento a cor já vem marcada; a lista Receber usado mostra "modelo · ano".
   Receber seminovo: `azz_vu_pode_receber()` = gerente, preparador, aprendiz, vendedor, entregador (Tailane não, 22/12).
 - **Onde está o carro?** (campo ao lado do botão Entregas e no topo da Saída): chassi, final, placa ou cliente →
   onde está, se saiu, e quem mexeu por último (`azz_localizar`).
@@ -548,6 +554,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   Faz: transferência do seminovo (placa só se bater), ligar nota de venda (chassi + cliente, correspondência única), nuvem e baixa o PDF da
   pasta para Downloads (o robô move para `AZZ NEX\Notas\<AAAA-MM>` e grava `nf_caminho`). Teste 16/12: 35 notas de remessa em **52 s**
   (antes 30–40 min). Usado pela **Conferência 18h30** (Parte 2) a partir de 16/12. `AzzRoboNotas.rodar({simular:true})` = só lê.
+  **Carro da troca (23/12)**: a conferência roda também `AzzRoboNotas.rodarVU()` (modelo/ano/cor pela Avaliação Usado).
   **OS de acessórios no programa (16/12)** — `AzzRoboNotas.rodarOS()`: `azz_robo_os_pendencias()` (agendados sem OS) → iframe `/sel_veiculo.aspx`
   (chassi 7 + **cliente** para achar o código do veículo) → `/wp_oficinaconsulta.aspx` (`vVEICULO_CODIGO` + `IMAGE1`; colunas 6 O.S., 7 Nro, 8 Tipo,
   11 Status) → `/wp_osimpressao.aspx?UPD,<O.S.>` + `IMGCONFIRMA` → o PDF aparece num **iframe novo no documento de cima** (`/PublicTempStorage/…PDF`).

@@ -12,6 +12,8 @@
     async pdfVenda(d){ return window.receberNotas([new File([d.blob],'NF-'+d.numero+'.pdf',{type:'application/pdf'})]); },
     async pdfVU(d){ return window.receberNotasVU([new File([d.blob],'VU-'+d.placa+'-NF'+d.numero+'.pdf',{type:'application/pdf'})]); },
     async osPendencias(){ return rpc('azz_robo_os_pendencias'); },
+    async vuPendentes(){ return rpc('azz_robo_vu_pendentes'); },
+    async vuGravar(d){ return rpc('azz_robo_vu_gravar',{p_dados:d.dados||[]}); },
     async pdfOS(d){ const t=document.getElementById('roboOSTexto'); if(t) t.value=JSON.stringify({[d.numero]:d.itens||[]}); return window.receberOS([new File([d.blob],'OS-'+d.numero+'-'+d.chassi+'.pdf',{type:'application/pdf'})]); },
     async pasta(d){ return api('vendas?id=eq.'+d.venda,{method:'PATCH',body:{nf_caminho:d.caminho},prefer:'return=minimal'}).then(()=>({ok:true})); }
   };

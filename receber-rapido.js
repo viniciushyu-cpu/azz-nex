@@ -73,7 +73,7 @@
     <p class="rrSub">Toque no carro que chegou.</p>
     ${us.length>4?`<input class="rrBusca" data-rr="busca" placeholder="🔎 Placa, modelo ou cliente" value="${e(st.busca)}" autocapitalize="characters">`:''}
     <button type="button" class="rrNovo" data-rr="cad" data-v="usado">➕ Usado que não está na lista · cadastrar e receber</button>
-    <div class="rrLista">${cs.map(o=>`<button type="button" class="rrCarro" data-rr="usado" data-pl="${e(o.plate)}"><b>${e(o.plate)}</b><span>${e(o.model&&!/^a informar$/i.test(o.model)?o.model:'Modelo a informar')}</span><small>${e([o.color&&!/^a informar$/i.test(o.color)?o.color:'',o.client||'',o.seller?'vend. '+o.seller:''].filter(Boolean).join(' · '))}</small></button>`).join('')||'<p class="rrSub">Nenhum usado esperando chegada.</p>'}</div>`;
+    <div class="rrLista">${cs.map(o=>`<button type="button" class="rrCarro" data-rr="usado" data-pl="${e(o.plate)}"><b>${e(o.plate)}</b><span>${e(o.model&&!/^a informar$/i.test(o.model)?o.model+(o.year?' · '+o.year:''):'Modelo a informar')}</span><small>${e([o.color&&!/^a informar$/i.test(o.color)?o.color:'',o.client||'',o.seller?'vend. '+o.seller:''].filter(Boolean).join(' · '))}</small></button>`).join('')||'<p class="rrSub">Nenhum usado esperando chegada.</p>'}</div>`;
    return;
   }
   if(!st.sel){

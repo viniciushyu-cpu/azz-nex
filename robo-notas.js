@@ -206,5 +206,25 @@
     finally{try{ponte&&ponte.w&&ponte.w.close();}catch(x){}}
     R.segundos=Math.round((Date.now()-t0)/1000);window.__azzRoboOS=R;return R;
   }
-  window.AzzRoboNotas={rodar,rodarOS,listarNotas,pdfTexto,pdfBlob,osDoCarro};
+  /* ---------- 23/12 gerente: modelo/ano/cor do carro da troca pela placa — Veículo › Atendimento › Avaliação Usado (só leitura) ---------- */
+  async function rodarVU(opcoes={}){
+    const t0=Date.now(),R={ok:true,gravados:0,achados:[],sem:[]};let fa=null;
+    try{
+      if(!ponte||!ponte.w||ponte.w.closed)await abrirPonte();
+      const lista=await pedir('vuPendentes');R.pendentes=lista.length;if(!lista.length)return R;
+      fa=await frameAbrir('/wp_avaliacaousadoconsulta.aspx');const d=fa.contentDocument,dados=[];
+      for(const u of lista){const raw=String(u.placa||'').toUpperCase().replace(/[^A-Z0-9]/g,''),pl=k(raw);
+        const p=d.querySelector('[name=vAVALIACAOUSADO_PLACA]');p.value=raw;p.dispatchEvent(new Event('change',{bubbles:true}));
+        const g=()=>[...d.querySelectorAll('tr')].filter(t=>t.cells.length>=20).map(t=>t.innerText).join('#');const a=g();d.getElementById('IMGATUALIZAR').click();
+        for(let i=0;i<40&&g()===a;i++)await esperar(400);await esperar(800);
+        const rows=[...d.querySelectorAll('tr')].filter(t=>t.cells.length>=20).map(t=>[...t.cells].map(c=>c.innerText.trim().replace(/\s+/g,' '))).filter(r=>/^\d+$/.test(r[5])&&k(r[13])===pl);
+        rows.sort((x,y)=>{const q=s=>s.split('/').reverse().join('');return q(y[19]).localeCompare(q(x[19]));});
+        if(!rows.length){R.sem.push(raw+' (sem avaliação no Dealernet)');dados.push({placa:raw});continue;}
+        const r=rows[0];dados.push({placa:raw,ano:r[15],modelo:r[16],cor:r[18]});R.achados.push(raw+': '+r[16]+' '+r[15]+' '+r[18]);}
+      if(!opcoes.simular){const resp=await pedir('vuGravar',{dados});R.gravados=resp&&resp.gravados||0;}
+    }catch(err){R.ok=false;R.erro=err.message;}
+    finally{try{fa&&fa.remove();}catch(x){} try{ponte&&ponte.w&&ponte.w.close();}catch(x){}}
+    R.segundos=Math.round((Date.now()-t0)/1000);window.__azzRoboVU=R;return R;
+  }
+  window.AzzRoboNotas={rodar,rodarOS,rodarVU,listarNotas,pdfTexto,pdfBlob,osDoCarro};
 })();
