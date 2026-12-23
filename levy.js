@@ -203,9 +203,9 @@
   }
   const e=achar(tela.id);if(!e)return;
   if(a==='salvarTel'){const tel=(tela.tel??e.telefone??'').trim();try{const r=await agir(()=>rpc('azz_ent_entrega_item',{p_id:e.id,p_versao:e.versao,p_item:'telefone',p_ok:true,p_texto:tel}),'WhatsApp salvo ✓');Object.assign(e,{telefone:r.telefone,versao:r.versao});desenhar();}catch{}return;}
-  if(a==='zap'){const n=String(e.telefone||'').replace(/\D/g,'');const num=n.length<=11?'55'+n:n;const reg=rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'});window.open('https://wa.me/'+num+'?text='+encodeURIComponent(tela.msg||msgPadrao(e)),'_blank');try{const r=await reg;Object.assign(e,{agradecimento_em:r.agradecimento_em,versao:r.versao});desenhar();}catch{}return;}
+  if(a==='zap'){const n=String(e.telefone||'').replace(/\D/g,'');const num=n.length<=11?'55'+n:n;const reg=azzRegZap(e.id,['mensagem']).then(r=>r[0]);window.open('https://wa.me/'+num+'?text='+encodeURIComponent(tela.msg||msgPadrao(e)),'_blank');try{const r=await reg;Object.assign(e,{agradecimento_em:r.agradecimento_em,versao:r.versao});desenhar();}catch{}return;}
   if(a==='zapFoto'&&window.azzEhPC&&azzEhPC()){const n=String(e.telefone||'').replace(/\D/g,'');const num=n.length>=10?(n.length<=11?'55'+n:n):'';
-   try{const reg=Promise.all([rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}),rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'})]);await azzZapFotoPC((async()=>(window.azzMarca||(x=>x))(await (await fetch(tela.fotoUrl||await urlFoto(e.foto_momento))).blob()))(),num,tela.msg||msgPadrao(e),m=>avisar(m));
+   try{const reg=azzRegZap(e.id,['foto','mensagem']);await azzZapFotoPC((async()=>(window.azzMarca||(x=>x))(await (await fetch(tela.fotoUrl||await urlFoto(e.foto_momento))).blob()))(),num,tela.msg||msgPadrao(e),m=>avisar(m));
     const [r,r2]=await reg;Object.assign(e,{foto_enviada_em:r.foto_enviada_em,agradecimento_em:r2.agradecimento_em,versao:r2.versao});desenhar();
    }catch(err){avisar('Não consegui abrir a foto para enviar.');}
    return;}
@@ -219,7 +219,7 @@
    const pronta=tela.fotoBlob&&tela.fotoBlobDe===e.foto_momento?tela.fotoBlob:null;
    if(pronta)baixar(pronta);
    /* 22/12: registra já no toque — depois que o WhatsApp abre, o celular pausa esta tela e o registro se perdia (Paulo Cesar) */
-   const reg=Promise.all([rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}),rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'})]);
+   const reg=azzRegZap(e.id,['foto','mensagem']);
    window.open('https://wa.me/'+num+'?text='+encodeURIComponent(leg),'_blank');
    avisar('No WhatsApp: toque no 📎 → Galeria → escolha a foto do cliente e envie.');
    try{if(!pronta){const u=tela.fotoUrl||await urlFoto(e.foto_momento);baixar(await (window.azzMarca||(x=>x))(await (await fetch(u)).blob()));}

@@ -430,6 +430,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **Registro no toque (22/12, gerente: Paulo Cesar ficou "Foto NÃO enviada" mesmo enviado)**: no celular, depois que o WhatsApp abre a tela do AZZ NEX
   fica pausada e o registro (`azz_ent_agradecimento`) se perdia. Agora registra **no toque do botão**, antes de abrir o WhatsApp (levy.js e entregas.js).
   Se mesmo assim ficar pendente: **✅ Já enviei (só marcar)** na foto da entrega.
+  **Fila + keepalive (23/12, gerente: "ainda está dando erro das fotos, avaliação e mensagem" — Sara, Delane, Ana Karla, Michael sem registro e sem log)**: o celular
+  pausava o AZZ NEX antes do pedido sair (o token era buscado com `await` antes do fetch). Agora `window.azzRegZap(id,['foto','mensagem'])` (entregas.js, usado em levy.js
+  e entregas.js) grava a fila no aparelho (`localStorage azz-zap-pend`), envia na hora com `fetch keepalive` e reenvia sozinho quando a tela volta (visibilitychange/focus, a cada 60 s).
   Também **📷 Trocar foto** / **🗑 Excluir foto** de entrega já feita (`azz_ent_momento_trocar`, até 60 dias; zera "foto enviada").
 - **Onde está?** também acha carros **baixados e excluídos** (chassi, final ou placa — placa por parte com 4+ letras).
 

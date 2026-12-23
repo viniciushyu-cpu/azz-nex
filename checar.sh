@@ -23,6 +23,7 @@ tem protocolo.js 'htmlPorVenda' '🗂 Por venda: lista de vendas + 3 passos da T
 tem protocolo.js 'htmlFazer' '📋 O que fazer no 📮 do gerente (mesma visão da Tailane)'
 tem protocolo.js 'receberPastinha' 'pastinha pelo 📮: itens + foto obrigatória'
 tem robo-notas.js 'rodarVU' 'carro da troca: modelo/ano/cor pela Avaliação Usado do Dealernet'
+tem entregas.js 'azzRegZap' 'registro de foto/mensagem enviados: fila no aparelho + keepalive (não se perde quando o WhatsApp abre)'
 tem protocolo.js 'azz_processo_receber' '📥 Recebi o processo com foto'
 tem troca.js 'Marque a COR do carro' 'Seminovo só recebe com a cor'
 tem receber-rapido.js 'semUsado' 'Tailane não recebe usado (vai direto ao 0 km)'

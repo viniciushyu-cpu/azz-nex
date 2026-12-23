@@ -3,6 +3,28 @@
    Feito para o celular primeiro: botões grandes, uma coisa por tela, foto direto da câmera.
    Usa o mesmo login (acesso salvo) e o mesmo banco. Regras de verdade ficam no banco (funções azz_ent_*). */
 
+/* 23/12 (gerente: "ainda está dando erro das fotos, avaliação e mensagem"): no celular o WhatsApp abre na hora e o AZZ NEX pausa ANTES do
+   registro sair (Sara, Delane, Ana Karla, Michael ficaram "não enviada"). Agora o registro vai numa fila guardada no aparelho, sai com
+   keepalive (sobrevive à pausa) e, se mesmo assim não chegar, é reenviado sozinho quando a tela volta. */
+(function(){
+ const K='azz-zap-pend';
+ const ler=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')||[];}catch{return[];}};
+ const gravar=L=>{try{localStorage.setItem(K,JSON.stringify(L.slice(-50)));}catch{}};
+ const tokenJa=()=>{try{return JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null')?.access_token||null;}catch{return null;}};
+ function enviar(it){const t=tokenJa();if(!t||typeof AZZ_CONFIG==='undefined')return Promise.reject(Error('sem login'));
+  return fetch(AZZ_CONFIG.url+'/rest/v1/rpc/azz_ent_agradecimento',{method:'POST',keepalive:true,
+   headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify({p_id:it.id,p_tipo:it.t})})
+   .then(async r=>{const x=await r.text();let j=null;try{j=x?JSON.parse(x):null;}catch{}if(!r.ok)throw Error(j?.message||'não registrou');
+    gravar(ler().filter(y=>!(y.id===it.id&&y.t===it.t)));return j;});}
+ let andando=false;
+ async function esvaziar(){if(andando||!ler().length)return;andando=true;try{try{const s=JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null');if(s?.expires_at&&Date.now()>s.expires_at-60000&&typeof operacional!=='undefined')await operacional.capacidades({force:true});}catch{}const L=ler().filter(x=>Date.now()-(x.em||0)<3*864e5);gravar(L);for(const it of L){try{await enviar(it);}catch{}}}finally{andando=false;}}
+ window.azzRegZap=function(id,tipos){const L=ler();const novos=tipos.map(t=>({id,t,em:Date.now()}));
+  gravar([...L.filter(y=>!novos.some(n=>n.id===y.id&&n.t===y.t)),...novos]);
+  return Promise.all(novos.map(enviar));};
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(esvaziar,800);});
+ window.addEventListener('focus',()=>setTimeout(esvaziar,800));
+ setTimeout(esvaziar,4000);setInterval(esvaziar,60000);
+})();
 /* PC (Levy/gerente no computador com o WhatsApp da loja): foto vai COPIADA + conversa abre com a mensagem pronta → Ctrl+V (gerente 08/12) */
 window.azzEhPC=()=>!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
@@ -507,7 +529,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
      try{await rpc('azz_ent_momento_trocar',{p_id:x.id,p_caminho:null});fechar();aviso('Foto excluída ✓');await carregarEntregues();}catch(err){aviso(err.message,'erro');}return;}
     const n=String(x.telefone||'').replace(/\D/g,''),num=n.length>=10?(n.length<=11?'55'+n:n):'';
     if(k==='ja'){try{await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'foto'});await rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'});fechar();aviso('Marcado como enviado ✓');await carregarEntregues();}catch(err){aviso(err.message,'erro');}return;}
-    const reg=k==='foto'?Promise.all([rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'foto'}),rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'})]):k==='msg'?rpc('azz_ent_agradecimento',{p_id:x.id,p_tipo:'mensagem'}):null;   // 22/12: registra já no toque
+    const reg=k==='foto'?azzRegZap(x.id,['foto','mensagem']):k==='msg'?azzRegZap(x.id,['mensagem']).then(r=>r[0]):null;   // 22/12: registra já no toque
     try{
      if(k==='msg'){window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msgZap(x)),'_blank');await reg;}
      if(k==='foto'&&azzEhPC()){await azzZapFotoPC((async()=>(window.azzMarca||(y=>y))(await (await fetch(u)).blob()))(),num,msgZap(x),m=>aviso(m));
@@ -613,7 +635,7 @@ window.azzZapFotoPC=async function(blobPromise,num,texto,aviso){
   if(a==='zapGer'){const n=(e.telefone||'').replace(/\D/g,'');const num=n.length>=10?(n.length<=11?'55'+n:n):'';const txt=msgZap(e);
    const blobP=(async()=>(window.azzMarca||(x=>x))(await (await fetch(await urlFoto(e.foto_momento))).blob()))();
    if(!azzEhPC()&&!num){aviso('Digite o WhatsApp do cliente primeiro.','erro');return;}
-   const reg=Promise.all([rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'foto'}),rpc('azz_ent_agradecimento',{p_id:e.id,p_tipo:'mensagem'})]);   // 22/12: registra já no toque
+   const reg=azzRegZap(e.id,['foto','mensagem']);   // 22/12: registra já no toque (23/12: fila + keepalive)
    try{
     if(azzEhPC())await azzZapFotoPC(blobP,num,txt,m=>aviso(m));
     else{/* celular (gerente 17/12): abre a conversa pelo número, sem salvar o contato, com a mensagem; a foto fica salva → 📎 → Galeria */
