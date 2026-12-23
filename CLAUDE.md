@@ -308,6 +308,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   **Começo limpo (23/12, gerente: "esses carros são antigos… pode marcar todos esses como recebido")**: marcado como feito, sem foto, obs "Registro antigo":
   pastinhas abertas (Michael, Bianca, Delane, Carlos → chegou e vendedor pegou), processos das vendas antes de 22/12 sem protocolo (nº 23, 24, 25 → protocolo 900000+nº)
   e o doc do seminovo do Luciano QPO0H72 (já recebido → enviado). Os 7 seminovos cujo vendedor ainda não entregou manual + chave continuam **pendentes** (gerente 23/12).
+  **Base = 0 km ainda na loja (23/12, gerente: "todos esses carros o zero km foi entregue, logo já foi enviado tudo por malote… os antigos esquece")**:
+  os 7 docs de seminovo antigos também foram para enviado. No 🗂 Por venda: 0 km entregue antes de 22/12 = tudo ✅ ("antes do sistema"); 0 km entregue depois = processo e
+  pastinha ✅ (o doc do seminovo segue o registro, porque chega na entrega); venda com 0 km entregue e tudo ✅ **sai da lista** (volta pela busca). `azz_docs_historico` devolve `zero_saiu`.
   Daqui para frente, tudo pelo jeito novo.
   **Começa em 22/12 (gerente: "pode retirar os atrasados e começar de hoje")**: `azz_tailane_resumo` só conta carro recebido a partir de 22/12/2026
   (variável `inicio`) — malotes e pastinhas antigos não aparecem para o gerente (na tela da Tailane e dos vendedores continuam).

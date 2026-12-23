@@ -125,11 +125,16 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
  const fbt=f=>f?`<button class="ptMini" data-pt="foto" data-f="${esc(f)}">📷 Ver foto</button>`:'';
  function passos(v){
   const pr=(v.protocolos||[]).filter(p=>!p.cancelado_em),rc=v.recebido,P=[];
+  // 23/12 gerente: "todos esses carros o zero km foi entregue, logo já foi enviado tudo por malote… os antigos esquece"
+  const saiu=v.zero_saiu,antes=saiu&&saiu<'2026-12-22',okE=t=>({n:t,s:OK,l1:`0 km entregue ${dm(saiu)}`,l2:antes?'Antes do sistema · já foi tudo no malote':'Documentação já resolvida'});
+  if(antes)return [okE('1 · 📤 Processo enviado'),okE('2 · 📥 Pastinha 0 km recebida'),(v.malote||v.placa)?okE('3 · 📤 Doc do seminovo enviado'):{n:'3 · 📤 Doc do seminovo enviado',s:NA,l1:'Venda sem carro na troca',l2:''}];
   if(pr.length){const p=pr[pr.length-1];P.push({n:'1 · 📤 Processo enviado',s:OK,l1:antigo(p.id)?'Enviado antes do sistema':`Foi no malote ${dh(p.enviado_em)}${p.por?' · '+esc(p.por):''}`,l2:`Protocolo ${nProt(p.id)}${rc?' · recebido '+dh(rc.em):''}`,f:rc?.foto,bt:antigo(p.id)?'':`<button class="ptMini" data-pt="comprovante" data-prot="${p.id}">🖨 Comprovante</button>`});}
   else if(rc){const d=diasDe(rc.em);P.push({n:'1 · 📤 Processo enviado',s:d>=1?PEND:ESP,l1:`Recebido ${dh(rc.em)}${rc.por?' · '+esc(rc.por):''}`,l2:d>=1?`⚠ Há ${d} dia${d>1?'s':''} e não foi no malote`:'Falta ir no 📦 malote',f:rc.foto});}
+  else if(saiu)P.push(okE('1 · 📤 Processo enviado'));
   else{const u=uteis(v.data_venda);P.push({n:'1 · 📤 Processo enviado',s:u>=2?PEND:ESP,l1:'Vendedor ainda não entregou o processo à Tailane',l2:`Venda de ${dm(v.data_venda)} · ${u} dia${u===1?'':'s'} út${u===1?'il':'eis'}`,bt:L.some(x=>x.id===v.venda_id)?`<button class="ptMini" data-pt="abrir-envio" data-v="${esc(v.venda_id)}">📥 Recebi o processo</button>`:''});}
   const pa=v.pastinha,fat=!!v.nf_numero||v.situacao==='REFAT';
   if(pa?.chegou_em)P.push({n:'2 · 📥 Pastinha 0 km recebida',s:OK,l1:`Chegou do escritório ${dh(pa.chegou_em)}${pa.por?' · '+esc(pa.por):''}`,l2:pa.pegou_em?`${esc(tit(v.vendedor||'Vendedor'))} pegou ${dm(pa.pegou_em)}`:`⏳ ${esc(tit(v.vendedor||'Vendedor'))} ainda não pegou`,f:pa.foto});
+  else if(saiu)P.push(okE('2 · 📥 Pastinha 0 km recebida'));
   else if(fat){const d=diasDe(v.nf_emissao);P.push({n:'2 · 📥 Pastinha 0 km recebida',s:d>5?PEND:ESP,l1:'Aguardando o escritório mandar a pastinha',l2:v.nf_emissao?`Faturado ${dm(v.nf_emissao)}${d>5?` · ⚠ há ${d} dias`:''}`:'Faturado'});}
   else P.push({n:'2 · 📥 Pastinha 0 km recebida',s:FUT,l1:'Só depois que o escritório faturar',l2:''});
   const m=v.malote;
@@ -147,6 +152,8 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   const lista=(busc?HIST:PAINEL)||[];
   if(!lista.length)return `<p class="ptVazio">${busc?'Nada encontrado com essa busca.':carregando?'Carregando…':'Nenhuma venda.'}</p>`;
   const it=lista.map(v=>({v,P:passos(v)})).map(x=>({...x,S:seloV(x.P)}));
+  const it2=busc?it:it.filter(x=>!(x.v.zero_saiu&&x.S.s===OK));it.length=0;it.push(...it2);
+  if(!it.length)return '<p class="ptVazio">✅ Tudo em dia: nenhuma venda com 0 km na loja pendente de documento.</p>';
   if(!busc)it.sort((a,b)=>(b.S.s.k-a.S.s.k)||String(b.v.data_venda).localeCompare(String(a.v.data_venda)));
   if(!it.some(x=>x.v.venda_id===selV))selV=it[0].v.venda_id;
   const sel=it.find(x=>x.v.venda_id===selV),v=sel.v;
@@ -154,7 +161,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   const dir=`<div class="pvTop"><div><h3>${esc(v.cliente||'')}</h3><small>${esc(tit(v.modelo||''))} · ${esc(v.chassi||'')} · ${esc(tit(v.vendedor||''))} · pedido ${esc(v.pedido||'')} · ${v.placa?'troca '+esc(v.placa):'sem carro na troca'}</small></div><span class="pvSelo" style="color:${sel.S.s.c};background:${sel.S.s.bg};border-color:${sel.S.s.bd}">${sel.S.t}</span></div>
    <div class="pvGrid">${sel.P.map(p=>`<div class="pvBox" style="border-color:${p.s.bd};background:${p.s.bg}"><div class="pvH"><b>${p.n}</b><span style="color:${p.s.c}">${p.s.t}</span></div><div>${p.l1}</div>${p.l2?`<small>${p.l2}</small>`:''}<div class="pvBt">${fbt(p.f)}${p.bt||''}</div></div>`).join('')}</div>
    <p class="ptDica">Cada passo se atualiza sozinho quando alguém marca no sistema. Vermelho = o que falta, é o que você cobra. 📤 vai no malote para o escritório · 📥 chega na mão da Tailane.</p>`;
-  return `<div class="pvWrap"><div class="pvEsq"><div class="pvTit">Vendas · toque no nome (${it.length})</div>${esq}</div><div class="pvDir">${dir}</div></div>`;
+  return `<div class="pvWrap"><div class="pvEsq"><div class="pvTit">Vendas com 0 km na loja · toque no nome (${it.length})</div>${esq}</div><div class="pvDir">${dir}</div></div>`;
  }
  function htmlHist(){
   if(!HIST||histQ!==busca.trim())return '<p class="ptVazio">Procurando…</p>';
