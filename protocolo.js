@@ -27,14 +27,14 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   const r=await fetch(AZZ_CONFIG.url+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'},body:JSON.stringify(a||{})});
   const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch{}if(!r.ok)throw Error(j?.message||'Não deu certo. Confira a internet e tente de novo.');return j;
  }
- let L=[],CAD=[],aba='enviar',busca='',form=null,ov=null,carregando=false,aviso=null,HIST=null,histQ='',histT=null,histCarr=false,MAL=null;
+ let L=[],CAD=[],aba='enviar',busca='',form=null,ov=null,carregando=false,aviso=null,HIST=null,histQ='',histT=null,histCarr=false,MAL=null,PAINEL=null,selV=null;
  const enviado=(v,p)=>(v.envios||[]).find(e=>e.processo===p);
  const envioCompleto=v=>(v.envios||[]).find(e=>e.processo==='completo');
  const completo=v=>!!envioCompleto(v);
  const pendentes=()=>L.filter(v=>!completo(v));
  const atrasada=v=>!completo(v)&&uteis(v.data_venda)>=2;
  const casa=(...xs)=>!busca||xs.some(x=>String(x||'').toUpperCase().includes(busca.toUpperCase()));
- async function carregar(){carregando=true;pintar();try{L=await rpc('azz_protocolo_lista',{p_desde:'2026-12'})||[];if(aba==='caderno')CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(e){aviso={t:e.message,erro:true};}carregando=false;pintar();window.dispatchEvent(new CustomEvent('azz-protocolo',{detail:resumo()}));}
+ async function carregar(){carregando=true;pintar();try{L=await rpc('azz_protocolo_lista',{p_desde:'2026-12'})||[];if(aba==='venda')PAINEL=await rpc('azz_docs_historico',{p_busca:'*'})||[];if(aba==='caderno')CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(e){aviso={t:e.message,erro:true};}carregando=false;pintar();window.dispatchEvent(new CustomEvent('azz-protocolo',{detail:resumo()}));}
  function resumo(){const p=pendentes();return {pendentes:p.length,atrasadas:p.filter(atrasada).length};}
  // 21/12 gerente: "essas 3 informações podem ser juntas… 1 botão de enviar… vai tudo em 1 processo só grampeado"
  /* 23/12 gerente: Tailane RECEBE com foto e ENVIA tudo quando o malote passa — fotos no bucket azz-nex-pastinhas (processo/, seminovo/, malote/) */
@@ -118,6 +118,44 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
  async function abrirMalote(){MAL={carregando:true,selP:new Set(),selS:new Set(),file:null};form=null;pintar();
   try{const r=await rpc('azz_malote_pendentes');MAL={...r,selP:new Set((r.processos||[]).map(x=>x.venda_id)),selS:new Set((r.seminovos||[]).map(x=>x.id)),file:null};}
   catch(e){MAL=null;aviso={t:e.message,erro:true};}pintar();ov.querySelector('.ptForm')?.scrollIntoView({behavior:'smooth',block:'center'});}
+ /* 23/12 gerente ("essa tela que criou ficou boa"): 🗂 Por venda — vendas à esquerda (toque no nome), à direita as 3 tarefas da Tailane em ordem:
+    1 📤 processo (recebido → foi no malote) · 2 📥 pastinha 0 km (chega do escritório depois de faturar) · 3 📤 doc do seminovo (só com troca). Vermelho = cobrar. */
+ const OK={t:'✅ Concluído',c:'#15803d',bg:'#f0fdf4',bd:'#86efac',k:0},PEND={t:'⚠ Pendente',c:'#b91c1c',bg:'#fef2f2',bd:'#fca5a5',k:3},ESP={t:'⏳ Aguardando',c:'#92400e',bg:'#fffbeb',bd:'#fcd34d',k:2},NA={t:'— Não tem',c:'#64748b',bg:'#f8fafc',bd:'#e2e8f0',k:0},FUT={t:'· Depois',c:'#64748b',bg:'#f8fafc',bd:'#e2e8f0',k:1};
+ const diasDe=iso=>iso?Math.floor((Date.now()-new Date(iso).getTime())/864e5):0;
+ const fbt=f=>f?`<button class="ptMini" data-pt="foto" data-f="${esc(f)}">📷 Ver foto</button>`:'';
+ function passos(v){
+  const pr=(v.protocolos||[]).filter(p=>!p.cancelado_em),rc=v.recebido,P=[];
+  if(pr.length){const p=pr[pr.length-1];P.push({n:'1 · 📤 Processo enviado',s:OK,l1:antigo(p.id)?'Enviado antes do sistema':`Foi no malote ${dh(p.enviado_em)}${p.por?' · '+esc(p.por):''}`,l2:`Protocolo ${nProt(p.id)}${rc?' · recebido '+dh(rc.em):''}`,f:rc?.foto,bt:antigo(p.id)?'':`<button class="ptMini" data-pt="comprovante" data-prot="${p.id}">🖨 Comprovante</button>`});}
+  else if(rc){const d=diasDe(rc.em);P.push({n:'1 · 📤 Processo enviado',s:d>=1?PEND:ESP,l1:`Recebido ${dh(rc.em)}${rc.por?' · '+esc(rc.por):''}`,l2:d>=1?`⚠ Há ${d} dia${d>1?'s':''} e não foi no malote`:'Falta ir no 📦 malote',f:rc.foto});}
+  else{const u=uteis(v.data_venda);P.push({n:'1 · 📤 Processo enviado',s:u>=2?PEND:ESP,l1:'Vendedor ainda não entregou o processo à Tailane',l2:`Venda de ${dm(v.data_venda)} · ${u} dia${u===1?'':'s'} út${u===1?'il':'eis'}`,bt:L.some(x=>x.id===v.venda_id)?`<button class="ptMini" data-pt="abrir-envio" data-v="${esc(v.venda_id)}">📥 Recebi o processo</button>`:''});}
+  const pa=v.pastinha,fat=!!v.nf_numero||v.situacao==='REFAT';
+  if(pa?.chegou_em)P.push({n:'2 · 📥 Pastinha 0 km recebida',s:OK,l1:`Chegou do escritório ${dh(pa.chegou_em)}${pa.por?' · '+esc(pa.por):''}`,l2:pa.pegou_em?`${esc(tit(v.vendedor||'Vendedor'))} pegou ${dm(pa.pegou_em)}`:`⏳ ${esc(tit(v.vendedor||'Vendedor'))} ainda não pegou`,f:pa.foto});
+  else if(fat){const d=diasDe(v.nf_emissao);P.push({n:'2 · 📥 Pastinha 0 km recebida',s:d>5?PEND:ESP,l1:'Aguardando o escritório mandar a pastinha',l2:v.nf_emissao?`Faturado ${dm(v.nf_emissao)}${d>5?` · ⚠ há ${d} dias`:''}`:'Faturado'});}
+  else P.push({n:'2 · 📥 Pastinha 0 km recebida',s:FUT,l1:'Só depois que o escritório faturar',l2:''});
+  const m=v.malote;
+  if(!m&&!v.placa)P.push({n:'3 · 📤 Doc do seminovo enviado',s:NA,l1:'Venda sem carro na troca',l2:''});
+  else if(m?.estado==='enviado')P.push({n:'3 · 📤 Doc do seminovo enviado',s:OK,l1:`Foi no malote ${dh(m.enviado_em)}${m.malote_id?' · Nº '+String(m.malote_id).padStart(4,'0'):''}`,l2:`Manual + chave reserva + laudo · ${esc(m.placa||'')}${m.entregue_em?' · recebido '+dm(m.entregue_em):''}`,f:m.foto});
+  else if(m?.estado==='entregue'){const d=diasDe(m.entregue_em);P.push({n:'3 · 📤 Doc do seminovo enviado',s:d>=1?PEND:ESP,l1:`Recebido ${dh(m.entregue_em)} · ${esc(m.placa||'')}`,l2:d>=1?`⚠ Há ${d} dia${d>1?'s':''} e não foi no malote`:'Falta ir no 📦 malote',f:m.foto});}
+  else if(m?.recebido_carro){const d=diasDe(m.recebido_carro);P.push({n:'3 · 📤 Doc do seminovo enviado',s:d>=3?PEND:ESP,l1:`${esc(tit(v.vendedor||'Vendedor'))} ainda não entregou à Tailane`,l2:`Carro da troca ${esc(m.placa||'')} chegou ${dm(m.recebido_carro)} · manual + chave reserva + laudo`,bt:`<button class="ptMini" data-pt="rec-semi" data-id="${esc(m.id)}" data-p="${esc(m.placa||'')}">📥 Recebi + foto</button>`});}
+  else P.push({n:'3 · 📤 Doc do seminovo enviado',s:FUT,l1:`Carro da troca ${esc(m?.placa||v.placa||'')} ainda não chegou`,l2:'O cliente traz manual e chave quando busca o 0 km'});
+  return P;
+ }
+ function seloV(P){const k=Math.max(...P.map(p=>p.s.k));const todos=P.every(p=>p.s===OK||p.s===NA);return todos?{i:'✅',t:'✅ Tudo concluído',s:OK}:k===3?{i:'⚠️',t:`⚠ ${P.filter(p=>p.s===PEND).length} pendente`,s:PEND}:{i:'⏳',t:'⏳ Em andamento',s:ESP};}
+ function htmlPorVenda(){
+  const busc=busca.replace(/[^0-9A-Za-zÀ-ú]/g,'').length>=3;
+  if(busc&&(!HIST||histQ!==busca.trim()))return '<p class="ptVazio">Procurando…</p>';
+  const lista=(busc?HIST:PAINEL)||[];
+  if(!lista.length)return `<p class="ptVazio">${busc?'Nada encontrado com essa busca.':carregando?'Carregando…':'Nenhuma venda.'}</p>`;
+  const it=lista.map(v=>({v,P:passos(v)})).map(x=>({...x,S:seloV(x.P)}));
+  if(!busc)it.sort((a,b)=>(b.S.s.k-a.S.s.k)||String(b.v.data_venda).localeCompare(String(a.v.data_venda)));
+  if(!it.some(x=>x.v.venda_id===selV))selV=it[0].v.venda_id;
+  const sel=it.find(x=>x.v.venda_id===selV),v=sel.v;
+  const esq=it.map(x=>`<button class="pvItem ${x.v.venda_id===selV?'on':''}" data-pt="pv-sel" data-v="${esc(x.v.venda_id)}"><span><b>${esc(x.v.cliente||'')}</b><small>${esc(tit(x.v.modelo||''))} · ${esc(tit(x.v.vendedor||''))} · ${x.v.placa?'troca '+esc(x.v.placa):'sem troca'}</small></span><span class="pvI">${x.S.i}</span></button>`).join('');
+  const dir=`<div class="pvTop"><div><h3>${esc(v.cliente||'')}</h3><small>${esc(tit(v.modelo||''))} · ${esc(v.chassi||'')} · ${esc(tit(v.vendedor||''))} · pedido ${esc(v.pedido||'')} · ${v.placa?'troca '+esc(v.placa):'sem carro na troca'}</small></div><span class="pvSelo" style="color:${sel.S.s.c};background:${sel.S.s.bg};border-color:${sel.S.s.bd}">${sel.S.t}</span></div>
+   <div class="pvGrid">${sel.P.map(p=>`<div class="pvBox" style="border-color:${p.s.bd};background:${p.s.bg}"><div class="pvH"><b>${p.n}</b><span style="color:${p.s.c}">${p.s.t}</span></div><div>${p.l1}</div>${p.l2?`<small>${p.l2}</small>`:''}<div class="pvBt">${fbt(p.f)}${p.bt||''}</div></div>`).join('')}</div>
+   <p class="ptDica">Cada passo se atualiza sozinho quando alguém marca no sistema. Vermelho = o que falta, é o que você cobra. 📤 vai no malote para o escritório · 📥 chega na mão da Tailane.</p>`;
+  return `<div class="pvWrap"><div class="pvEsq"><div class="pvTit">Vendas · toque no nome (${it.length})</div>${esq}</div><div class="pvDir">${dir}</div></div>`;
+ }
  function htmlHist(){
   if(!HIST||histQ!==busca.trim())return '<p class="ptVazio">Procurando…</p>';
   if(!HIST.length)return '<p class="ptVazio">Nada encontrado com essa busca.</p>';
@@ -151,20 +189,20 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   const lista=[...pend.filter(achar),...(busca.trim()?comp.filter(achar):[])];   // 21/12 gerente: enviado sai da tela; só volta procurando nome, chassi ou pedido
   ov.querySelector('.ptCorpo').innerHTML=`
    ${aviso?`<div class="ptAviso ${aviso.erro?'erro':''}"><span>${esc(aviso.t)}</span><button data-pt="fecha-aviso">OK, entendi</button></div>`:''}
-   <div class="ptAbas"><button data-pt="aba" data-a="enviar" class="${aba==='enviar'?'on':''}">⏳ A enviar <b>${pend.length}</b>${atr?` <span class="ptAtr">🚨 ${atr}</span>`:''}</button>
+   <div class="ptAbas"><button data-pt="aba" data-a="venda" class="${aba==='venda'?'on':''}">🗂 Por venda</button><button data-pt="aba" data-a="enviar" class="${aba==='enviar'?'on':''}">⏳ A enviar <b>${pend.length}</b>${atr?` <span class="ptAtr">🚨 ${atr}</span>`:''}</button>
     ${window.AzzTailaneHub?.abas?.(aba)||''}
     <button data-pt="aba" data-a="caderno" class="${aba==='caderno'?'on':''}">📒 Caderno de protocolo</button>
     <button class="ptMal" data-pt="malote-abrir">📦 O malote passou</button>
     <input class="ptBusca" data-campo="busca" placeholder="🔎 procurar: nome, chassi, placa ou pedido" value="${esc(busca)}"></div>
-   ${aba==='enviar'&&!buscando()?`<p class="ptDica">① Vendedor entregou o processo → <b>📥 Recebi o processo</b> + foto. ② Rapaz do malote chegou → <b>📦 O malote passou</b> e confirme o que vai. Quando tudo é enviado, a venda sai daqui e fica guardada — para ver de novo, procure pelo <b>nome, chassi ou pedido</b>. (${comp.length} já enviada${comp.length===1?'':'s'})</p>`:''}
+   ${aba==='enviar'&&!buscando()&&aba!=='venda'?`<p class="ptDica">① Vendedor entregou o processo → <b>📥 Recebi o processo</b> + foto. ② Rapaz do malote chegou → <b>📦 O malote passou</b> e confirme o que vai. Quando tudo é enviado, a venda sai daqui e fica guardada — para ver de novo, procure pelo <b>nome, chassi ou pedido</b>. (${comp.length} já enviada${comp.length===1?'':'s'})</p>`:''}
    ${MAL?htmlMalote():''}${form?htmlForm():''}
-   ${buscando()?htmlHist():(aba==='pastinha'||aba==='malote')?(window.AzzTailaneHub?.corpo?.(aba,busca)||''):carregando?'<p class="ptVazio">Carregando…</p>':aba==='caderno'?tabelaCaderno():tabelaEnviar(lista)}`;
+   ${aba==='venda'?htmlPorVenda():buscando()?htmlHist():(aba==='pastinha'||aba==='malote')?(window.AzzTailaneHub?.corpo?.(aba,busca)||''):carregando?'<p class="ptVazio">Carregando…</p>':aba==='caderno'?tabelaCaderno():tabelaEnviar(lista)}`;
  }
  function comprovante(id){
   if(antigo(id)){aviso={t:'Registro antigo: enviado ao escritório antes do protocolo existir — não tem comprovante.'};pintar();return;}
   const c=CAD.find(x=>x.id==id);let v,e;
   if(!c){for(const x of L){const y=(x.envios||[]).find(z=>z.id==id);if(y){v=x;e=y;break;}}}
-  if(!c&&!e)for(const h of HIST||[]){const y=(h.protocolos||[]).find(z=>z.id==id);if(y){v={...h,vu_placa:h.placa};e=y;break;}}
+  if(!c&&!e)for(const h of [...(HIST||[]),...(PAINEL||[])]){const y=(h.protocolos||[]).find(z=>z.id==id);if(y){v={...h,vu_placa:h.placa};e=y;break;}}
   const d=c?{id:c.id,processo:c.processo,itens:c.itens,obs:c.obs,destino:c.destino,enviado_em:c.enviado_em,por:c.por,numero:c.numero,pedido:c.pedido,cliente:c.cliente,vendedor:c.vendedor,modelo:c.modelo,vu_placa:c.vu_placa}
    :e?{...e,numero:v.numero,pedido:v.pedido,cliente:v.cliente,vendedor:v.vendedor,modelo:v.modelo,vu_placa:v.vu_placa}:null;
   if(!d)return alert('Protocolo não encontrado. Abra o 📒 Caderno e tente de novo.');
@@ -190,6 +228,8 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   if(a==='fecha-aviso'){aviso=null;pintar();return;}
   if(a==='foto'){verFoto(b.dataset.f);return;}
   if(a==='malote-abrir'){abrirMalote();return;}
+  if(a==='pv-sel'){selV=b.dataset.v;pintar();return;}
+  if(a==='rec-semi'){try{await receberSeminovo(b.dataset.id,b.dataset.p);await carregar();}catch{}return;}
   if(a==='mal-fechar'){MAL=null;pintar();return;}
   if(a==='mal-ck'&&MAL){const S=b.dataset.t==='p'?MAL.selP:MAL.selS,id=b.dataset.id;S.has(id)?S.delete(id):S.add(id);pintar();return;}
   if(a==='mal-ok'&&MAL){const n=MAL.selP.size+MAL.selS.size;if(!n)return;if(!confirm(`Confirmar: ${n} documento${n===1?'':'s'} foi no malote para o escritório agora?`))return;
@@ -199,6 +239,7 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
    catch(err){b.disabled=false;aviso={t:'Não registrou: '+err.message,erro:true};pintar();}return;}
   if(a==='desfazer-rec'){if(!confirm('Desfazer o recebimento deste processo?'))return;try{await rpc('azz_processo_receber',{p_venda:b.dataset.v,p_itens:[],p_foto:null,p_desfazer:true});await carregar();}catch(err){aviso={t:err.message,erro:true};pintar();}return;}
   if(a==='aba'&&(b.dataset.a==='pastinha'||b.dataset.a==='malote')){aba=b.dataset.a;form=null;pintar();window.AzzTailaneHub?.carregar?.();return;}   // 22/12 gerente: pastinha e malote dentro do 📮
+  if(a==='aba'&&b.dataset.a==='venda'){aba='venda';form=null;await carregar();return;}
   if(a==='aba'){aba=b.dataset.a;form=null;if(aba==='caderno'){carregando=true;pintar();try{CAD=await rpc('azz_protocolo_caderno',{p_dias:120})||[];}catch(err){aviso={t:err.message,erro:true};}carregando=false;}pintar();return;}
   if(a==='abrir-envio'){form={v:b.dataset.v,p:'completo',itens:new Set(),obs:'',file:null};MAL=null;pintar();ov.querySelector('.ptForm')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
   if(a==='item'&&form){const k=b.dataset.k;form.itens.has(k)?form.itens.delete(k):form.itens.add(k);pintar();return;}
@@ -247,6 +288,12 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
  #azzPt .ptRec{display:inline-flex;flex-direction:column;font-weight:800;color:#92400e}#azzPt .ptRec small{font-weight:700}
  #azzPt .ptMl{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #e2e8f0}#azzPt .ptMl small{display:block;color:#64748b}#azzPt .ptMl>div{flex:1}
  #azzPt .ptCk{min-width:48px;min-height:44px;border:2px solid #cbd5e1;border-radius:10px;background:#fff;font-size:20px}#azzPt .ptCk.on{border-color:#16a34a;background:#f0fdf4}
+ #azzPt .pvWrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}#azzPt .pvEsq{flex:1 1 280px;max-width:360px;display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}
+ #azzPt .pvTit{font-size:13px;font-weight:800;color:#475569;text-transform:uppercase}#azzPt .pvItem{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:2px solid #e2e8f0;background:#fff;border-radius:12px;padding:10px 12px;min-height:58px}
+ #azzPt .pvItem.on{border-color:#1d4ed8;background:#eff6ff}#azzPt .pvItem small{display:block;color:#64748b;font-size:12px}#azzPt .pvI{font-size:18px}
+ #azzPt .pvDir{flex:999 1 520px;min-width:0;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px}#azzPt .pvTop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:12px}#azzPt .pvTop h3{margin:0;font-size:22px}#azzPt .pvTop small{color:#64748b}
+ #azzPt .pvSelo{border:1px solid;border-radius:999px;padding:6px 12px;font-weight:800;white-space:nowrap}#azzPt .pvGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+ #azzPt .pvBox{border:2px solid;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}#azzPt .pvH{display:flex;justify-content:space-between;gap:6px;font-size:15px}#azzPt .pvH span{font-weight:800;font-size:13px;white-space:nowrap}#azzPt .pvBox small{color:#64748b}#azzPt .pvBt{display:flex;gap:6px;flex-wrap:wrap}
  #azzPt .ptHc{border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin:0 0 12px;background:#fff}
  #azzPt .ptHh{display:flex;flex-direction:column;margin-bottom:6px} #azzPt .ptHh b{font-size:17px} #azzPt .ptHh small{color:#64748b}
  #azzPt .ptHl{display:grid;grid-template-columns:26px 130px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f1f5f9;font-size:14px}
@@ -259,14 +306,14 @@ const PROC={venda:{ic:'📄',nome:'Processo de venda',itens:[['processo_venda','
   document.body.appendChild(ov);ov.addEventListener('click',clique);
   ov.addEventListener('change',e=>{const c=e.target.dataset?.campo,f=e.target.files?.[0];if(!f)return;if(c==='foto'&&form){form.file=f;pintar();}if(c==='mal-foto'&&MAL){MAL.file=f;pintar();}});
   ov.addEventListener('input',e=>{const c=e.target.dataset?.campo;if(c==='obs'&&form)form.obs=e.target.value;if(c==='busca'){busca=e.target.value;buscarHist();const pos=e.target.selectionStart;pintar();const i=ov.querySelector('.ptBusca');i.focus();try{i.setSelectionRange(pos,pos);}catch{}}});
-  aba=['pastinha','malote','caderno'].includes(qual)?qual:'enviar';form=null;busca='';HIST=null;MAL=null;carregar();if(aba==='pastinha'||aba==='malote')window.AzzTailaneHub?.carregar?.();
+  aba=['pastinha','malote','caderno','enviar'].includes(qual)?qual:'venda';form=null;busca='';HIST=null;MAL=null;carregar();if(aba==='pastinha'||aba==='malote')window.AzzTailaneHub?.carregar?.();
  }
  async function contar(){try{L=await rpc('azz_protocolo_lista',{p_desde:'2026-12'})||[];}catch{return null;}const r=resumo();window.dispatchEvent(new CustomEvent('azz-protocolo',{detail:r}));return r;}
  // 23/12: doc do seminovo recebido COM FOTO (Tailane e 📮 do gerente usam este) — abre a câmera, sobe a foto, marca o recebimento
  function receberSeminovo(id,placa){return new Promise((ok,ruim)=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');
   i.onchange=async()=>{const f=i.files?.[0];if(!f)return ruim(Error('sem foto'));try{const path=await subirFoto('seminovo/'+id,f);await rpc('azz_vu_malote_marcar',{p_id:id,p_foto:path});ok(true);}catch(e){alert('Não registrou: '+e.message);ruim(e);}};
   alert('📷 Tire a foto do manual, da chave reserva e do laudo'+(placa?' do '+placa:'')+'.');i.click();});}
- window.AzzProtocolo={abrir,contar,receberSeminovo,malote:()=>{abrir('enviar');abrirMalote();},verFoto,pintar:()=>pintar(),badge:()=>{const b=document.querySelector('[data-prot-topo]');if(b&&ultimo)marcar(b,ultimo);}};
+ window.AzzProtocolo={abrir,contar,receberSeminovo,malote:()=>{abrir('venda');abrirMalote();},verFoto,pintar:()=>pintar(),badge:()=>{const b=document.querySelector('[data-prot-topo]');if(b&&ultimo)marcar(b,ultimo);}};
  /* botão no Vendas do gerente (ao lado do IPVA), com o número de pendentes */
  function botao(){if(typeof SB==='undefined')return;const ref=document.getElementById('btnIpva')||document.getElementById('btnCartao')||document.getElementById('btnTabelaPrecos');
   if(!ref||document.getElementById('btnProtocolo'))return;let papel='';try{papel=typeof ROLE!=='undefined'?ROLE:'';}catch{}

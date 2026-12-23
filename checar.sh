@@ -19,6 +19,7 @@ tem tailane-hub.js 'azz_pastinha_salvar' 'Pastinha e malote dentro do 📮 Docum
 tem protocolo.js 'AzzTailaneHub?.abas' '📮 Documentos ao escritório com abas Pastinha e Malote'
 tem protocolo.js 'azz_docs_historico' '📮 busca mostra tudo da venda (processo, pastinha, malote)'
 tem protocolo.js 'azz_malote_confirmar' '📦 O malote passou: envia tudo que foi recebido'
+tem protocolo.js 'htmlPorVenda' '🗂 Por venda: lista de vendas + 3 passos da Tailane'
 tem protocolo.js 'azz_processo_receber' '📥 Recebi o processo com foto'
 tem troca.js 'Marque a COR do carro' 'Seminovo só recebe com a cor'
 tem receber-rapido.js 'semUsado' 'Tailane não recebe usado (vai direto ao 0 km)'

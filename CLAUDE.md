@@ -300,6 +300,11 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   lista tudo recebido e não enviado, já marcado (`azz_malote_pendentes`) → Confirmar (`azz_malote_confirmar`: tabela `azz_malotes`, cria o protocolo de cada processo
   com `malote_id`, marca o doc do seminovo como enviado) → comprovante do malote com 2 vias (`azz_malote_ver`), foto do comprovante assinado opcional.
   O "📤 Enviar processo" e o "📤 Enviei o malote" por venda saíram. Na busca do 📮 aparecem "recebido" (com 📷) e "foi no malote Nº".
+  **🗂 Por venda (23/12, gerente aprovou o desenho "Documentos da venda · exemplo")**: 1ª aba (abre nela) da janela 📮 — vendas de dez/26 em diante à esquerda
+  (pendentes primeiro, ✅/⏳/⚠), toque no nome → à direita os 3 passos: **1 📤 Processo enviado** (recebido → foi no malote; vermelho com 2 dias úteis sem receber ou 1 dia
+  recebido sem ir) · **2 📥 Pastinha 0 km recebida** (só depois de faturar; vermelho com 5+ dias da nota) · **3 📤 Doc do seminovo** (só com troca; vermelho 3 dias depois
+  do carro da troca chegar sem o vendedor entregar, ou 1 dia recebido sem ir). Cada passo com data, quem, 📷 Ver foto, 🖨 Comprovante e o botão da vez
+  (📥 Recebi o processo / 📥 Recebi + foto). Dados: `azz_docs_historico('*')` (com busca de 3+ letras procura em todas as vendas).
   **Começa em 22/12 (gerente: "pode retirar os atrasados e começar de hoje")**: `azz_tailane_resumo` só conta carro recebido a partir de 22/12/2026
   (variável `inicio`) — malotes e pastinhas antigos não aparecem para o gerente (na tela da Tailane e dos vendedores continuam).
   **Minhas pendências** ganhou: pastinha que o vendedor não pegou (2+ dias), malote que o vendedor não entregou (3+ dias), malote recebido e não enviado (2+ dias)
