@@ -322,7 +322,7 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   bloco Pastinha separado, tile 📮 e botões "Vai no malote"/"Enviei"/"↩" por carro (o estoque seminovo só mostra a situação do doc). Tile novo **📋 Documentos**.
   **Formulário do doc do seminovo** (`protocolo.js` `receberSeminovo(id,placa,{cliente,vendedor,itens})`, janela `#azzSemi`, usado pela Tailane, aba 🔁 Doc do seminovo do
   gerente e 🗂 Por venda): 📘 Manual · 🔑 Chave reserva · 📋 Laudo + obs + **📷 foto obrigatória** (`capture` → galeria.js põe 🖼 Galeria); Salvar só com foto; erro na própria janela.
-  Grava `azz_vu_malote_marcar(p_id,p_foto,p_itens,p_obs)`; **se o banco ainda não tiver `p_itens`** (migração pendente) cai para `(p_id,p_foto)` e só a foto fica.
+  Grava `azz_vu_malote_marcar(p_id,p_foto,p_itens,p_obs)` → `checklist.malote_itens {manual,chave,laudo}`, `malote_obs`, `malote_conferido_por` (migração aprovada pelo gerente e aplicada 23/12; vendedor não usa p_itens; foto obrigatória com itens). `azz_docs_historico` devolve `malote.itens`.
   **Sem alert/confirm/prompt** em tailane.js e protocolo.js (ela é surda e o aviso do navegador quebra a câmera): malote confirma no próprio quadro, ↩ desfazer = 2 toques,
   cancelar protocolo pede o motivo na tela, mensagens com "OK, entendi" (`AzzProtocolo.msg`). Fotos do processo e do malote também com câmera + 🖼 Galeria.
   📖 Como usar com os passos novos (chave `azz-tailane-manual-v2`: abre de novo 1 vez).
