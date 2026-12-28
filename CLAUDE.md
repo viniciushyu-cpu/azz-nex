@@ -580,7 +580,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **"Lancei venda" = só completar a venda (28/12, gerente: "muita demora só para 2 lançamento de venda")**: não disparar a conferência completa. Na aba do
   Dealernet: `fetch('/wp_proposta.aspx?DSP,<proposta>')` (proposta pela grade ou já em `dealernet_pedidos`) → cor `#span_vCOR_DESCRICAO`, serviços (arrays com índice 23="R$":
   nome 5, cobrado 24, selecionado 59), pagamento/troca no hidden `GridparcelaContainerDataV` (linha "VEÍCULOS USADOS COM AVALIAÇÃO" traz a placa no 4º campo) →
-  atualizar `dealernet_pedidos` e completar `vendas` só onde está vazio (mesmo update da Parte 1). ~1 min. "Roda o robô" continua sendo a conferência completa.
+  atualizar `dealernet_pedidos` e completar `vendas` só onde está vazio (mesmo update da Parte 1). ~1 min.
+  **Cortesia conta pelo valor de TABELA (28/12, gerente: "não está marcando o valor e nem contando no somatório… faço premiação com ela")**: "CORTESIA EMPLACAMENTO"
+  → `valor_emplacamento` = valor de tabela do serviço (ex. 790; o cobrado é 0) e `dealernet_pedidos.emplacamento` igual; "CORTESIA ACESSORIO" → `valor_acessorio_cortesia`
+  (tabela). O valor de tabela é o 2º número do array do serviço (o índice 24 é o cobrado). Nunca gravar 0/vazio numa cortesia. "Roda o robô" continua sendo a conferência completa.
 - **Notas na pasta do PC (18/12, gerente)**: o Chrome só baixa em Downloads; nesta conversa o gerente liberou as pastas Downloads e
   Área de Trabalho\AZZ NEX → a cada "Rode o robô" a nota é copiada para `Notas\<AAAA-MM>` (seminovo: `Notas\Seminovos\<AAAA-MM>`) e grava
   `vendas.nf_caminho`; o trigger `azz_nota_caminho` copia para `dealernet_notas.caminho_pdf` (senão o aviso amarelo "sem PDF" no Vendas não some).
