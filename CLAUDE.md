@@ -577,6 +577,10 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **"Roda o robô" na conversa (23/12, gerente: "sempre vinha aqui, pode fazer voltar vir pra cá")**: disparar a conferência completa e, quando ela terminar
   (~5 min; conferir com list_triggers → last_run), **trazer as pendências na própria conversa** (consultando o banco: vendas faturadas sem nota, seminovo com NF
   pendente, agendados sem OS, carro da troca sem avaliação, pedidos que mudaram) — não só a notificação no celular. Só pendências, nada do que já está certo.
+- **"Lancei venda" = só completar a venda (28/12, gerente: "muita demora só para 2 lançamento de venda")**: não disparar a conferência completa. Na aba do
+  Dealernet: `fetch('/wp_proposta.aspx?DSP,<proposta>')` (proposta pela grade ou já em `dealernet_pedidos`) → cor `#span_vCOR_DESCRICAO`, serviços (arrays com índice 23="R$":
+  nome 5, cobrado 24, selecionado 59), pagamento/troca no hidden `GridparcelaContainerDataV` (linha "VEÍCULOS USADOS COM AVALIAÇÃO" traz a placa no 4º campo) →
+  atualizar `dealernet_pedidos` e completar `vendas` só onde está vazio (mesmo update da Parte 1). ~1 min. "Roda o robô" continua sendo a conferência completa.
 - **Notas na pasta do PC (18/12, gerente)**: o Chrome só baixa em Downloads; nesta conversa o gerente liberou as pastas Downloads e
   Área de Trabalho\AZZ NEX → a cada "Rode o robô" a nota é copiada para `Notas\<AAAA-MM>` (seminovo: `Notas\Seminovos\<AAAA-MM>`) e grava
   `vendas.nf_caminho`; o trigger `azz_nota_caminho` copia para `dealernet_notas.caminho_pdf` (senão o aviso amarelo "sem PDF" no Vendas não some).
