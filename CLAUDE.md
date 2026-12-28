@@ -11,6 +11,11 @@ Leia este arquivo antes de mexer em qualquer coisa. Ele resume as regras que o g
 4. **Nunca** testar com `begin … rollback` no MESMO `execute_sql` em que se muda uma função: o rollback desfaz a mudança
    (foi assim que a correção da Fernanda e o bloqueio do Allan voltaram atrás). Mudar numa chamada, testar em outra.
 
+## 🚑 "Não foi possível conectar" para todo mundo (28/12)
+Se ninguém entra e a internet está ok: olhar `postgrest_logs` (Supabase). Em 27–28/12 a API ficou travada (PGRST003 "Timed out acquiring connection
+from connection pool", 504 em tudo) mais de 24 h, com o banco saudável. Recarregar/derrubar a conexão do PostgREST não resolveu; **pausar e religar o
+projeto** (pause_project → restore_project, ~15 min) resolveu, sem perder dados. O jeito mais leve é o gerente clicar em Restart project no painel do Supabase.
+
 ## O que é
 Sistema operacional da loja Renault Azzurra Caxias. O **AZZ NEX — Renault Caxias** (painel piloto) é o site principal; o
 módulo **Vendas** e os próximos módulos ficam dentro dele. Prioridade: simples e prático ("se complicar, o operacional não faz")
