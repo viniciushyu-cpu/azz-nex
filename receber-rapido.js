@@ -50,6 +50,23 @@
  const goAntes=go;
  go=function(t){if(t!=='receber'){modo='rapido';tipoRec=null;}return goAntes.apply(this,arguments);};
 
+ /* 29/12 (gerente): ao lado do carro, o cliente e o pedido quando houver venda (planilha; senão pedido no Dealernet). */
+ const cliCh={};let cliBusc=false;
+ function cliHtml(ch){const v=cliCh[String(ch||'').toUpperCase()];if(!v||!(v.cliente||v.pedido))return '';
+  return `<i class="rrCli"><b>${e(v.cliente||'')}</b>${v.pedido?`<small>Pedido ${e(v.pedido)}</small>`:''}</i>`;}
+ async function buscarCli(lista){
+  const falta=lista.map(o=>String(o.chassis||'').toUpperCase()).filter(c=>c&&!(c in cliCh));if(!falta.length||cliBusc)return;
+  cliBusc=true;falta.forEach(c=>cliCh[c]={});let achou=false;
+  try{const s=JSON.parse(localStorage.getItem('azz-nex-sessao-unica')||'null');if(!s?.access_token)return;
+   const h={apikey:AZZ_CONFIG.publicKey,Authorization:'Bearer '+s.access_token};
+   const r=await fetch(AZZ_CONFIG.url+'/rest/v1/vendas?select=chassi,cliente,pedido&cancelada_em=is.null&chassi=in.('+falta.map(encodeURIComponent).join(',')+')',{headers:h});
+   if(r.ok)for(const v of await r.json()){const c=String(v.chassi||'').toUpperCase();if(cliCh[c]){cliCh[c]={cliente:v.cliente,pedido:v.pedido};achou=true;}}
+   const sem=falta.filter(c=>!cliCh[c].cliente);
+   if(sem.length){const r2=await fetch(AZZ_CONFIG.url+'/rest/v1/dealernet_pedidos?select=chassi,cliente,pedido,status&or=('+sem.map(c=>'chassi.ilike.*'+encodeURIComponent(c)).join(',')+')',{headers:h});
+    if(r2.ok)for(const d of await r2.json()){if(/cancel/i.test(d.status||''))continue;const c=String(d.chassi||'').toUpperCase().slice(-7);if(cliCh[c]&&!cliCh[c].cliente){cliCh[c]={cliente:d.cliente,pedido:d.pedido};achou=true;}}}
+  }catch{}finally{cliBusc=false;}
+  if(achou&&!st.sel&&tipoRec!=='usado'&&!cad)try{pintar();}catch{}
+ }
  function completo(){return !!(pedido()&&(!ehOD(pedido())||odOk())&&st.bres.trim()&&st.foto&&st.avaria&&(st.avaria==='Não'||(st.desc.trim().length>=2&&st.avFotos.length)));}
  function falta(){return ehOD(pedido())&&!odOk()?'Marque o que veio no carro (manual, calotas, chave reserva, tapetes).':!st.bres.trim()?'Falta o BRES.':!st.foto?'Falta a foto do chassi.':!st.avaria?'Marque se tem avaria.':st.avaria==='Sim'&&st.desc.trim().length<2?'Escreva qual é a avaria.':st.avaria==='Sim'&&!st.avFotos.length?'Tire ao menos 1 foto da avaria.':'';}
  function atualizarBotao(){const b=document.querySelector('#rrBox .rrOk');if(b){b.disabled=!completo()||st.enviando;}const f=document.querySelector('#rrBox .rrFalta');if(f)f.textContent=st.enviando?'':falta();}
@@ -83,8 +100,9 @@
     <p class="rrSub">Toque no carro que chegou.</p>
     ${lista.length>4?`<input class="rrBusca" data-rr="busca" placeholder="🔎 Final do chassi ou modelo" value="${e(st.busca)}" autocapitalize="characters">`:''}
     <button type="button" class="rrNovo" data-rr="cad" data-v="0km">➕ 0 km que não está na lista · cadastrar e receber</button>
-    <div class="rrLista">${cs.map(o=>`<button type="button" class="rrCarro" data-rr="sel" data-ch="${e(o.chassis)}"><b>${e(o.chassis)}</b><span>${e(o.model||'')}${o.version?' · '+e(o.version):''}</span><small>${e(o.color||'')}${o.origin?' · '+e(o.origin):''}</small></button>`).join('')||'<p class="rrSub">Nenhum pedido esperando chegada.</p>'}</div>
+    <div class="rrLista">${cs.map(o=>`<button type="button" class="rrCarro" data-rr="sel" data-ch="${e(o.chassis)}"><b>${e(o.chassis)}</b><span>${e(o.model||'')}${o.version?' · '+e(o.version):''}</span><small>${e(o.color||'')}${o.origin?' · '+e(o.origin):''}</small>${cliHtml(o.chassis)}</button>`).join('')||'<p class="rrSub">Nenhum pedido esperando chegada.</p>'}</div>
 `;
+   buscarCli(lista);
    return;
   }
   const o=pedido();
@@ -242,7 +260,7 @@
  .rrTxt{min-height:80px;font-size:15px}
  .rrLista{display:grid;gap:10px}
  .rrCarro{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;text-align:left;border:2px solid #dfe5ee;background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:#16324f}
- .rrCarro b{grid-row:span 2;font-size:20px;letter-spacing:.03em;color:#2758df}.rrCarro span{font-weight:700}.rrCarro small{color:#5b6b82}
+ .rrCarro b{grid-row:span 2;font-size:20px;letter-spacing:.03em;color:#2758df}.rrCarro .rrCli{grid-column:3;grid-row:1 / span 2;font-style:normal;text-align:right;display:flex;flex-direction:column;justify-content:center;min-width:0;max-width:46%}.rrCarro .rrCli b{grid-row:auto;font-size:13px;letter-spacing:0;color:#16324f;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rrCarro .rrCli small{color:#5b6b82}.rrCarro:has(.rrCli){grid-template-columns:auto 1fr auto}.rrCarro span{font-weight:700}.rrCarro small{color:#5b6b82}
  .rrCarro:hover{border-color:#2758df;background:#f5f8ff}
  .rrSel{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f5f8ff;border:2px solid #2758df;border-radius:14px;padding:12px 14px;margin-bottom:14px}
  .rrSel b{font-size:20px;color:#2758df}.rrTroca{border:1px solid #cfd7e6;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;color:#16324f;flex:0 0 auto;width:auto;min-height:0}

@@ -74,6 +74,8 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
 - **Receber 0 km rápido (05/12, pedido do gerente)** — `receber-rapido.js` substitui o formulário da aba Receber:
   toca no carro da fila → BRES → 📷 foto do chassi → ✅ Sem avaria / ⚠️ Tem avaria (texto + foto) → ✅ Recebido
   (mesmo caminho: `operacional.enviarFoto` + `operacional.receber`). Seminovo cadastrado à mão: link "formulário antigo".
+  **Cliente e pedido na fila (29/12, gerente)**: cada carro da lista mostra à direita o **cliente** e o **Pedido nº** quando há venda (planilha pelo chassi;
+  senão o pedido do Dealernet), mesmo tamanho do cartão (`cliHtml`/`buscarCli`).
   Menus **Seminovo troca** e **Allan D-1** escondidos para todos (gerente pediu, 05/12); a troca é recebida pelo número
   "Troca a receber" / 🔁 Carro da troca.
 - **Complemento automático** (trigger `azz_auto_ao_receber` / `azz_auto_ao_vender`): ao receber, se o chassi está
