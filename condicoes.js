@@ -11,7 +11,7 @@
    #azzCondBox .cb button{all:unset;cursor:pointer;background:#EFDF00;color:#000;font:800 17px system-ui;padding:8px 16px;border-radius:10px}
    #azzCondBox iframe{flex:1;border:0;width:100%;background:#F4F4F4}</style>
    <div class="cb"><button type="button" data-cb="fechar">Fechar ✕</button></div>
-   <iframe src="condicoes.html?v=20261222-a" title="Condições do mês"></iframe>`;
+   <iframe src="condicoes.html?v=20270102-a" title="Condições do mês"></iframe>`;
   box.addEventListener('click',e=>{if(e.target.closest('[data-cb="fechar"]'))fechar();});
   document.body.appendChild(box);document.documentElement.style.overflow='hidden';
  }

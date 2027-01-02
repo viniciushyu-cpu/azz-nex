@@ -518,6 +518,9 @@ preparação (Alex) → entrega (Levy) → baixa no estoque.
   `update azz_condicoes_mes set dados=…, versao_fonte=…, atualizado_em=now(), versao_nova=null`; se igual, só `conferido_em=now()`. Se o código do painel mudou
   (nova aba/cálculo), ajustar `condicoes-painel.js`. Robôs agendados (sem ninguém para dar OK) só gravam `versao_nova` quando mudou → aparece
   "⚠ painel original atualizado… peça para rodar o robô".
+- **⚠️ Aviso de novas condições para o vendedor (02/01/2027, gerente)** — `condicoes-aviso.js` (vendas.html): janela por cima da tela do vendedor quando
+  `azz_condicoes_mes.atualizado_em` muda; botões Simulador / Condições / Entendi. Some só depois do toque (por login e aparelho). Sem preço no código (repositório público).
+  Mudou as condições → conferir também a **Tabela de preços**: Mobilize = preço promocional − bônus da opção com taxa; à vista = − bônus da opção sem taxa (cor: branca +1.000, metálica +2.000).
 - **🖨 Tabela de preços** (`tabela-precos.js`, botão no topo do Vendas): o gerente envia o `.xlsx` (📤 Atualizar
   tabela) → vira `vendas_tabela_precos` (vale a última). Colunas **CUSTO e LUCRO nunca são guardadas nem impressas**.
   Impressão A4 retrato, ~2 páginas. Vendedores podem ver e imprimir.

@@ -163,7 +163,7 @@
     var f0 = bestFin(0), f1 = bestFin(1), rd = vdMin(v, 'rd'), tn = vdMin(v, 'tn'), go = v.rdOnly ? '' : ' data-go="' + v.id + '"';
     var cq = v.k.tic ? 'conquista + ' + brl(v.k.tic) : '';
     h += '<tr class="go"' + go + '><td><b>' + esc(v.vn) + '</b><small>' + esc(v.ano) + '</small></td>' +
-     (v.rdOnly ? cel(null, 'só Renault Direct') + cel(null) + cel(null) + cel(null) + cel(null) :
+     (v.rdOnly ? cel(null, VD[v.id] && VD[v.id].tn ? 'só Renault Direct ou Troca Nota' : 'só Renault Direct') + cel(null) + cel(null) + cel(null) + cel(null) :
      cel(p, has ? 'promocional · tabela ' + brl(base(v)) : 'tabela' + (v.eq ? ' com ' + v.eqn.toLowerCase() : '')) +
      cel(p - ev.total, det(ev)) + cel(p - evu.total, [det(evu), cq].filter(Boolean).join(' · ')) +
      (f0 ? cel(p - f0.e.total, f0.x.nome.replace('Financiado ', '') + ' · ' + det(f0.e)) : cel(null)) +
